@@ -6,7 +6,8 @@ metadata:
   name: reconciliation-failure
   namespace: flux-system
 spec:
-  summary: "Flux reconciliation failure on ${cluster_name}"
+  eventMetadata:
+    summary: "Flux reconciliation failure on ${cluster_name}"
   providerRef:
     name: discord
   eventSeverity: error
