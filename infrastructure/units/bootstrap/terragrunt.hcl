@@ -23,13 +23,14 @@ dependency "config" {
 
   mock_outputs = {
     bootstrap = {
-      cluster_name    = "mock"
-      flux_version    = "v2.4.0"
-      cluster_vars    = []
-      source_type     = "git"
-      oci_url         = ""
-      oci_tag_pattern = ""
-      oci_semver      = ""
+      cluster_name          = "mock"
+      flux_version          = "v2.4.0"
+      flux_operator_version = null
+      cluster_vars          = []
+      source_type           = "git"
+      oci_url               = ""
+      oci_tag_pattern       = ""
+      oci_semver            = ""
     }
   }
   mock_outputs_allowed_terraform_commands = ["init", "validate", "plan", "destroy"]
@@ -50,12 +51,13 @@ dependency "talos" {
 }
 
 inputs = {
-  cluster_name     = dependency.config.outputs.bootstrap.cluster_name
-  flux_version     = dependency.config.outputs.bootstrap.flux_version
-  cluster_vars     = dependency.config.outputs.bootstrap.cluster_vars
-  github           = local.accounts_vars.locals.accounts.github
-  external_secrets = local.accounts_vars.locals.accounts.external_secrets
-  healthchecksio   = local.accounts_vars.locals.accounts.healthchecksio
+  cluster_name          = dependency.config.outputs.bootstrap.cluster_name
+  flux_version          = dependency.config.outputs.bootstrap.flux_version
+  flux_operator_version = dependency.config.outputs.bootstrap.flux_operator_version
+  cluster_vars          = dependency.config.outputs.bootstrap.cluster_vars
+  github                = local.accounts_vars.locals.accounts.github
+  external_secrets      = local.accounts_vars.locals.accounts.external_secrets
+  healthchecksio        = local.accounts_vars.locals.accounts.healthchecksio
   kubeconfig = {
     host                   = dependency.talos.outputs.kubeconfig_host
     client_certificate     = dependency.talos.outputs.kubeconfig_client_certificate

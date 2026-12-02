@@ -9,6 +9,12 @@ variable "flux_version" {
   default     = "v2.4.0"
 }
 
+variable "flux_operator_version" {
+  description = "Version of the flux-operator and flux-instance Helm charts. Null installs the latest chart."
+  type        = string
+  default     = null
+}
+
 variable "cluster_vars" {
   description = "Non-version environment variables for flux post-build substitution."
   type = list(object({
