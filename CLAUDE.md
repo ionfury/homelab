@@ -43,7 +43,7 @@ If a hook blocks you, read its message and change the approach. Do not work arou
 | `kubernetes/**` | `task k8s:validate` | exit 0 |
 | `.github/renovate.json5`, `.renovate/**` | `task renovate:validate` | exit 0 |
 | `infrastructure/**` | `task tg:fmt`, `task tg:test-<module>`, `task tg:validate-<stack>`, then `task tg:plan-<stack>` for the owner to review | exit 0; plan shows only the intended diff |
-| `.claude/hooks/**` | `task claude:test-hooks` | exit 0 |
+| `.claude/hooks/**`, `.claude/scripts/**` | `task claude:test-hooks` | exit 0 |
 
 Never ignore a failing check.
 
@@ -51,4 +51,5 @@ Never ignore a failing check.
 
 - Reference app: `kubernetes/clusters/live/apps/paperless/`.
 - Path-scoped gotchas and touchpoint maps: `.claude/rules/`. They load when you read matching files.
+- Read-only cluster checks: `.claude/scripts/`. Each takes `--context` and exits 0 green, 1 red.
 - Runbooks: `docs/runbooks/`. Decisions: `docs/adr/`. Planned work: GitHub issues.
