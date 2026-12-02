@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  test-hooks:
+    desc: Feeds the Claude Code hooks sample payloads and asserts allow or block.
+    cmds:
+      - python3 "{{.ROOT_DIR}}/.claude/hooks/test-cluster-guard.py"
+    preconditions:
+      - which python3
