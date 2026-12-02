@@ -9,6 +9,7 @@ controllers:
       schedule: "@daily"
       successfulJobsHistory: 3
       failedJobsHistory: 3
+      ttlSecondsAfterFinished: 259200
 
     annotations:
       reloader.stakater.com/auto: "true"
