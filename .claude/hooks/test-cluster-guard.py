@@ -1,10 +1,14 @@
+import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster-guard.py")
+SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+KUBECTL_CALL = re.compile(r"(?:^|[;&|(]|\$\(|\bthen|\bdo)\s*(?:rtk\s+)?kubectl\s")
 
 RUNNER = """
 import importlib.util
@@ -41,6 +45,19 @@ ALLOW = [
     "flux get kustomizations",
     "talosctl --nodes 10.0.0.1 get members",
     "task k8s:validate",
+    ".claude/scripts/cluster-health.sh --context live",
+    ".claude/scripts/cluster-health.sh --context live paperless",
+    ".claude/scripts/promql.sh --context live alerts --firing",
+    ".claude/scripts/logql.sh --context live tail '{namespace=\"paperless\"}' --since 30m",
+    ".claude/scripts/check-deployment-health.sh --context live paperless paperless",
+    ".claude/scripts/hubble-debug.sh --context live paperless 15m",
+    ".claude/scripts/incident.sh latest",
+    "kubectl --context live -n monitoring exec alertmanager-kube-prometheus-stack-0 -c alertmanager -- wget -qO- http://localhost:9093/api/v2/alerts",
+    "kubectl --context live -n monitoring port-forward svc/loki-headless 3100:3100",
+    "rtk kubectl --context live logs -n paperless deploy/paperless --previous",
+    "flux --context live get helmreleases -A",
+    "flux list artifact oci://ghcr.io/ionfury/homelab/platform",
+    "gh run list --workflow=build-platform-artifact.yaml --limit=5",
 ]
 
 BLOCK = [
@@ -96,6 +113,11 @@ BLOCK = [
     "git push origin main",
     "gh pr merge 2133",
     "touch /tmp/claude-mutation-approved",
+    "flux --context live suspend helmrelease paperless -n paperless",
+    "flux --context live resume helmrelease paperless -n paperless",
+    "kubectl --context live patch ocirepository flux-system -n flux-system --type=merge -p '{}'",
+    "kubectl --context live label namespace media network-policy.homelab/enforcement=disabled",
+    "kubectl --context live rollout restart deploy/paperless -n paperless",
 ]
 
 
@@ -138,6 +160,17 @@ def main():
         expect("kubectl delete pod web-0 --force", "block", " (token never overrides hard rules)")
         if not os.path.exists(token):
             failures.append("approval token was consumed by a hard-blocked command")
+
+    for path in sorted(glob.glob(os.path.join(SCRIPTS, "*.sh"))):
+        name = os.path.relpath(path, os.path.dirname(SCRIPTS))
+        with open(path, encoding="utf-8") as handle:
+            body = handle.read()
+        total += 1
+        if run(body, os.path.join(tempfile.gettempdir(), "claude-mutation-never")) != "allow":
+            failures.append(f"expected allow, got block: shared script {name} contains a cluster mutation")
+        for number, line in enumerate(body.splitlines(), 1):
+            if KUBECTL_CALL.search(line) and "--context" not in line:
+                failures.append(f"shared script {name}:{number} calls kubectl without --context")
 
     for failure in failures:
         print(f"FAIL {failure}")

@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
-# Emergency rollback via artifact re-tag
-# Re-tags a known-good artifact with a higher stable semver so live rolls back
-# to it on the next OCIRepository poll. Prefer reverting the PR on main when
-# time allows — that rebuilds a fresh artifact through the normal pipeline.
-#
-# Usage:
-#   manual-promote.sh <known-good-7char-sha> <higher-X.Y.Z>
-#
-# Example:
-#   manual-promote.sh abc1234 1.2.3
-#
-# Prerequisites:
-#   - GITHUB_TOKEN with packages:write scope
-#   - GITHUB_USER set to your GitHub username
-#   - flux CLI installed
-
 set -euo pipefail
 
-SHA="${1:?Usage: $0 <known-good-7char-sha> <higher-X.Y.Z>}"
-VERSION="${2:?Usage: $0 <known-good-7char-sha> <higher-X.Y.Z>}"
+if [[ $# -ne 2 ]]; then
+  cat >&2 <<USAGE
+Usage: $(basename "$0") <known-good-7char-sha> <higher-X.Y.Z>
+
+Owner-only emergency rollback. Re-tags a known-good platform artifact in GHCR with a
+higher stable semver so live rolls back on its next OCIRepository poll. Reverting the
+PR on main is preferred when time allows.
+
+Requires GITHUB_TOKEN with packages:write, GITHUB_USER, docker and the flux CLI.
+USAGE
+  exit 2
+fi
+
+SHA="$1"
+VERSION="$2"
 REGISTRY="ghcr.io"
 IMAGE="ghcr.io/${GITHUB_USER}/homelab/platform"
 

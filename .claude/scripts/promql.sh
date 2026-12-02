@@ -1,25 +1,13 @@
 #!/bin/bash
-# Query Prometheus API - supports instant, range, alerts, and rules queries
-# Usage: ./promql.sh <query|alerts|rules|series|labels|health> [options]
-#
-# Examples:
-#   ./promql.sh query 'up'
-#   ./promql.sh query 'rate(node_cpu_seconds_total[5m])' --time 2024-01-01T00:00:00Z
-#   ./promql.sh range 'up' --start 1h --step 15s
-#   ./promql.sh alerts
-#   ./promql.sh alerts --firing
-#   ./promql.sh rules
-#   ./promql.sh series '{job="node-exporter"}'
-#   ./promql.sh labels job
-#   ./promql.sh health
-
 set -euo pipefail
 
-PROMETHEUS_URL="${PROMETHEUS_URL:-http://localhost:9090}"
+source "$(dirname "$0")/lib.sh"
+
+PROMETHEUS_URL="${PROMETHEUS_URL:-}"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") <command> [options]
+Usage: $(basename "$0") --context <cluster> <command> [options]
 
 Commands:
   query <promql>      Instant query at current time (or --time)
@@ -46,25 +34,24 @@ Output Options:
   --verbose          Show full response including status
 
 Environment:
-  PROMETHEUS_URL     Prometheus base URL [default: http://localhost:9090]
+  PROMETHEUS_URL     Use this URL instead of opening a port-forward with --context
 
 Examples:
   # Current CPU usage across all nodes
-  $(basename "$0") query 'avg(1 - rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
+  $(basename "$0") --context live query 'avg(1 - rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
 
   # Memory usage over last hour
-  $(basename "$0") range '(1 - node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes) * 100' --start 1h --step 1m
+  $(basename "$0") --context live range '(1 - node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes) * 100' --start 1h --step 1m
 
   # All firing alerts
-  $(basename "$0") alerts --firing
+  $(basename "$0") --context live alerts --firing
 
   # Find all node-exporter metrics
-  $(basename "$0") series '{job="node-exporter"}'
+  $(basename "$0") --context live series '{job="node-exporter"}'
 EOF
     exit 1
 }
 
-# Parse duration to seconds (1h -> 3600, 30m -> 1800, 7d -> 604800)
 duration_to_seconds() {
     local duration="$1"
     local num="${duration%[smhdw]}"
@@ -80,13 +67,11 @@ duration_to_seconds() {
     esac
 }
 
-# URL encode a string
 urlencode() {
     local string="$1"
-    python3 -c "import urllib.parse; print(urllib.parse.quote('''$string''', safe=''))"
+    python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$string"
 }
 
-# Make API request
 api_request() {
     local endpoint="$1"
     local raw="${2:-false}"
@@ -280,8 +265,15 @@ cmd_health() {
     curl -sk "$PROMETHEUS_URL/api/v1/status/runtimeinfo" | jq -r '.data | "Storage Retention: \(.storageRetention)\nGoroutines: \(.goroutines)\nReload Config Success: \(.reloadConfigSuccess)"'
 }
 
-# Main
+take_context_flag "$@"
+set -- ${ARGS[@]+"${ARGS[@]}"}
 [[ $# -eq 0 ]] && usage
+case "$1" in help|--help|-h) usage ;; esac
+
+if [[ -z "$PROMETHEUS_URL" ]]; then
+    start_port_forward monitoring svc/prometheus-operated 9090
+    PROMETHEUS_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
+fi
 
 command="$1"
 shift

@@ -98,7 +98,7 @@ Alerts: `CanaryCheckFailure` (critical, 2m) and `CanaryCheckHighFailureRate` (>2
 **Option 2 — Re-tag a known-good artifact** (emergency; new tag must be higher than current):
 ```bash
 flux list artifact oci://ghcr.io/<owner>/homelab/platform | grep -E '^\d+\.\d+\.\d+$'
-.claude/skills/promotion-pipeline/scripts/manual-promote.sh <known-good-7char-sha> <higher-X.Y.Z>
+scripts/manual-promote.sh <known-good-7char-sha> <higher-X.Y.Z>
 ```
 
 **Option 3 — Pin OCIRepository** (immediate, must revert pin later):

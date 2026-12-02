@@ -79,7 +79,7 @@ rules:
 
 Wildcard certs are provisioned at the gateway level. Adding a new subdomain requires only creating the HTTPRoute — no cert changes needed.
 
-Run `scripts/validate-tls.sh [external|internal]` to check certificate and issuer status.
+Run `.claude/scripts/validate-tls.sh --context live [external|internal]` to check certificate and issuer status.
 
 ## Coraza WAF (External Gateway Only)
 

@@ -43,13 +43,13 @@ After deployment, check for drops:
 hubble observe --verdict DROPPED --namespace my-app --since 5m
 ```
 
-Run `scripts/hubble-debug.sh my-app 5m` for the full structured debug sequence.
+Run `.claude/scripts/hubble-debug.sh --context live my-app 5m` for the full structured debug sequence.
 
 ---
 
 ## Workflow: Debug Blocked Traffic
 
-Identify drops -> classify against [profiles.md drop table](references/profiles.md#drop-classification) -> verify specific flows with `scripts/hubble-debug.sh` -> check policy status:
+Identify drops -> classify against [profiles.md drop table](references/profiles.md#drop-classification) -> verify specific flows with `.claude/scripts/hubble-debug.sh --context live <ns>` -> check policy status:
 
 ```bash
 kubectl get cnp -n my-app
