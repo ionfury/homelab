@@ -54,6 +54,9 @@ tasks:
       - task: _validate-deprecations
       - task: _validate-authelia-oidc
       - task: _validate-secret-replicas
+      - task: _validate-prometheus-rules
+      - task: _validate-storageclass-immutable
+      - task: _validate-tuppr-policy
 
   validate-*:
     desc: Validate manifests for a specific cluster
@@ -380,6 +383,34 @@ tasks:
       - >-
         python3 "{{.TASKFILE_DIR}}/scripts/check-secret-replicas.py"
         "{{.PLATFORM_DIR}}" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/cluster-manifests" "{{.ROOT_DIR}}/infrastructure"
+    preconditions:
+      - which python3
+
+  _validate-prometheus-rules:
+    internal: true
+    desc: Every PrometheusRule passes promtool check rules
+    deps: [_build-manifests, _build-cluster-manifests]
+    cmds:
+      - python3 "{{.TASKFILE_DIR}}/scripts/check-prometheus-rules.py" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/cluster-manifests"
+    preconditions:
+      - which python3 promtool
+
+  _validate-storageclass-immutable:
+    internal: true
+    desc: No existing StorageClass changes provisioner, parameters, reclaimPolicy or volumeBindingMode
+    vars:
+      BASE_REF: '{{.VALIDATE_BASE_REF | default "origin/main"}}'
+    cmds:
+      - python3 "{{.TASKFILE_DIR}}/scripts/check-storageclass-immutable.py" "{{.ROOT_DIR}}" "{{.BASE_REF}}"
+    preconditions:
+      - which python3 git
+
+  _validate-tuppr-policy:
+    internal: true
+    desc: tuppr upgrades leave the drain to Talos and gate each node on Longhorn health
+    deps: [_build-manifests]
+    cmds:
+      - python3 "{{.TASKFILE_DIR}}/scripts/check-tuppr-policy.py" "{{.MANIFESTS_DIR}}"
     preconditions:
       - which python3
 
