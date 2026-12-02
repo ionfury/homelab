@@ -52,6 +52,8 @@ tasks:
       - task: _validate-duplicate-keys
       - task: _validate-kubeconform-base
       - task: _validate-deprecations
+      - task: _validate-authelia-oidc
+      - task: _validate-secret-replicas
 
   validate-*:
     desc: Validate manifests for a specific cluster
@@ -349,6 +351,37 @@ tasks:
     preconditions:
       - which python3
       - test -d {{.EXPANDED_DIR}}/helm
+
+  _build-cluster-manifests:
+    internal: true
+    env:
+      CLUSTERS_DIR: "{{.CLUSTERS_DIR}}"
+      CLUSTER_MANIFESTS_DIR: "{{.EXPANDED_DIR}}/cluster-manifests"
+    cmds:
+      - mkdir -p {{.EXPANDED_DIR}}/cluster-manifests
+      - "{{.TASKFILE_DIR}}/scripts/build-cluster-manifests.sh"
+    preconditions:
+      - which kustomize
+
+  _validate-authelia-oidc:
+    internal: true
+    desc: Every generated OIDC client secret is mounted into Authelia and read by exactly one client
+    deps: [_build-cluster-manifests]
+    cmds:
+      - python3 "{{.TASKFILE_DIR}}/scripts/check-authelia-oidc.py" "{{.EXPANDED_DIR}}/cluster-manifests" "{{.CLUSTERS_DIR}}"
+    preconditions:
+      - which python3
+
+  _validate-secret-replicas:
+    internal: true
+    desc: Every replicator target is Opaque and allowed by its source secret
+    deps: [_build-manifests, _build-cluster-manifests]
+    cmds:
+      - >-
+        python3 "{{.TASKFILE_DIR}}/scripts/check-secret-replicas.py"
+        "{{.PLATFORM_DIR}}" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/cluster-manifests" "{{.ROOT_DIR}}/infrastructure"
+    preconditions:
+      - which python3
 
   _substitute-vars-cluster:
     internal: true
