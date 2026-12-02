@@ -30,6 +30,7 @@ paths:
 - Check every metric name and label against a live query before writing an expression. Wrong names, wrong label case and missing hardware guards caused #264, #408, #489, #1522.
 - Routing: `InfoInhibitor` goes to null, `Watchdog` to the healthchecks.io heartbeat, everything else to Discord. Zero firing alerts is the baseline.
 - A false positive is fixed by `for`, aggregation or the expression first. A Silence is the last resort; it is narrow and its reason goes in the commit body.
+- The owner's Mac runs `.claude/scripts/alert-poller.sh` every 5 minutes (`task claude:poller-install`). It opens an incident and runs one diagnosis for any alert that is unsilenced, uninhibited and firing for 30 minutes, so a noisy alert costs a diagnosis run until it is fixed or silenced. Silence CRs live in `kubernetes/clusters/<cluster>/config/silences/<name>.yaml`, listed in `silences/kustomization.yaml` and reachable from `config/kustomization.yaml`; live has none yet and `kubernetes/clusters/dev/config/silences/` is the example. Match on `alertname` plus the narrowest label that names the noisy target.
 - Canary Kubernetes checks use a CEL `test.expr`, not `ready: true`, which penalises restart history. `CanaryCheckFailure` covers every canary, so no per-canary alert is needed. Check names must be unique across the repo (#937).
 - Quote PodMonitor numeric ports (`"15020"`).
 - A chart's own ServiceMonitor can duplicate a custom one (#454).

@@ -1,0 +1,49 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "Skill(troubleshooting)",
+      "Bash(.claude/scripts/cluster-health.sh --context live *)",
+      "Bash(.claude/scripts/promql.sh --context live *)",
+      "Bash(.claude/scripts/logql.sh --context live *)",
+      "Bash(.claude/scripts/check-deployment-health.sh --context live *)",
+      "Bash(.claude/scripts/longhorn-health.sh --context live *)",
+      "Bash(.claude/scripts/hubble-debug.sh --context live *)",
+      "Bash(.claude/scripts/upgrade-state.sh --context live *)",
+      "Bash(kubectl --context live get *)",
+      "Bash(kubectl --context live describe *)",
+      "Bash(kubectl --context live logs *)",
+      "Bash(kubectl --context live top *)",
+      "Bash(kubectl --context live events *)",
+      "Bash(flux --context live get *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(kustomize build *)",
+      "Bash(helm template *)"
+    ],
+    "deny": [
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Agent",
+      "mcp__*",
+      "Bash(task *)",
+      "Bash(rtk *)",
+      "Bash(gh *)",
+      "Bash(yq *)",
+      "Bash(flux reconcile *)",
+      "Bash(helm repo *)",
+      "Bash(kubectl config *)",
+      "Bash(git branch *)",
+      "Bash(git worktree *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(.claude/scripts/incident.sh *)"
+    ]
+  }
+}

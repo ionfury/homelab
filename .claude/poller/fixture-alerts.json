@@ -1,0 +1,12 @@
+[
+  {"labels": {"alertname": "KubePodCrashLooping", "severity": "warning", "namespace": "paperless", "pod": "paperless-0"}, "annotations": {"summary": "Pod is crash looping."}, "startsAt": "2026-12-01T09:00:00.123Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": [], "mutedBy": []}},
+  {"labels": {"alertname": "KubePodCrashLooping", "severity": "warning", "namespace": "media", "pod": "sonarr-0"}, "annotations": {"summary": "Pod is crash looping."}, "startsAt": "2026-12-01T09:10:00Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": []}},
+  {"labels": {"alertname": "LonghornVolumeFillingUp", "severity": "warning"}, "annotations": {"description": "Volume is 90% full."}, "startsAt": "2026-12-01T08:00:00.5Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": []}},
+  {"labels": {"alertname": "KubeJobFailed", "severity": "warning"}, "annotations": {}, "startsAt": "2026-12-01T09:45:00Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": []}},
+  {"labels": {"alertname": "CertificateExpiring", "severity": "warning"}, "annotations": {}, "startsAt": "2026-12-01T07:00:00Z", "status": {"state": "suppressed", "silencedBy": ["0b6f8f3e-1111-2222-3333-444455556666"], "inhibitedBy": []}},
+  {"labels": {"alertname": "NodeDown", "severity": "warning"}, "annotations": {}, "startsAt": "2026-12-01T07:00:00Z", "status": {"state": "suppressed", "silencedBy": [], "inhibitedBy": ["abc"]}},
+  {"labels": {"alertname": "BusinessHoursOnly", "severity": "warning"}, "annotations": {}, "startsAt": "2026-12-01T07:00:00Z", "status": {"state": "suppressed", "silencedBy": [], "inhibitedBy": [], "mutedBy": ["weekends"]}},
+  {"labels": {"alertname": "PendingThing", "severity": "warning"}, "annotations": {}, "startsAt": "2026-12-01T07:00:00Z", "status": {"state": "unprocessed", "silencedBy": [], "inhibitedBy": []}},
+  {"labels": {"alertname": "Watchdog", "severity": "none"}, "annotations": {}, "startsAt": "2026-10-31T10:09:03.738Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": []}},
+  {"labels": {"alertname": "InfoInhibitor", "severity": "none"}, "annotations": {}, "startsAt": "2026-10-31T10:09:03Z", "status": {"state": "active", "silencedBy": [], "inhibitedBy": []}}
+]
