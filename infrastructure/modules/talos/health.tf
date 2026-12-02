@@ -54,7 +54,8 @@ resource "null_resource" "talos_cluster_health_upgrade" {
   depends_on = [null_resource.talos_upgrade_trigger]
 
   triggers = {
-    always_run = timestamp()
+    upgrades       = sha1(jsonencode({ for k, r in null_resource.talos_upgrade_trigger : k => r.id }))
+    configurations = sha1(jsonencode({ for k, c in data.talos_machine_configuration.this : k => c.machine_configuration }))
   }
 
   provisioner "local-exec" {
