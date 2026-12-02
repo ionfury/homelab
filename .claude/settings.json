@@ -1,4 +1,6 @@
 {
+  "model": "sonnet",
+  "effortLevel": "medium",
   "permissions": {
     "allow": [
       "Read",
@@ -16,7 +18,6 @@
       "Bash(task tg:validate-*:*)",
       "Bash(task tg:test-*:*)",
       "Bash(task tg:plan-dev:*)",
-      "Bash(task tg:apply-dev:*)",
       "Bash(task tg:gen-dev:*)",
       "Bash(task tg:clean-dev:*)",
       "Bash(task talos:maint:*)",
@@ -49,13 +50,10 @@
       "Bash(helm repo:*)",
       "Bash(helm search:*)",
       "Bash(helm show:*)",
-      "Bash(helm install:*)",
-      "Bash(helm uninstall:*)",
       "Bash(helm template:*)",
       "Bash(kustomize build:*)",
       "Bash(yq:*)",
       "Bash(jq:*)",
-      "Bash(curl:*)",
       "Bash(gh issue:*)",
       "Bash(gh pr:*)",
       "Bash(gh run:*)",
@@ -74,33 +72,74 @@
       "WebFetch(domain:kubernetes.io)",
       "WebFetch(domain:fluxcd.io)",
       "WebFetch(domain:grafana.com)",
-      "Skill(kubesearch)",
-      "Skill(terragrunt)",
-      "Skill(flux-gitops)",
-      "Skill(app-template)",
-      "Skill(k8s)",
-      "Skill(sre)",
-      "Skill(taskfiles)",
-      "Skill(opentofu-modules)",
-      "Skill(gha-pipelines)",
-      "Skill(deploy-app)",
-      "Skill(self-improvement)",
-      "Skill(loki)",
-      "Skill(prometheus)",
-      "Skill(network-policy)",
-      "Skill(architecture-review)",
-      "Skill(secrets)",
-      "Skill(monitoring-authoring)",
-      "Skill(grafana-dashboards)",
-      "Skill(cnpg-database)",
-      "Skill(gateway-routing)",
-      "Skill(promotion-pipeline)",
-      "Skill(versions-renovate)",
-      "Skill(security-testing)",
       "Bash(hubble:*)",
       "Bash(nmap:*)",
-      "Bash(task k8s:kubeconfig-sync:*)",
-      "Bash(aws ssm get-parameter:*)"
+      "Bash(task k8s:kubeconfig-sync:*)"
+    ],
+    "deny": [
+      "Bash(terragrunt *)",
+      "Bash(rtk terragrunt *)",
+      "Bash(tofu *)",
+      "Bash(rtk tofu *)",
+      "Bash(terraform *)",
+      "Bash(rtk terraform *)",
+      "Bash(task tg:apply-*)",
+      "Bash(rtk task tg:apply-*)",
+      "Bash(task tg:destroy-*)",
+      "Bash(rtk task tg:destroy-*)",
+      "Bash(task talos:wipe-volumes-*)",
+      "Bash(rtk task talos:wipe-volumes-*)",
+      "Bash(task dr:exercise*)",
+      "Bash(rtk task dr:exercise*)",
+      "Bash(task inv:power-*)",
+      "Bash(rtk task inv:power-*)",
+      "Bash(task inv:bootdev_*)",
+      "Bash(rtk task inv:bootdev_*)",
+      "Bash(kubectl * --force*)",
+      "Bash(rtk kubectl * --force*)",
+      "Bash(kubectl * --grace-period=0*)",
+      "Bash(rtk kubectl * --grace-period=0*)",
+      "Bash(kubectl * --grace-period 0*)",
+      "Bash(rtk kubectl * --grace-period 0*)",
+      "Bash(helm install *)",
+      "Bash(rtk helm install *)",
+      "Bash(helm upgrade *)",
+      "Bash(rtk helm upgrade *)",
+      "Bash(helm uninstall *)",
+      "Bash(rtk helm uninstall *)",
+      "Bash(helm delete *)",
+      "Bash(rtk helm delete *)",
+      "Bash(helm rollback *)",
+      "Bash(rtk helm rollback *)",
+      "Bash(git push --force*)",
+      "Bash(rtk git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(rtk git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(rtk git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(rtk git push * -f *)",
+      "Bash(git push origin main*)",
+      "Bash(rtk git push origin main*)",
+      "Bash(git push origin +*)",
+      "Bash(rtk git push origin +*)",
+      "Bash(gh pr merge *)",
+      "Bash(rtk gh pr merge *)",
+      "Bash(xfs_repair *)",
+      "Bash(rtk xfs_repair *)",
+      "Bash(touch /tmp/claude-mutation-approved*)",
+      "Bash(rtk touch /tmp/claude-mutation-approved*)",
+      "Edit(//tmp/claude-mutation-approved)"
+    ],
+    "ask": [
+      "Bash(aws ssm get-parameter *)",
+      "Bash(rtk aws ssm get-parameter *)",
+      "Bash(aws ssm get-parameters *)",
+      "Bash(rtk aws ssm get-parameters *)",
+      "Bash(aws ssm get-parameters-by-path *)",
+      "Bash(rtk aws ssm get-parameters-by-path *)",
+      "Bash(aws secretsmanager get-secret-value *)",
+      "Bash(rtk aws secretsmanager get-secret-value *)"
     ]
   },
   "hooks": {
@@ -110,7 +149,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/kubectl-guard.sh"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/cluster-guard.py"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/manifest-guard.py"
           }
         ]
       }
@@ -121,7 +169,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/kubectl-audit.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/kubectl-audit.sh"
           }
         ]
       }
@@ -129,6 +177,5 @@
   },
   "enabledPlugins": {
     "claude-code-setup@claude-plugins-official": true
-  },
-  "outputStyle": "Explanatory"
+  }
 }
