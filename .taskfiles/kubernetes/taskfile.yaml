@@ -57,6 +57,7 @@ tasks:
       - task: _validate-prometheus-rules
       - task: _validate-storageclass-immutable
       - task: _validate-tuppr-policy
+      - task: _validate-namespace-policy
 
   validate-*:
     desc: Validate manifests for a specific cluster
@@ -411,6 +412,17 @@ tasks:
     deps: [_build-manifests]
     cmds:
       - python3 "{{.TASKFILE_DIR}}/scripts/check-tuppr-policy.py" "{{.MANIFESTS_DIR}}"
+    preconditions:
+      - which python3
+
+  _validate-namespace-policy:
+    internal: true
+    desc: Platform pods pass their namespace PodSecurity level and every platform namespace has network policy
+    deps: [_build-manifests, _template-all-charts]
+    cmds:
+      - >-
+        python3 "{{.TASKFILE_DIR}}/scripts/check-namespace-policy.py"
+        "{{.PLATFORM_DIR}}" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/helm"
     preconditions:
       - which python3
 
