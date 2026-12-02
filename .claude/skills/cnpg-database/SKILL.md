@@ -137,6 +137,6 @@ Manual connectivity test: `kubectl run -n <app-ns> pg-test --rm -it --image=post
 | [references/cluster-reference.md](references/cluster-reference.md) | Cluster CRD fields and full manifest examples |
 | [references/credentials.md](references/credentials.md) | Credential chain diagrams and secret templates |
 | [scripts/check-connection.sh](scripts/check-connection.sh) | Structured health check commands |
-| [secrets skill](../secrets/SKILL.md) | secret-generator, ExternalSecret, and replication patterns |
-| [deploy-app skill](../deploy-app/SKILL.md) | End-to-end deployment including database setup |
-| [kubernetes/platform/config/CLAUDE.md](../../../kubernetes/platform/config/CLAUDE.md) | Config subsystem and CRD dependency patterns |
+| [secrets-and-data rule](../../rules/secrets-and-data.md) | secret-generator, ExternalSecret, and replication patterns |
+| [deploying skill](../deploying/SKILL.md) | End-to-end deployment including database setup |
+| [platform rule](../../rules/platform.md) | Config subsystem and CRD dependency patterns |

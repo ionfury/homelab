@@ -18,8 +18,7 @@ user-invocable: false
 # Monitoring Resource Authoring
 
 This skill covers **creating and modifying** monitoring resources. For **querying** Prometheus
-or investigating alerts, see the [prometheus skill](../prometheus/SKILL.md) and
-[sre skill](../sre/SKILL.md).
+or investigating alerts, see the [troubleshooting skill](../troubleshooting/SKILL.md).
 
 ## Resource Types
 

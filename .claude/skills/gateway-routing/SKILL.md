@@ -109,4 +109,4 @@ See [references/reference.md](references/reference.md#common-issues).
 | `kubernetes/platform/config/issuers/` | ClusterIssuer definitions |
 | `kubernetes/platform/config/certs/` | Certificate resources |
 | [references/reference.md](references/reference.md) | Gateway table, issuer comparison, WAF metrics |
-| `deploy-app` skill | Full app deployment workflow including routing |
+| `deploying` skill | Full app deployment workflow including routing |
