@@ -8,6 +8,7 @@ controllers:
           # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
           tag: v3.4.2
         env:
+          IMMICH_HOST: "0.0.0.0"
           DB_HOSTNAME: immich-database-rw.database.svc.cluster.local
           DB_PORT: "5432"
           DB_DATABASE_NAME: immich
