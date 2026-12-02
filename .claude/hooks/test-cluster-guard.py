@@ -62,6 +62,11 @@ ALLOW = [
     "flux --context live get helmreleases -A",
     "flux list artifact oci://ghcr.io/ionfury/homelab/platform",
     "gh run list --workflow=build-platform-artifact.yaml --limit=5",
+    "gh issue comment 2131 --repo ionfury/homelab --body 'Progress in #2143'",
+    "gh issue edit 2131 --repo ionfury/homelab --add-label priority/high --remove-label priority/low",
+    "gh issue close 2131 --repo ionfury/homelab --reason completed --comment 'Done in #2143'",
+    ".claude/scripts/incident.sh resolve ~/.homelab/incidents/KubePodCrashLooping-2026-12-01.md",
+    "ls -t ~/.homelab/handoff/*.md | head -n 1",
 ]
 
 BLOCK = [
