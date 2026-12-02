@@ -1,129 +1,54 @@
-# Homelab Infrastructure - Claude Reference
+# Homelab
 
-Enterprise-grade bare-metal Kubernetes platform managed declaratively from PXE to production workloads.
+Bare-metal Talos clusters provisioned by Terragrunt (`infrastructure/`) and run by Flux from this repo (`kubernetes/`). `main` is the desired state of `live`. A merged PR builds a stable OCI artifact that `live` pulls directly; canaries check it after deploy. `live` is the only running cluster (ADR 0008); `dev` on node45 returns as a disposable cluster once issue #2131 lands.
 
-# Repository Structure
+## Principles
 
-```
-.github/                 # Git related workflows and functionality
-.renovate/               # Renovate update automations
-.taskfiles/              # Task runner definitions
-infrastructure/          # Terragrunt/OpenTofu
-kubernetes/
-  ├── clusters/          # Per-cluster bootstrap
-  └── platform/          # Centralized platform
-```
+- Git is the source of truth. Every change converges from a merged PR with no manual follow-up.
+- Never guess a value. Verify tags, chart keys, metric names and versions from the registry, the chart source or the live cluster, and cite the source.
+- Before changing a setting, read why it is set: `git log -S'<setting>'` and the commit bodies. Read the ADRs in `docs/adr/` that cover the area. Never reverse a recorded decision silently; raise it, and if the owner agrees, write a new ADR that supersedes the old one.
+- If intent is unclear, stop and ask.
 
-# PRINCIPLES
+## Who does what
 
-- Production-grade standards only — no shortcuts; complexity is intentional (learning environment)
-- GitOps-driven — Git is the source of truth; if it's not in git, it doesn't exist
-- Declarative — no manual operations; no `kubectl apply`, SSH fixes, or UI edits
-- Drift is a bug, not an acceptable state
-- Reproducible — rebuildable from scratch; all processes must be repeatable and idempotent
-- Self-healing — prefer automation and convergence over manual intervention
-- Observable — all behavior is measurable
-- DRY — single source of truth for all logic; compose abstractions, never copy
+| Action | Who |
+|---|---|
+| Read anything: repo, clusters, logs, metrics, kubeconfig, Terraform state | Claude |
+| Branch, commit, push branches, open PRs | Claude |
+| Mutate the `dev` cluster with an explicit `--context dev` | Claude |
+| Dev changes that reach shared systems (UniFi, commits to `main`, shared AWS) until issue #2131 extracts the dev stack | Owner approves |
+| Merge PRs | Owner |
+| `task tg:apply-*` and any other infrastructure apply | Owner |
+| Live mutations | Owner, running a prepared step from `docs/runbooks/` |
+| Irreversible steps (deletes, recreates, reboots, drains, wipes) | Owner says "go" first |
+| Read SSM secret values | Only when the owner is present and asks |
 
-# OPERATING RULE
+Infrastructure runs only through `task tg:*`. Always pass `kubectl --context <cluster>`; the default context is `live`.
 
-If uncertain:
+## Guardrails
 
-1. Stop
-2. Identify ambiguity
-3. Ask the user
+The must-never rules are enforced, not written here:
 
-**Correctness > speed. Always.**
+- `.claude/settings.json` `permissions.deny` and `ask` lists.
+- `.claude/hooks/cluster-guard.py` blocks cluster mutations outside `--context dev`. When the owner says go, they run `! touch /tmp/claude-mutation-approved` for one retry.
+- `.claude/hooks/manifest-guard.py` blocks StorageClass changes, Flux force or replace, LinuxServer images and tuppr `waitForVolumeDetach`.
+- `.claude/hooks/kubectl-audit.sh` logs cluster commands to `~/.claude/kubectl-audit.log`.
 
-# ARCHITECTURE DECISION RECORDS
+If a hook blocks you, read its message and change the approach. Do not work around it.
 
-Architectural decisions live in `docs/adr/`, in Matt Pocock's ADR format (`mattpocock/skills`, `skills/engineering/domain-modeling/ADR-FORMAT.md`).
+## Verify
 
-- Read the relevant ADRs before changing anything they cover. Never reverse a recorded decision silently: raise it with the user, and if they agree, write a new ADR and set the old one's Status frontmatter to `superseded by ADR-NNNN`.
-- Offer an ADR only when the decision is architectural (system shape, integration patterns, technology choices with lock-in, boundaries, deliberate deviations from the obvious design) and all three are true:
-  1. Hard to reverse
-  2. Surprising without context
-  3. The result of a real trade-off
-- Settings, guardrails and process decisions are not ADRs. Their reasoning belongs in the commit body; run `git log -S'<setting>'` and read the bodies before changing a setting. Hard rules belong in this file.
-- Format: `docs/adr/NNNN-slug.md`, numbered one above the highest existing file. A title plus 1-3 sentences: context, decision, why. Optional sections only when they add real value: Status frontmatter, Considered Options, Consequences.
-- ADRs record decisions only. No TODOs, tech debt or follow-up notes.
+| Change | Command | Pass |
+|---|---|---|
+| `kubernetes/**` | `task k8s:validate` | exit 0 |
+| `.github/renovate.json5`, `.renovate/**` | `task renovate:validate` | exit 0 |
+| `infrastructure/**` | `task tg:fmt`, `task tg:test-<module>`, `task tg:validate-<stack>`, then `task tg:plan-<stack>` for the owner to review | exit 0; plan shows only the intended diff |
+| `.claude/hooks/**` | `task claude:test-hooks` | exit 0 |
 
-# SYSTEM MODEL
+Never ignore a failing check.
 
-## Deployment Model
+## Where things are
 
-- `main` = desired production state
-- Changes flow: PR → merge → stable OCI artifact → live (direct; canary-checker validates post-deploy)
-- Live is the only running cluster and is **strict GitOps (Flux-managed)**
-- Dev and integration are offline with no plan to bring them back; there is no staging or experimentation cluster, so changes are validated in CI and by canaries on live
-
-## Cluster Permissions
-
-| Cluster | Access |
-|--------|-------|
-| `live` | Read-only |
-| `dev` | Offline |
-| `integration` | Offline |
-
-## Guiding Priority
-
-**Always optimize for safety and continuity of the live environment.**
-
-# HARD CONSTRAINTS (NON-NEGOTIABLE)
-
-## Security
-
-- NEVER commit secrets — use external secret systems
-- NEVER commit generated artifacts or caches
-
-## Container Images
-
-- NEVER use linuxserver.io images (`lscr.io/linuxserver/*`) — ever, for any app
-- Use official upstream images or distroless alternatives instead
-- ALWAYS pin the latest stable release when first adding an image — never guess a tag from training data. Verify the newest tag from the source registry (e.g. `curl` the GHCR/Docker Hub tags list, `skopeo list-tags`, or the upstream GitHub releases/tags) and use it. Prefer a specific semver tag over `latest`; avoid pre-release/`beta`/`rc` tags unless explicitly requested.
-
-## Destructive Operations
-
-Require explicit human approval:
-- `terragrunt apply` / `tofu apply`
-- Resource deletion
-- Any irreversible operation
-
-## Git Safety
-
-- No direct commits to `main`
-- No force push or history rewriting
-- Always use PR workflow
-- Use isolated worktrees for changes
-- After creating a worktree branch, immediately run `git push -u origin <branch>` to establish remote tracking — this enables `fetch --prune` to detect merged branches and keeps local state clean
-
-## Kubernetes Safety
-
-- No direct changes to the live cluster; no cluster currently allows direct mutation
-- Do not use unsafe flags (`--force`, `--grace-period=0`)
-- Do not modify CRDs without understanding compatibility
-
-## Storage Safety
-
-- NEVER allow Longhorn to be uninstalled by Helm; losing it destroys every volume
-- NEVER change StorageClass parameters, and never use Flux force or replace annotations to recreate a StorageClass. Parameters are immutable, recreating a StorageClass is a resource deletion, and existing volumes keep their old values anyway. Per-volume settings belong on the Longhorn `Volume` object
-- Irreversible filesystem repairs such as `xfs_repair -L` are human-gated break-glass steps; never automate them
-
-## Upgrade Safety
-
-- Do not set tuppr `policy.waitForVolumeDetach` on the TalosUpgrade. It switches tuppr to its own drain, which never retries, and passes `--drain=false` to talosctl. Talos owns the node drain
-
-## Declarative Requirement
-
-- No manual steps — ever
-- No placeholders requiring follow-up work
-- All dependencies must be provisioned via code
-
-**Litmus test:**
-After merge, the system must converge with zero human intervention.
-
-## Verification
-
-- Never guess values — verify from source
-- Never ignore validation failures
-- Never assume intent — ask
+- Reference app: `kubernetes/clusters/live/apps/paperless/`.
+- Path-scoped gotchas and touchpoint maps: `.claude/rules/`. They load when you read matching files.
+- Runbooks: `docs/runbooks/`. Decisions: `docs/adr/`. Planned work: GitHub issues.
