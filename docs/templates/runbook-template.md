@@ -28,7 +28,7 @@ How to confirm the procedure succeeded.
 How to undo changes if something goes wrong.
 
 ## Related
-Links to related runbooks, CLAUDE.md sections, or skills.
+Links to related runbooks, architecture docs, or `.claude/rules/` files.
 ```
 
 ## Style Guidelines
@@ -64,8 +64,7 @@ Pattern: `<topic>-<action>.md` (kebab-case)
 2. Follow the template structure above
 3. Include realistic time estimates
 4. Add verification steps
-5. Add to `docs/CLAUDE.md` runbooks table if appropriate
-6. Test the procedure if possible
+5. Test the procedure if possible
 
 ### Checklist
 
@@ -74,4 +73,3 @@ Pattern: `<topic>-<action>.md` (kebab-case)
 - [ ] Step-by-step commands (not just descriptions)
 - [ ] Verification steps included
 - [ ] Rollback procedure (if applicable)
-- [ ] Time estimate in `docs/CLAUDE.md` table
