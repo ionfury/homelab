@@ -67,6 +67,13 @@ ALLOW = [
     "gh issue close 2131 --repo ionfury/homelab --reason completed --comment 'Done in #2143'",
     ".claude/scripts/incident.sh resolve ~/.homelab/incidents/KubePodCrashLooping-2026-12-01.md",
     "ls -t ~/.homelab/handoff/*.md | head -n 1",
+    ".claude/scripts/incident.sh resolved | head -n 1",
+    ".claude/scripts/incident.sh resolved KubePodCrashLooping",
+    "git log -1 --format='%h %ad' -- docs/runbooks/longhorn-rwx-xfs-corruption.md",
+    "kubectl --context live -n longhorn-system get volumes.longhorn.io pvc-123 -o jsonpath='{.status.currentNodeID}'",
+    "flux --context live -n flux-system get helmreleases",
+    "talosctl -n 10.0.0.1 dmesg",
+    "gh pr diff 2144 --repo ionfury/homelab",
 ]
 
 BLOCK = [
@@ -127,6 +134,10 @@ BLOCK = [
     "kubectl --context live patch ocirepository flux-system -n flux-system --type=merge -p '{}'",
     "kubectl --context live label namespace media network-policy.homelab/enforcement=disabled",
     "kubectl --context live rollout restart deploy/paperless -n paperless",
+    "kubectl --context live -n media scale deploy sonarr --replicas=0",
+    "kubectl --context live -n longhorn-system patch volumeattachments.longhorn.io pvc-123 --type=merge -p '{}'",
+    "kubectl --context live debug node/node44 -n kube-system -it --profile=sysadmin --image=alpine:3.24.2 -- sh",
+    "flux --context live -n flux-system suspend helmrelease sonarr",
 ]
 
 
