@@ -13,12 +13,13 @@ locals {
 
   # Map to versions object expected by modules
   versions = {
-    talos       = local.platform_versions["talos_version"]
-    kubernetes  = local.platform_versions["kubernetes_version"]
-    cilium      = local.platform_versions["cilium_version"]
-    flux        = local.platform_versions["flux_version"]
-    gateway_api = local.platform_versions["gateway_api_version"]
-    prometheus  = local.platform_versions["prometheus_version"]
+    talos         = local.platform_versions["talos_version"]
+    kubernetes    = local.platform_versions["kubernetes_version"]
+    cilium        = local.platform_versions["cilium_version"]
+    flux          = local.platform_versions["flux_version"]
+    flux_operator = local.platform_versions["flux_operator_version"]
+    gateway_api   = local.platform_versions["gateway_api_version"]
+    prometheus    = local.platform_versions["prometheus_version"]
   }
 
   local_paths = {

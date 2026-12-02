@@ -166,12 +166,13 @@ variable "machines" {
 variable "versions" {
   description = "Component versions for the cluster."
   type = object({
-    talos       = string
-    kubernetes  = string
-    cilium      = string
-    gateway_api = string
-    flux        = string
-    prometheus  = string
+    talos         = string
+    kubernetes    = string
+    cilium        = string
+    gateway_api   = string
+    flux          = string
+    flux_operator = optional(string)
+    prometheus    = string
   })
 
   validation {

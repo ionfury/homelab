@@ -56,6 +56,7 @@ resource "helm_release" "flux_operator" {
   namespace  = "flux-system"
   repository = "oci://ghcr.io/controlplaneio-fluxcd/charts"
   chart      = "flux-operator"
+  version    = var.flux_operator_version
   wait       = true
   timeout    = 300
 
@@ -76,6 +77,7 @@ resource "helm_release" "flux_instance" {
   namespace  = "flux-system"
   repository = "oci://ghcr.io/controlplaneio-fluxcd/charts"
   chart      = "flux-instance"
+  version    = var.flux_operator_version
   wait       = true
   timeout    = 300
 
