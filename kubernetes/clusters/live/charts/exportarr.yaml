@@ -436,6 +436,7 @@ serviceMonitor:
   sonarr:
     enabled: true
     serviceName: exportarr-sonarr
+    jobLabel: exportarr-sonarr
     endpoints:
       - port: metrics
         scheme: http
@@ -445,6 +446,7 @@ serviceMonitor:
   radarr:
     enabled: true
     serviceName: exportarr-radarr
+    jobLabel: exportarr-radarr
     endpoints:
       - port: metrics
         scheme: http
@@ -454,6 +456,7 @@ serviceMonitor:
   prowlarr:
     enabled: true
     serviceName: exportarr-prowlarr
+    jobLabel: exportarr-prowlarr
     endpoints:
       - port: metrics
         scheme: http
@@ -463,6 +466,7 @@ serviceMonitor:
   sonarr4k:
     enabled: true
     serviceName: exportarr-sonarr4k
+    jobLabel: exportarr-sonarr4k
     endpoints:
       - port: metrics
         scheme: http
@@ -472,6 +476,7 @@ serviceMonitor:
   radarr4k:
     enabled: true
     serviceName: exportarr-radarr4k
+    jobLabel: exportarr-radarr4k
     endpoints:
       - port: metrics
         scheme: http
@@ -481,6 +486,7 @@ serviceMonitor:
   bazarr:
     enabled: true
     serviceName: exportarr-bazarr
+    jobLabel: exportarr-bazarr
     endpoints:
       - port: metrics
         scheme: http
@@ -490,6 +496,7 @@ serviceMonitor:
   sabnzbd:
     enabled: true
     serviceName: exportarr-sabnzbd
+    jobLabel: exportarr-sabnzbd
     endpoints:
       - port: metrics
         scheme: http

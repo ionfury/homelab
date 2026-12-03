@@ -167,6 +167,7 @@ service:
 serviceMonitor:
   app:
     serviceName: home-assistant-app
+    jobLabel: home-assistant
     endpoints:
       - port: http
         interval: 60s

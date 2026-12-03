@@ -115,6 +115,7 @@ service:
 serviceMonitor:
   app:
     serviceName: vaultwarden-app
+    jobLabel: vaultwarden
     endpoints:
       - port: http
         interval: 60s
