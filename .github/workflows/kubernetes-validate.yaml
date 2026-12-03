@@ -24,6 +24,7 @@ jobs:
             kubernetes:
               - 'kubernetes/**'
               - '.github/workflows/kubernetes-validate.yaml'
+              - '.github/renovate.json5'
               - '.yamllint.yaml'
               - '.taskfiles/kubernetes/**'
               - '.mise.toml'
