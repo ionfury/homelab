@@ -94,7 +94,11 @@
       "Bash(.claude/scripts/hubble-debug.sh *)",
       "Bash(./.claude/scripts/hubble-debug.sh *)",
       "Bash(.claude/scripts/incident.sh *)",
-      "Bash(./.claude/scripts/incident.sh *)"
+      "Bash(./.claude/scripts/incident.sh *)",
+      "Bash(.claude/scripts/longhorn-health.sh *)",
+      "Bash(./.claude/scripts/longhorn-health.sh *)",
+      "Bash(.claude/scripts/open-prs.sh *)",
+      "Bash(./.claude/scripts/open-prs.sh *)"
     ],
     "deny": [
       "Bash(terragrunt *)",
