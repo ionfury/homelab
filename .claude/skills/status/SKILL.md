@@ -17,6 +17,7 @@ Run these from the repo root, in parallel. Each script exits 0 green, 1 red and 
 - `.claude/scripts/open-prs.sh`: one row per open PR, stacks bottom-up, then the rest oldest first.
 - `gh issue list --repo ionfury/homelab --state open --limit 50 --json number,title,url,labels,updatedAt`
 - `.claude/scripts/incident.sh list`: unresolved incident files, newest first. Read the front matter and the last few lines of each.
+- `ls -t ~/.homelab/handoff/*.md | head -n 1`: the last session's `/handoff` note. Read it and follow its links; no note means none was written.
 
 Done when every source has a result or a stated reason it has none.
 
