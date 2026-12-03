@@ -20,5 +20,6 @@ resources:
   - home-assistant
   - homepage
   - palworld
+  - silences
   - velero
   - cluster-config-resourceset.yaml
