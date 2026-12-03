@@ -29,6 +29,7 @@ Terragrunt runs only through `task tg:*`; raw `terragrunt`, `tofu` and `terrafor
 - Never destroy the `global` stack or include it in routine refreshes. Apply `global` before any cluster: the mesh CA comes from it.
 - Adding a machine: edit `inventory.hcl`, run `task tg:plan-live`, and hand the plan to the owner. Never guess MACs, IPs or disk paths.
 - Control-plane-only Talos config must not leak to workers (#404).
+- Changing Talos extensions or kernel args changes the image-factory schematic ID, which fires `null_resource.talos_upgrade_trigger` (`infrastructure/modules/talos/health.tf`, talos unit); so does a `talos_version` change applied before tuppr has upgraded the nodes. The trigger upgrades and reboots nodes through `talosctl`, outside tuppr's drain and health gates. Call out every `talos_upgrade_trigger` change in a `tg:plan` summary. Whether to keep the trigger is #2132.
 - A second `task tg:plan-<stack>` right after an apply must show no diff (#2124).
 - OpenTofu tests use `command = plan` and assert on outputs. The OpenTofu version is pinned in `.opentofu-version`.
 - For `aws` commands outside `task`, set `AWS_PROFILE=terragrunt AWS_REGION=us-east-2` and check `aws sts get-caller-identity`. The `tg` tasks set both.
