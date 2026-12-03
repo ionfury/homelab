@@ -69,5 +69,5 @@ kubectl exec -n monitoring prometheus-kube-prometheus-stack-0 -c prometheus -- \
 ## Related
 
 - [Architecture doc](../architecture/<related>.md)
-- [CLAUDE.md section](../../kubernetes/platform/config/<domain>/CLAUDE.md)
+- [Path rule](../../.claude/rules/<topic>.md)
 - [Other runbook](./other-runbook.md)

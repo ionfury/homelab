@@ -1,0 +1,41 @@
+---
+paths:
+  - "kubernetes/platform/config/monitoring/**"
+  - "kubernetes/platform/config/canary-checker/**"
+  - "kubernetes/platform/config/kromgo/**"
+  - "kubernetes/platform/config/flux-notifications/**"
+  - "kubernetes/platform/charts/kube-prometheus-stack.yaml"
+  - "kubernetes/platform/charts/grafana.yaml"
+  - "kubernetes/**/*alerts*.yaml"
+  - "kubernetes/**/*rules*.yaml"
+  - "kubernetes/**/*canary*.yaml"
+  - "kubernetes/**/*dashboard*.yaml"
+  - "kubernetes/**/*monitor*.yaml"
+  - "kubernetes/**/silences/**"
+---
+
+# Observability
+
+## Touchpoints
+
+- Alerts: `kubernetes/platform/config/monitoring/<component>-alerts.yaml` plus its kustomization, or a `prometheus-rules.yaml` next to the subsystem or app. A config Kustomization that gains one needs `dependsOn: kube-prometheus-stack`.
+- Canaries: `canary.yaml` in the app folder, or `kubernetes/platform/config/canary-checker/platform-health.yaml`. Adds `canary-checker` to `dependsOn`.
+- Dashboards: a ConfigMap labelled `grafana_dashboard: "true"`, listed in `config/monitoring/kustomization.yaml`.
+- Status badges: `kubernetes/platform/config/kromgo/`.
+- Alertmanager and Discord: `kubernetes/platform/charts/kube-prometheus-stack.yaml`, `config/monitoring/alertmanager-config.yaml`, `config/flux-notifications/`.
+
+## Gotchas
+
+- Prometheus selects every PrometheusRule, ServiceMonitor and PodMonitor (`*SelectorNilUsesHelmValues: false`), so no `release` label is needed. `task k8s:validate` runs promtool over every rule.
+- Check every metric name and label against a live query before writing an expression. Wrong names, wrong label case and missing hardware guards caused #264, #408, #489, #1522.
+- Routing: `InfoInhibitor` goes to null, `Watchdog` to the healthchecks.io heartbeat, everything else to Discord. Zero firing alerts is the baseline.
+- A false positive is fixed by `for`, aggregation or the expression first. A Silence is the last resort; it is narrow and its reason goes in the commit body.
+- Canary Kubernetes checks use a CEL `test.expr`, not `ready: true`, which penalises restart history. `CanaryCheckFailure` covers every canary, so no per-canary alert is needed. Check names must be unique across the repo (#937).
+- Quote PodMonitor numeric ports (`"15020"`).
+- A chart's own ServiceMonitor can duplicate a custom one (#454).
+- Dashboards: `"id": null` and datasource uid `prometheus`, never `${datasource}`. Grafana has no persistence, so a dashboard pushed through the API is lost on restart.
+- Prometheus `retentionSize` comes from `prometheus_retention` in `infrastructure/modules/config/main.tf` and must stay below the Prometheus PVC size set there (#1180, #2125).
+
+## Querying
+
+Prometheus and Alertmanager sit behind oauth2-proxy, so their hostnames do not work for API calls. Use `kubectl --context live -n monitoring exec <prometheus-pod> -- wget -qO- localhost:9090/api/v1/<query|rules|targets|alerts>` or a port-forward. Loki has no route and its gateway runs 0 replicas: port-forward `svc/loki-headless 3100`. Kubernetes events are under `job="integrations/kubernetes/eventhandler"`.

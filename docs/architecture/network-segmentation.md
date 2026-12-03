@@ -119,7 +119,7 @@ kubernetes/platform/config/network-policy/
 
 ## Related Resources
 
-- Operational reference: `kubernetes/platform/config/network-policy/CLAUDE.md`
+- Operational reference: `.claude/rules/network-policy.md`
 - Design document: `docs/plans/network-policy-architecture.md`
 - Escape hatch runbook: `docs/runbooks/network-policy-escape-hatch.md`
 - Verification runbook: `docs/runbooks/network-policy-verification.md`
