@@ -23,7 +23,7 @@ on:
       version:
         description: Renovate version to use
         type: string
-        default: "41"
+        default: ""
         required: false
 
 jobs:
