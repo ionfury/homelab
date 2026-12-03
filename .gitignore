@@ -131,3 +131,5 @@ terraform.rc
 
 ./.taskfiles/inventory/resources/inventory.yaml
 .claude/worktrees/**
+
+__pycache__/

@@ -2,6 +2,7 @@
 version: "3"
 
 includes:
+  claude: .taskfiles/claude
   dr: .taskfiles/dr
   inv: .taskfiles/inventory
   k8s: .taskfiles/kubernetes

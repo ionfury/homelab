@@ -30,6 +30,8 @@ WRAPPERS_WITH_VALUE_FLAGS = {
     "exec": set(),
 }
 WRAPPERS_WITH_POSITIONAL = {"timeout": 1}
+SHELL_KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "{", "!"}
+SHELLS = {"sh", "bash", "zsh"}
 
 KUBECTL_VALUE_FLAGS = {
     "--context", "-n", "--namespace", "--kubeconfig", "--cluster", "--user",
@@ -41,6 +43,12 @@ KUBECTL_MUTATING = {
     "set", "expose", "run", "debug", "cp",
 }
 KUBECTL_ROLLOUT_MUTATING = {"restart", "undo", "pause", "resume"}
+EXEC_READ_ONLY = {"wget", "curl", "cat", "ls", "env", "printenv"}
+CURL_WRITE_FLAGS = {
+    "-X", "--request", "-d", "--data", "--data-raw", "--data-binary", "--data-urlencode",
+    "--data-ascii", "-F", "--form", "--form-string", "-T", "--upload-file", "--json",
+}
+WGET_WRITE_FLAGS = {"--post-data", "--post-file", "--method", "--body-data", "--body-file"}
 STORAGECLASS_NAMES = {
     "sc", "storageclass", "storageclasses", "storageclass.storage.k8s.io",
     "storageclasses.storage.k8s.io",
@@ -92,21 +100,41 @@ def unquote(token):
     return token
 
 
-def strip_heredoc_bodies(command):
+def heredoc_command_words(text):
+    words = [unquote(w) for w in text.split()]
+    return strip_prefixes(words, {})
+
+def heredoc_feeds_shell(head, tail):
+    words = heredoc_command_words(re.split(r"[;&|()`]", head)[-1])
+    if words and os.path.basename(words[0]) in SHELLS:
+        return True
+    for chunk in re.split(r"[;&|]", tail)[1:]:
+        words = heredoc_command_words(chunk)
+        if words and os.path.basename(words[0]) in SHELLS:
+            return True
+    return False
+
+def split_heredocs(command):
     lines = command.split("\n")
     kept = []
+    bodies = []
     pending = []
     for line in lines:
         if pending:
-            if line.strip() == pending[0]:
+            delimiter, body = pending[0]
+            if line.strip() == delimiter:
                 pending.pop(0)
+            elif body is not None:
+                body.append(line)
             continue
         kept.append(line)
-        pending.extend(
-            m.group(2) for m in re.finditer(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1", line)
-        )
-    return "\n".join(kept)
-
+        for m in re.finditer(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1", line):
+            body = None
+            if heredoc_feeds_shell(line[:m.start()], line[m.end():]):
+                body = []
+                bodies.append(body)
+            pending.append((m.group(2), body))
+    return "\n".join(kept), ["\n".join(body) for body in bodies]
 
 def tokenize(command):
     lexer = shlex.shlex(command, posix=False, punctuation_chars=";&|()<>")
@@ -137,9 +165,7 @@ def split_segments(tokens):
 def nested_commands(token):
     if token.startswith("'"):
         return []
-    inner = re.findall(r"\$\(([^()]*)\)", token)
-    inner += re.findall(r"`([^`]*)`", token)
-    return inner
+    return re.findall(r"\$\(([^()]*)\)", token)
 
 
 def strip_redirects(raw, redirect_targets):
@@ -167,6 +193,10 @@ def strip_prefixes(words, env):
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", head):
             key, _, value = head.partition("=")
             env[key] = value
+            words = words[1:]
+            changed = True
+            continue
+        if head in SHELL_KEYWORDS:
             words = words[1:]
             changed = True
             continue
@@ -253,6 +283,10 @@ def check_kubectl(args, verdict, command_text):
         return
     sub = words[0]
     second = words[1] if len(words) > 1 else ""
+    if sub == "exec":
+        if not exec_is_read_only(args):
+            gate_kubectl(args, verdict, sub, command_text)
+        return
     mutating = sub in KUBECTL_MUTATING or (
         sub == "rollout" and second in KUBECTL_ROLLOUT_MUTATING
     ) or (sub == "certificate" and second in {"approve", "deny"})
@@ -266,10 +300,35 @@ def check_kubectl(args, verdict, command_text):
             "immutable and every PVC on the class depends on it."
         )
         return
+    gate_kubectl(args, verdict, sub, command_text)
+
+def gate_kubectl(args, verdict, sub, command_text):
     context = flag_value(args, ["--context"])
     if context in OWNED_CONTEXTS:
         return
     verdict.gated.append(f"kubectl {sub} on {describe_context(context)}: {command_text}")
+
+def exec_is_read_only(args):
+    if "--" not in args:
+        return False
+    inner = args[args.index("--") + 1:]
+    if not inner:
+        return False
+    tool = os.path.basename(inner[0])
+    rest = inner[1:]
+    if tool not in EXEC_READ_ONLY:
+        return False
+    if tool == "env":
+        return not rest
+    if tool == "curl":
+        return not any(
+            a in CURL_WRITE_FLAGS or a.split("=", 1)[0] in CURL_WRITE_FLAGS
+            or re.fullmatch(r"-[a-zA-Z]*[XdFT]\S*", a)
+            for a in rest
+        )
+    if tool == "wget":
+        return not any(a.split("=", 1)[0] in WGET_WRITE_FLAGS for a in rest)
+    return True
 
 
 def check_helm(args, verdict, command_text):
@@ -414,7 +473,11 @@ def check_file_mutation(tool, args, redirect_targets, verdict, cwd):
 def analyse(command, verdict, cwd, depth=0):
     if depth > 4:
         return
-    text = strip_heredoc_bodies(command)
+    text, shell_bodies = split_heredocs(command)
+    for body in shell_bodies:
+        analyse(body, verdict, cwd, depth + 1)
+    for inner in re.findall(r"`([^`]*)`", re.sub(r"'[^']*'", "", text)):
+        analyse(inner, verdict, cwd, depth + 1)
     tokens = tokenize(text.replace("\n", " ; "))
     for raw in split_segments(tokens):
         for token in raw:
@@ -428,7 +491,7 @@ def analyse(command, verdict, cwd, depth=0):
             continue
         tool = os.path.basename(words[0])
         args = words[1:]
-        if tool in {"bash", "sh", "zsh"} and "-c" in args:
+        if tool in SHELLS and "-c" in args:
             position = args.index("-c")
             if position + 1 < len(args):
                 analyse(args[position + 1], verdict, cwd, depth + 1)
