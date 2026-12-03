@@ -80,7 +80,7 @@ Done when you can name the merge moment (now, after a PR, after a window, or aft
 
 ### 6. List destructive paths
 
-Before rating risk, list every path that deletes, recreates, reboots or drains something, or can lose data. Use step 3's render diff and the component notes. Typical ones: tuppr draining and rebooting every node, Longhorn replica rebuilds and engine upgrades, a StatefulSet or PVC template change that forces recreation, a chart major that renames resources (delete then create), CRD storage version changes, and anything that could make Flux uninstall Longhorn. Write "none" only when the render diff shows none.
+Before rating risk, list every path that deletes, recreates, reboots or drains something, or can lose data. Use step 3's render diff and the component notes. Typical ones: tuppr draining and rebooting every node, a `talos_upgrade_trigger` change in a `tg:plan` (it reboots nodes outside tuppr), Longhorn replica rebuilds and engine upgrades, a StatefulSet or PVC template change that forces recreation, a chart major that renames resources (delete then create), CRD storage version changes, and anything that could make Flux uninstall Longhorn. Write "none" only when the render diff shows none.
 
 Done when each path names the resource, what happens to it, and the evidence.
 
