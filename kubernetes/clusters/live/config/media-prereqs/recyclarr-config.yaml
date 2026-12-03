@@ -1,6 +1,5 @@
 ---
 # Recyclarr configuration for syncing TRaSH Guides quality profiles and custom formats.
-# Environment variables are injected by the CronJob pod spec.
 # Instances: sonarr (HD TV + anime TV), sonarr4k (4K TV),
 #            radarr (HD movies + anime movies), radarr4k (4K movies).
 # Anime profiles coexist on the same instance as their HD counterpart — recyclarr
