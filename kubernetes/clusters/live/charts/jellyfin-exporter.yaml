@@ -79,6 +79,7 @@ service:
 serviceMonitor:
   app:
     serviceName: jellyfin-exporter
+    jobLabel: jellyfin-exporter
     endpoints:
       - port: metrics
         interval: 60s

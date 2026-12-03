@@ -176,6 +176,7 @@ service:
 serviceMonitor:
   metrics:
     serviceName: minecraft-metrics
+    jobLabel: minecraft
     endpoints:
       - port: metrics
         interval: 60s
