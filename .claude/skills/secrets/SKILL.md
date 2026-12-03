@@ -111,7 +111,7 @@ Template: see [reference.md](reference.md#mechanism-4-kubernetes-replicator-temp
 
 ## Debugging
 
-Run `scripts/check-secret-sync.sh <name> <namespace>` for the full status check sequence.
+Run `.claude/scripts/check-secret-sync.sh --context live <name> <namespace>` for the full status check sequence.
 
 To verify an SSM parameter exists:
 ```bash

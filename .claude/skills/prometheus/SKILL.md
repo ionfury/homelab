@@ -31,55 +31,55 @@ kubectl --context <cluster> port-forward -n monitoring svc/prometheus-operated 9
 export PROMETHEUS_URL=http://localhost:9090
 ```
 
-The `promql.sh` script defaults to `http://localhost:9090` and works with port-forward out of the box.
+`.claude/scripts/promql.sh` uses `PROMETHEUS_URL` when it is set and otherwise port-forwards itself for the `--context` cluster.
 
 ## Quick Queries
 
-Use the bundled script at `.claude/skills/prometheus/scripts/promql.sh`:
+Use the shared script at `.claude/scripts/promql.sh`. With `--context` it opens and closes its own port-forward:
 
 ```bash
 # Start port-forward first (script defaults to http://localhost:9090)
 kubectl --context <cluster> port-forward -n monitoring svc/prometheus-operated 9090:9090 &
 
 # Instant query
-./scripts/promql.sh query 'up'
+.claude/scripts/promql.sh --context live query 'up'
 
 # Range query (last hour, 15s resolution)
-./scripts/promql.sh range 'node_cpu_seconds_total' --start 1h --step 15s
+.claude/scripts/promql.sh --context live range 'node_cpu_seconds_total' --start 1h --step 15s
 
 # Firing alerts only
-./scripts/promql.sh alerts --firing
+.claude/scripts/promql.sh --context live alerts --firing
 
 # All alert rules
-./scripts/promql.sh rules
+.claude/scripts/promql.sh --context live rules
 
 # Find metrics by label
-./scripts/promql.sh series '{job="node-exporter"}'
+.claude/scripts/promql.sh --context live series '{job="node-exporter"}'
 
 # Health check
-./scripts/promql.sh health
+.claude/scripts/promql.sh --context live health
 ```
 
 ## Common Queries
 
 ```bash
 # CPU usage %
-./scripts/promql.sh query 'avg(1 - rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
+.claude/scripts/promql.sh --context live query 'avg(1 - rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
 
 # Memory usage %
-./scripts/promql.sh query '(1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)) * 100'
+.claude/scripts/promql.sh --context live query '(1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)) * 100'
 
 # Problem pods
-./scripts/promql.sh query 'kube_pod_status_phase{phase!~"Running|Succeeded"} == 1'
+.claude/scripts/promql.sh --context live query 'kube_pod_status_phase{phase!~"Running|Succeeded"} == 1'
 
 # Container restarts (last hour)
-./scripts/promql.sh query 'increase(kube_pod_container_status_restarts_total[1h]) > 0'
+.claude/scripts/promql.sh --context live query 'increase(kube_pod_container_status_restarts_total[1h]) > 0'
 
 # Firing alerts
-./scripts/promql.sh alerts --firing
+.claude/scripts/promql.sh --context live alerts --firing
 
 # Full alert details
-./scripts/promql.sh alerts --verbose
+.claude/scripts/promql.sh --context live alerts --verbose
 ```
 
 ## Creating Monitoring Resources

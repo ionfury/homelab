@@ -30,7 +30,7 @@ The `tls_issuer` variable defaults to `cloudflare` but can be overridden to `hom
 
 ## TLS Debug Commands
 
-See [`scripts/validate-tls.sh`](../scripts/validate-tls.sh) for the full validation sequence.
+See [`.claude/scripts/validate-tls.sh`](../../../scripts/validate-tls.sh) for the full validation sequence.
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|

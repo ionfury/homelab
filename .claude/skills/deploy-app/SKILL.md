@@ -298,10 +298,10 @@ Common causes: missing profile label (gateway blocked), missing access label (da
 **Verify monitoring** using the helper scripts:
 
 ```bash
-.claude/skills/deploy-app/scripts/check-deployment-health.sh <namespace> <app-name>
-.claude/skills/deploy-app/scripts/check-servicemonitor.sh <app-name>
+.claude/scripts/check-deployment-health.sh --context dev <namespace> <app-name>
+.claude/scripts/check-servicemonitor.sh --context dev <app-name>
 .claude/skills/deploy-app/scripts/check-alerts.sh
-.claude/skills/deploy-app/scripts/check-canary.sh <app-name>  # if canary created
+.claude/scripts/check-canary.sh --context dev <app-name>  # if canary created
 ```
 
 Iterate until all checks pass. AskUserQuestion to report status and confirm proceeding.

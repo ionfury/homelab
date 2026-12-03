@@ -1,23 +1,13 @@
 #!/bin/bash
-# Query Loki API - supports instant, range, tail, labels, series, and health queries
-# Usage: ./logql.sh <query|range|tail|labels|series|health> [options]
-#
-# Examples:
-#   ./logql.sh query 'rate({namespace="monitoring"}[5m])'
-#   ./logql.sh range '{namespace="monitoring"}' --start 1h --step 1m --limit 50
-#   ./logql.sh tail '{namespace="flux-system"}' --since 15m
-#   ./logql.sh labels
-#   ./logql.sh labels namespace
-#   ./logql.sh series '{namespace="monitoring"}'
-#   ./logql.sh health
-
 set -euo pipefail
 
-LOKI_URL="${LOKI_URL:-http://localhost:3100}"
+source "$(dirname "$0")/lib.sh"
+
+LOKI_URL="${LOKI_URL:-}"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") <command> [options]
+Usage: $(basename "$0") --context <cluster> <command> [options]
 
 Commands:
   query <logql>      Instant query (metric aggregations or log snapshot)
@@ -53,28 +43,27 @@ Output Options:
   --verbose          Show full response including status
 
 Environment:
-  LOKI_URL           Loki base URL [default: http://localhost:3100]
+  LOKI_URL           Use this URL instead of opening a port-forward with --context
 
 Examples:
   # Recent errors in a namespace
-  $(basename "$0") tail '{namespace="database"} |= "error"' --since 30m
+  $(basename "$0") --context live tail '{namespace="database"} |= "error"' --since 30m
 
   # Error rate per namespace
-  $(basename "$0") query 'sum by(namespace) (rate({namespace=~".+"} |= "error" [5m]))'
+  $(basename "$0") --context live query 'sum by(namespace) (rate({namespace=~".+"} |= "error" [5m]))'
 
   # Range query with custom window
-  $(basename "$0") range '{namespace="monitoring"}' --start 2h --step 30s --limit 50
+  $(basename "$0") --context live range '{namespace="monitoring"}' --start 2h --step 30s --limit 50
 
   # Kubernetes warning events
-  $(basename "$0") tail '{job="integrations/kubernetes/eventhandler"} |= "Warning"' --since 1h
+  $(basename "$0") --context live tail '{job="integrations/kubernetes/eventhandler"} |= "Warning"' --since 1h
 
   # Discover labels
-  $(basename "$0") labels namespace
+  $(basename "$0") --context live labels namespace
 EOF
     exit 1
 }
 
-# Parse duration to seconds (1h -> 3600, 30m -> 1800, 7d -> 604800)
 duration_to_seconds() {
     local duration="$1"
     local num="${duration%[smhdw]}"
@@ -90,12 +79,10 @@ duration_to_seconds() {
     esac
 }
 
-# URL encode a string safely using python3 sys.argv (no shell injection)
 urlencode() {
     python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$1"
 }
 
-# Format Loki query results based on resultType
 format_response() {
     local response="$1"
     local raw="$2"
@@ -125,13 +112,11 @@ format_response() {
             format_vector "$response"
             ;;
         *)
-            # Fallback: print data or status
             echo "$response" | jq -r '.data // .status'
             ;;
     esac
 }
 
-# Format stream results as: TIMESTAMP [labels] LOG_LINE
 format_streams() {
     local response="$1"
     echo "$response" | jq -r '
@@ -145,7 +130,6 @@ format_streams() {
     ' 2>/dev/null || echo "$response" | jq -r '.data // .status'
 }
 
-# Format matrix results (metric queries over time)
 format_matrix() {
     local response="$1"
     echo "$response" | jq -r '
@@ -156,7 +140,6 @@ format_matrix() {
     ' 2>/dev/null || echo "$response" | jq -r '.data // .status'
 }
 
-# Format vector results (instant metric queries)
 format_vector() {
     local response="$1"
     echo "$response" | jq -r '
@@ -166,7 +149,6 @@ format_vector() {
     ' 2>/dev/null || echo "$response" | jq -r '.data // .status'
 }
 
-# Make API request to Loki
 api_request() {
     local endpoint="$1"
 
@@ -366,8 +348,15 @@ cmd_health() {
     curl -fsS "${LOKI_URL}/ring" >/dev/null 2>&1 && echo "OK" || echo "UNAVAILABLE"
 }
 
-# Main
+take_context_flag "$@"
+set -- ${ARGS[@]+"${ARGS[@]}"}
 [[ $# -eq 0 ]] && usage
+case "$1" in help|--help|-h) usage ;; esac
+
+if [[ -z "$LOKI_URL" ]]; then
+    start_port_forward monitoring svc/loki-headless 3100
+    LOKI_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
+fi
 
 command="$1"
 shift

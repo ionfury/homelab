@@ -52,7 +52,7 @@ See [investigation-guide.md](investigation-guide.md) for red flags that you have
 
 **Phase 1 — Triage:** Confirm cluster (ask user: dev/integration/live) → assess severity (P1 down / P2 degraded / P3 minor) → identify scope.
 
-**Phase 2 — Data Collection:** Use `scripts/cluster-health.sh [namespace]` for a quick snapshot. For targeted collection:
+**Phase 2 — Data Collection:** Use `.claude/scripts/cluster-health.sh --context live [namespace]` for a pass/fail snapshot. For targeted collection:
 
 ```bash
 # Pod status and events

@@ -4,7 +4,7 @@ version: "3"
 
 tasks:
   test-hooks:
-    desc: Feeds the Claude Code hooks sample payloads and asserts allow or block.
+    desc: Feeds the Claude Code hooks sample payloads and asserts allow or block, and checks that the shared scripts in .claude/scripts are read-only and pass --context.
     cmds:
       - python3 "{{.ROOT_DIR}}/.claude/hooks/test-cluster-guard.py"
     preconditions:

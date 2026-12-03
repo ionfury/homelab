@@ -48,7 +48,7 @@ Add to the namespace in `kubernetes/platform/namespaces.yaml`:
 
 ## Hubble Debug Commands
 
-See [`scripts/hubble-debug.sh`](../scripts/hubble-debug.sh) for the full interactive debug sequence.
+See [`.claude/scripts/hubble-debug.sh`](../../../scripts/hubble-debug.sh) for the full interactive debug sequence.
 
 ```bash
 # All drops in a namespace

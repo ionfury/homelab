@@ -27,30 +27,30 @@ export LOKI_URL=http://localhost:3100
 
 ## Quick Queries
 
-Use the bundled script at `.claude/skills/loki/scripts/logql.sh`:
+Use the shared script at `.claude/scripts/logql.sh`. With `--context` it opens and closes its own port-forward:
 
 ```bash
 # Set URL (Loki requires port-forward -- no internal gateway route)
 export LOKI_URL=http://localhost:3100
 
 # Health check
-./scripts/logql.sh health
+.claude/scripts/logql.sh --context live health
 
 # Search logs by namespace
-./scripts/logql.sh tail '{namespace="monitoring"}' --since 15m
+.claude/scripts/logql.sh --context live tail '{namespace="monitoring"}' --since 15m
 
 # Instant query (metric-style aggregation)
-./scripts/logql.sh query 'rate({namespace="monitoring"}[5m])'
+.claude/scripts/logql.sh --context live query 'rate({namespace="monitoring"}[5m])'
 
 # Range query with time window
-./scripts/logql.sh range '{namespace="flux-system"}' --start 1h --step 1m --limit 50
+.claude/scripts/logql.sh --context live range '{namespace="flux-system"}' --start 1h --step 1m --limit 50
 
 # Discover available labels
-./scripts/logql.sh labels
-./scripts/logql.sh labels namespace
+.claude/scripts/logql.sh --context live labels
+.claude/scripts/logql.sh --context live labels namespace
 
 # Find series matching a selector
-./scripts/logql.sh series '{namespace="monitoring"}'
+.claude/scripts/logql.sh --context live series '{namespace="monitoring"}'
 ```
 
 ## Common Operations
@@ -59,36 +59,36 @@ export LOKI_URL=http://localhost:3100
 
 ```bash
 # Errors in a namespace
-./scripts/logql.sh tail '{namespace="database"} |= "error"' --since 30m
+.claude/scripts/logql.sh --context live tail '{namespace="database"} |= "error"' --since 30m
 
 # Case-insensitive error search
-./scripts/logql.sh tail '{namespace="monitoring"} |~ "(?i)error|fail|panic"' --since 15m
+.claude/scripts/logql.sh --context live tail '{namespace="monitoring"} |~ "(?i)error|fail|panic"' --since 15m
 
 # Specific container logs
-./scripts/logql.sh tail '{namespace="monitoring", container="prometheus"}' --since 10m --limit 50
+.claude/scripts/logql.sh --context live tail '{namespace="monitoring", container="prometheus"}' --since 10m --limit 50
 ```
 
 ### Kubernetes Events
 
 ```bash
 # Warning events (via Alloy kubernetes_events)
-./scripts/logql.sh tail '{job="integrations/kubernetes/eventhandler"} |= "Warning"' --since 1h
+.claude/scripts/logql.sh --context live tail '{job="integrations/kubernetes/eventhandler"} |= "Warning"' --since 1h
 
 # Events for a specific namespace
-./scripts/logql.sh tail '{job="integrations/kubernetes/eventhandler", namespace="database"}' --since 30m
+.claude/scripts/logql.sh --context live tail '{job="integrations/kubernetes/eventhandler", namespace="database"}' --since 30m
 ```
 
 ### Log Rate Metrics
 
 ```bash
 # Error rate per namespace
-./scripts/logql.sh query 'sum by(namespace) (rate({namespace=~".+"} |= "error" [5m]))'
+.claude/scripts/logql.sh --context live query 'sum by(namespace) (rate({namespace=~".+"} |= "error" [5m]))'
 
 # Log volume by namespace
-./scripts/logql.sh query 'sum by(namespace) (bytes_rate({namespace=~".+"}[5m]))'
+.claude/scripts/logql.sh --context live query 'sum by(namespace) (bytes_rate({namespace=~".+"}[5m]))'
 
 # Top 5 noisiest pods
-./scripts/logql.sh query 'topk(5, sum by(pod) (rate({namespace=~".+"}[5m])))'
+.claude/scripts/logql.sh --context live query 'topk(5, sum by(pod) (rate({namespace=~".+"}[5m])))'
 ```
 
 ## Loki Details
