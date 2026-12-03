@@ -15,7 +15,9 @@ Commands:
   list              Print every unresolved incident file, newest first
   find <term>       Print the newest unresolved file whose name contains <term>; exit 1 if none
   resolved [term]   Print resolved files, newest first, optionally only names containing <term>; exit 1 if none
-  new <alert>       Create <alert>-<today>.md with status: open (or print it if it exists)
+  current <alert>   Print the newest unresolved file for exactly this alert; exit 1 if none
+  new <alert>       Create <alert>-<today>.md with status: open, reopen it if it was resolved, and print it
+  append <file>     Append stdin to an incident file under a timestamp heading
   resolve <file>    Set status: resolved and stamp the resolved time
 USAGE
     exit 2
@@ -85,6 +87,22 @@ case "$1" in
         [[ -n "$files" ]] || exit 1
         printf '%s\n' "$files"
         ;;
+    current)
+        [[ $# -eq 2 ]] || usage
+        name=$(slug "$2")
+        [[ -n "$name" ]] || usage
+        file=$(unresolved | grep -E "/${name}-[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$" | head -n 1 || true)
+        [[ -n "$file" ]] || exit 1
+        printf '%s\n' "$file"
+        ;;
+    append)
+        [[ $# -eq 2 && -f "$2" && "$(cd "$(dirname "$2")" && pwd -P)" == "$(cd "$DIR" && pwd -P)" ]] || usage
+        {
+            printf '\n## %s\n\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            cat
+        } >> "$2"
+        printf '%s\n' "$2"
+        ;;
     new)
         [[ $# -eq 2 ]] || usage
         name=$(slug "$2")
@@ -94,6 +112,17 @@ case "$1" in
         if [[ ! -e "$file" ]]; then
             printf -- '---\nalert: %s\nstatus: open\nopened: %s\n---\n\n# %s\n\n' \
                 "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$2" > "$file"
+        elif is_resolved "$file"; then
+            stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            tmp=$(mktemp)
+            awk -v stamp="$stamp" '
+                NR == 1 && $0 == "---" { infm = 1; print; next }
+                infm && $0 == "---" { print "reopened: " stamp; infm = 0; print; next }
+                infm && /^status:/ { print "status: open"; next }
+                infm && /^(resolved|reopened):/ { next }
+                { print }
+            ' "$file" > "$tmp"
+            mv "$tmp" "$file"
         fi
         printf '%s\n' "$file"
         ;;

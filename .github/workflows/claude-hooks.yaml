@@ -22,6 +22,8 @@ jobs:
           filters: |
             hooks:
               - '.claude/hooks/**'
+              - '.claude/scripts/**'
+              - '.claude/poller/**'
               - '.taskfiles/claude/**'
               - '.github/workflows/claude-hooks.yaml'
 

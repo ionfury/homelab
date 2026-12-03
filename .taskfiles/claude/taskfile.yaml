@@ -2,10 +2,67 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
+vars:
+  POLLER_LABEL: com.homelab.alert-poller
+  POLLER_TEMPLATE: "{{.ROOT_DIR}}/.claude/poller/com.homelab.alert-poller.plist"
+  POLLER_PLIST: "{{.HOME}}/Library/LaunchAgents/com.homelab.alert-poller.plist"
+  POLLER_KEYCHAIN_SERVICE: homelab-alert-poller
+  POLLER_KEYCHAIN_ACCOUNT: discord-webhook
+
 tasks:
   test-hooks:
-    desc: Feeds the Claude Code hooks sample payloads and asserts allow or block, and checks that the shared scripts in .claude/scripts are read-only and pass --context.
+    desc: Feeds the Claude Code hooks sample payloads and asserts allow or block, checks that the shared scripts in .claude/scripts are read-only and pass --context, and tests the alert poller against a fixture.
     cmds:
       - python3 "{{.ROOT_DIR}}/.claude/hooks/test-cluster-guard.py"
+      - task: test-poller
     preconditions:
       - which python3
+
+  test-poller:
+    desc: Runs the alert poller against a fixture Alertmanager response with fake claude and Discord, asserting filtering, dedupe, the daily cap and the read-only claude flags.
+    cmds:
+      - python3 "{{.ROOT_DIR}}/.claude/poller/test-alert-poller.py"
+    preconditions:
+      - which python3
+      - which jq
+
+  poller-render:
+    desc: Prints the launchd plist that poller-install would write, with this checkout's paths. Changes nothing.
+    silent: true
+    cmds:
+      - sed -e "s|@REPO@|{{.ROOT_DIR}}|g" -e "s|@HOME@|{{.HOME}}|g" -e "s|@PATH@|{{.PATH}}|g" "{{.POLLER_TEMPLATE}}"
+    vars:
+      PATH:
+        sh: echo "$PATH"
+
+  poller-dry-run:
+    desc: Polls live Alertmanager once and prints which alerts the poller would act on, without incidents, claude or Discord.
+    cmds:
+      - "{{.ROOT_DIR}}/.claude/scripts/alert-poller.sh --context live --dry-run"
+
+  poller-install:
+    desc: Installs the alert poller as a launchd agent that runs every 5 minutes from this checkout. Run from the main checkout, not a worktree.
+    platforms: [darwin]
+    preconditions:
+      - sh: security find-generic-password -s {{.POLLER_KEYCHAIN_SERVICE}} -a {{.POLLER_KEYCHAIN_ACCOUNT}} > /dev/null 2>&1
+        msg: "Store the Discord webhook first: security add-generic-password -s {{.POLLER_KEYCHAIN_SERVICE}} -a {{.POLLER_KEYCHAIN_ACCOUNT}} -w"
+      - which claude
+      - which kubectl
+      - which jq
+    cmds:
+      - mkdir -p "{{.HOME}}/.homelab/poller" "{{.HOME}}/Library/LaunchAgents"
+      - sed -e "s|@REPO@|{{.ROOT_DIR}}|g" -e "s|@HOME@|{{.HOME}}|g" -e "s|@PATH@|{{.PATH}}|g" "{{.POLLER_TEMPLATE}}" > "{{.POLLER_PLIST}}"
+      - plutil -lint "{{.POLLER_PLIST}}"
+      - launchctl bootout "gui/$(id -u)/{{.POLLER_LABEL}}" 2>/dev/null || true
+      - launchctl bootstrap "gui/$(id -u)" "{{.POLLER_PLIST}}"
+      - echo "Installed. Log at {{.HOME}}/.homelab/poller/poller.log"
+    vars:
+      PATH:
+        sh: echo "$PATH"
+
+  poller-uninstall:
+    desc: Stops the alert poller launchd agent and removes its plist. Incident files and run state stay.
+    platforms: [darwin]
+    cmds:
+      - launchctl bootout "gui/$(id -u)/{{.POLLER_LABEL}}" 2>/dev/null || true
+      - rm -f "{{.POLLER_PLIST}}"
