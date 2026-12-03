@@ -1,0 +1,17 @@
+---
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: media-library-filling
+  namespace: monitoring
+spec:
+  matchers:
+    - name: alertname
+      matchType: "="
+      value: LonghornVolumeFillingUp
+    - name: namespace
+      matchType: "="
+      value: media
+    - name: persistentvolumeclaim
+      matchType: "="
+      value: media-library
