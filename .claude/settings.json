@@ -98,7 +98,9 @@
       "Bash(.claude/scripts/longhorn-health.sh *)",
       "Bash(./.claude/scripts/longhorn-health.sh *)",
       "Bash(.claude/scripts/open-prs.sh *)",
-      "Bash(./.claude/scripts/open-prs.sh *)"
+      "Bash(./.claude/scripts/open-prs.sh *)",
+      "Bash(.claude/scripts/upgrade-state.sh *)",
+      "Bash(./.claude/scripts/upgrade-state.sh *)"
     ],
     "deny": [
       "Bash(terragrunt *)",

@@ -56,6 +56,7 @@ ALLOW = [
     ".claude/scripts/incident.sh list",
     ".claude/scripts/longhorn-health.sh --context live",
     ".claude/scripts/open-prs.sh",
+    ".claude/scripts/upgrade-state.sh --context live",
     "kubectl --context live -n monitoring exec alertmanager-kube-prometheus-stack-0 -c alertmanager -- wget -qO- http://localhost:9093/api/v2/alerts",
     "kubectl --context live -n monitoring port-forward svc/loki-headless 3100:3100",
     "rtk kubectl --context live logs -n paperless deploy/paperless --previous",
