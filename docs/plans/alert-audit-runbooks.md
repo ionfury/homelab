@@ -185,7 +185,7 @@ Define the standards and structures that all subsequent work follows.
 - Alert quality standards (documented above, codified in this plan)
 - Domain runbook markdown template
 - SRE registry YAML format and initial file structure
-- Update `docs/CLAUDE.md` with new runbook naming pattern (`<domain>-alerts.md`)
+- Runbook naming pattern (`<domain>-alerts.md`), shown by `docs/runbooks/_template-alerts.md`
 - Update `.claude/skills/troubleshooting/SKILL.md` to reference the registry
 
 ### Phase 2: Domain Audits
