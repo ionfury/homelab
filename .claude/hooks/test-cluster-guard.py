@@ -8,6 +8,7 @@ import tempfile
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster-guard.py")
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+SCRIPT_ALLOW = re.compile(r"Bash\((\./)?\.claude/scripts/([A-Za-z0-9_.-]+\.sh) \*\)")
 KUBECTL_CALL = re.compile(r"(?:^|[;&|(]|\$\(|\bthen|\bdo)\s*(?:rtk\s+)?kubectl\s")
 
 RUNNER = """
@@ -171,6 +172,23 @@ def main():
         for number, line in enumerate(body.splitlines(), 1):
             if KUBECTL_CALL.search(line) and "--context" not in line:
                 failures.append(f"shared script {name}:{number} calls kubectl without --context")
+
+    settings = os.path.join(os.path.dirname(SCRIPTS), "settings.json")
+    with open(settings, encoding="utf-8") as handle:
+        allows = json.load(handle)["permissions"]["allow"]
+    allowed = {}
+    for rule in allows:
+        match = SCRIPT_ALLOW.fullmatch(rule)
+        if match:
+            allowed.setdefault(match.group(2), set()).add(match.group(1) or "")
+        elif ".claude/scripts/" in rule:
+            failures.append(f"settings.json allow {rule} must name one script as Bash(.claude/scripts/<name>.sh *)")
+    for name, forms in sorted(allowed.items()):
+        total += 1
+        if not os.path.isfile(os.path.join(SCRIPTS, name)):
+            failures.append(f"settings.json allows .claude/scripts/{name}, which the read-only scan does not cover")
+        if forms != {"", "./"}:
+            failures.append(f"settings.json must allow both .claude/scripts/{name} and ./.claude/scripts/{name}")
 
     for failure in failures:
         print(f"FAIL {failure}")
