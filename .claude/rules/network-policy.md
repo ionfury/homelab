@@ -27,6 +27,7 @@ Cilium denies by default. CCNPs in `baselines/` apply to every pod (DNS, probes,
 - Egress the profile does not grant (another port, UDP, another namespace) is a CNP in `*-egress.yaml` next to the app, using `toFQDNs`, `toEntities` or `toEndpoints`. `kubernetes/clusters/live/apps/paperless/` has two.
 - Cilium health-probe ports and entities have broken nodes before (#172→#221, #224-#226). So has the BGP advertisement selector (#236).
 - Coraza runs on the external gateway with `failStrategy: FAIL_CLOSE` (ADR 0015): a WASM fault blocks public traffic. Rules are inlined in `config/gateway/coraza-wasm-plugin.yaml` because a WasmPlugin cannot mount volumes. Remove a false positive with `SecRuleRemoveById <id>`.
+- Istio routes on SNI, so a request to the gateway IP is reset. Test an external route with `curl -kI --resolve "<host>:443:<ip>" "https://<host>/"`, taking the IP from `kubectl --context live -n istio-gateway get gateway external -o jsonpath='{.status.addresses[0].value}'`. A WAF block returns 403, for example on `?id=1'%20OR%20'1'='1`.
 - `tls_issuer` defaults to `cloudflare` and can be set to `homelab-ca` per cluster in `.cluster-vars.env`.
 
 ## Escape hatch

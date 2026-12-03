@@ -25,6 +25,7 @@ paths:
 ## Databases
 
 - Shared cluster: role and database go in `kubernetes/clusters/live/config/database/{role-secrets,databases,cluster-roles-patch}.yaml`, not under `kubernetes/platform/config/database/`. Each app gets its own role, because PgBouncer authenticates with SASL per user (#260, #279). PG15+ needs explicit schema and table grants (#269, #283).
+- An app with several databases keeps one role: one Database CR per database, all with the same `owner` (`sonarr-main` and `sonarr-log` in `databases.yaml`).
 - The app gets a replica `<app>-db-credentials.yaml` with `replicate-from: database/<app>-role-password` and `type: Opaque`. Empty `basic-auth` secrets deadlock the Flux dry-run and the type is immutable (#510, #532, #571).
 - Dedicated cluster: only for custom extensions or isolation. It needs `inheritedMetadata` replication annotations. Exemplars: `kubernetes/clusters/live/config/immich/immich-cluster.yaml`, `kubernetes/clusters/live/config/home-assistant/hass-database-cluster.yaml`.
 - The superuser secret never leaves the `database` namespace.

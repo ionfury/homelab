@@ -8,7 +8,7 @@ Systematic audit of all 216 alerts across 24 PrometheusRule files, paired with t
 
 - **Zero noise baseline**: Every surviving alert must be actionable — if it fires, someone (or something) knows exactly what to do
 - **Domain runbooks**: One runbook per subsystem covering all alerts in that domain, with branching sections per alert class
-- **Agent-consumable registry**: Structured YAML index in the SRE skill so the troubleshooter agent can auto-load relevant procedures when investigating incidents
+- **Agent-consumable registry**: Structured YAML index in the troubleshooting skill so `/troubleshoot` can auto-load relevant procedures when investigating incidents
 - **CI enforcement**: Validation gate preventing new alerts without runbooks
 
 ### Non-Goals
@@ -54,8 +54,8 @@ Runbooks serve two consumers through a single source of truth:
 ```mermaid
 flowchart LR
     RB["docs/runbooks/<domain>-alerts.md\n(Human-readable markdown)"] -->|"runbook_url annotation"| AM["Alertmanager / Grafana\n(Human sees link)"]
-    RB -->|"Indexed by"| REG[".claude/skills/sre/references/runbook-registry.yaml\n(Alert → runbook mapping + metadata)"]
-    REG -->|"Loaded by"| TS["Troubleshooter Agent\n(SRE skill reads registry)"]
+    RB -->|"Indexed by"| REG[".claude/skills/troubleshooting/runbook-registry.yaml\n(Alert → runbook mapping + metadata)"]
+    REG -->|"Loaded by"| TS["/troubleshoot\n(troubleshooting skill reads registry)"]
 ```
 
 - **Humans** see the `runbook_url` annotation in Alertmanager/Grafana and click through to the markdown runbook
@@ -63,7 +63,7 @@ flowchart LR
 
 ### Runbook Registry Format
 
-The registry lives in `.claude/skills/sre/references/runbook-registry.yaml` and maps alert names to runbooks with structured metadata:
+The registry lives in `.claude/skills/troubleshooting/runbook-registry.yaml` and maps alert names to runbooks with structured metadata:
 
 ```yaml
 # Example entry
@@ -185,8 +185,8 @@ Define the standards and structures that all subsequent work follows.
 - Alert quality standards (documented above, codified in this plan)
 - Domain runbook markdown template
 - SRE registry YAML format and initial file structure
-- Update `docs/CLAUDE.md` with new runbook naming pattern (`<domain>-alerts.md`)
-- Update `.claude/skills/sre/SKILL.md` to reference the registry
+- Runbook naming pattern (`<domain>-alerts.md`), shown by `docs/runbooks/_template-alerts.md`
+- Update `.claude/skills/troubleshooting/SKILL.md` to reference the registry
 
 ### Phase 2: Domain Audits
 
@@ -327,7 +327,7 @@ flowchart TD
 
 - [ ] Every non-meta alert has `summary`, `description`, and `runbook_url` annotations
 - [ ] Every `runbook_url` points to an existing domain runbook with a relevant section
-- [ ] SRE skill registry covers all alerts with triage commands and symptom mappings
+- [ ] The troubleshooting skill registry covers all alerts with triage commands and symptom mappings
 - [ ] `task k8s:validate` rejects PRs that add alerts without required annotations
-- [ ] Troubleshooter agent can discover and load relevant runbook content when investigating any alert
+- [ ] `/troubleshoot` can discover and load relevant runbook content when investigating any alert
 - [ ] No alerts are firing that lack a clear remediation path

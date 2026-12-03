@@ -249,7 +249,6 @@ These SSM parameters must exist before a cluster can function:
 
 ## Related Resources
 
-- Operational guide: `.claude/skills/secrets/SKILL.md`
 - Platform secrets reference: `.claude/rules/secrets-and-data.md`
 - ExternalSecret store: `kubernetes/platform/config/secrets/cluster-secret-store.yaml`
 - app-secrets module: `infrastructure/modules/app-secrets/`

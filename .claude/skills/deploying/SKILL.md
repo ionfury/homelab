@@ -21,6 +21,7 @@ Do not work from memory or old templates. Read the reference:
 - A platform release: `kubernetes/platform/helm-charts.yaml`, an existing `kubernetes/platform/charts/<release>.yaml` of a similar chart, `kubernetes/platform/kustomization.yaml`, `config.yaml` and `namespaces.yaml`. These load `.claude/rules/platform.md`.
 - For a database, secret, S3 or cache need, read the matching paperless file and its source, which loads `.claude/rules/secrets-and-data.md`. For the namespace and egress files, `.claude/rules/network-policy.md`.
 - Read the upstream docs for the app: port, health endpoint, data paths, the user it runs as, env vars, and SSO support. Cite them.
+- For other homelabs' values for the same chart, find its registry path with `https://kubesearch.dev/?search=<chart>`, replace each `/` with `-` (`ghcr.io/grafana-helm-charts/grafana` becomes `ghcr.io-grafana-helm-charts-grafana`), and fetch `https://kubesearch.dev/hr/<that>` for links to their HelmRelease files. Treat them as examples, not facts about this repo.
 
 Paperless carries transitional `prune: disabled` annotations in its `kustomization.yaml` from its migration. A new app does not copy them.
 
