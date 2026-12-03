@@ -22,7 +22,7 @@ Read `.renovate/automerge.json5` and the packageRules in `.github/renovate.json5
 - Talos before Kubernetes when both move: check the target Talos release supports both the current and the target Kubernetes version.
 - Do not let a Longhorn upgrade and a tuppr window overlap. Drains cause replica rebuilds, and a Longhorn upgrade restarts the components doing the rebuilding.
 - After a Longhorn upgrade, volume engines stay on the old engine image until they are upgraded. `longhorn-health.sh` prints the engine images in use. #2034 makes the Talos and Kubernetes hold depend on this.
-- A merged change to a Terragrunt input does nothing to the nodes' machine config until the owner runs `task tg:apply-live`. Say whether the apply should come before or after the tuppr window.
+- A merged change to a Terragrunt input does nothing to the nodes' machine config until the owner runs `task tg:apply-live`. Say whether the apply should come before or after the tuppr window. For `talos_version`, it comes after: an apply while nodes are still on the old version fires `null_resource.talos_upgrade_trigger`, which upgrades and reboots them through `talosctl` without tuppr's drain and health gates (#2132).
 
 ## Talos
 
@@ -31,6 +31,7 @@ Read `.renovate/automerge.json5` and the packageRules in `.github/renovate.json5
 - Support matrix: [docs.siderolabs.com](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix), again at the target version.
 - Destructive paths: tuppr drains and reboots every node one at a time in the window. Each drain moves pods and triggers Longhorn rebuilds. Talos owns the drain; `drainTimeout` and the share-manager health gates are there because of #1647, #1856, #1862 and #1997.
 - The installer image comes from the Image Factory schematic in `infrastructure/modules/talos/`. A kernel bump can break apps that touch the network stack (#425).
+- Changing extensions or kernel args changes the schematic ID, and the next `task tg:apply-live` upgrades every node through `talosctl` via `null_resource.talos_upgrade_trigger`, outside tuppr. Disclose any `talos_upgrade_trigger` change in the plan as a reboot path.
 - Held versions: see `.github/version-holds.yaml`. The Talos Terraform provider is held separately from the Talos OS.
 
 ## Kubernetes
