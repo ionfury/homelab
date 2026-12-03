@@ -14,6 +14,7 @@ Commands:
   latest            Print the newest unresolved incident file; exit 1 if there is none
   list              Print every unresolved incident file, newest first
   find <term>       Print the newest unresolved file whose name contains <term>; exit 1 if none
+  resolved [term]   Print resolved files, newest first, optionally only names containing <term>; exit 1 if none
   new <alert>       Create <alert>-<today>.md with status: open (or print it if it exists)
   resolve <file>    Set status: resolved and stamp the resolved time
 USAGE
@@ -30,6 +31,17 @@ unresolved() {
     while IFS= read -r file; do
         [[ -n "$file" ]] || continue
         is_resolved "$file" || printf '%s\n' "$file"
+    done < <(ls -t "$DIR"/*.md 2>/dev/null || true)
+}
+
+resolved_files() {
+    [[ -d "$DIR" ]] || return 0
+    local file
+    while IFS= read -r file; do
+        [[ -n "$file" ]] || continue
+        if is_resolved "$file"; then
+            printf '%s\n' "$file"
+        fi
     done < <(ls -t "$DIR"/*.md 2>/dev/null || true)
 }
 
@@ -62,6 +74,16 @@ case "$1" in
         file=$(unresolved | matching "$(slug "$2")" | head -n 1 || true)
         [[ -n "$file" ]] || exit 1
         printf '%s\n' "$file"
+        ;;
+    resolved)
+        [[ $# -le 2 ]] || usage
+        if [[ $# -eq 2 ]]; then
+            files=$(resolved_files | matching "$(slug "$2")" || true)
+        else
+            files=$(resolved_files)
+        fi
+        [[ -n "$files" ]] || exit 1
+        printf '%s\n' "$files"
         ;;
     new)
         [[ $# -eq 2 ]] || usage
