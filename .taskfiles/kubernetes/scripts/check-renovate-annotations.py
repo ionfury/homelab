@@ -43,7 +43,7 @@ def check_file(path, content, patterns):
         if not start:
             continue
         following = lines[index + 1] if index + 1 < len(lines) else ""
-        text = line[start.start():] + "\n" + following
+        text = line[start.start():] + "\n" + "\n".join(lines[index + 1:index + 3])
         match = next((m for m in (pattern.match(text) for pattern in patterns) if m), None)
         if not match:
             errors.append(
