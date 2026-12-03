@@ -9,7 +9,7 @@ paths:
 
 ## Conventions
 
-- Install tools with `jdx/mise-action@v4` from `.mise.toml`, not ad-hoc install steps.
+- Install tools with `jdx/mise-action@v5` from `.mise.toml`, not ad-hoc install steps.
 - Path filters include the workflow file itself, `.mise.toml`, and every config file the job reads.
 - Grant the minimum `permissions` per job. Every workflow has `workflow_dispatch`.
 
