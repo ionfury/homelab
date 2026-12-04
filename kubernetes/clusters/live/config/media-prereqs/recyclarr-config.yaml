@@ -1,6 +1,5 @@
 ---
 # Recyclarr configuration for syncing TRaSH Guides quality profiles and custom formats.
-# Environment variables are injected by the CronJob pod spec.
 # Instances: sonarr (HD TV + anime TV), sonarr4k (4K TV),
 #            radarr (HD movies + anime movies), radarr4k (4K movies).
 # Anime profiles coexist on the same instance as their HD counterpart — recyclarr
@@ -11,6 +10,10 @@ metadata:
   name: recyclarr-config
   namespace: media
 data:
+  settings.yml: |
+    server:
+      logging:
+        files: false
   recyclarr.yml: |
     sonarr:
       sonarr:
@@ -396,7 +399,7 @@ data:
 
           # Anime Language
           - trash_ids:
-              - 418f50b10f1907201b6cfdf881f467b7 # Anime Dual Audio
+              - 4a3b087eea2ce012fcc1ce319259a3be # Anime Dual Audio
             assign_scores_to:
               - name: Anime
                 score: 100

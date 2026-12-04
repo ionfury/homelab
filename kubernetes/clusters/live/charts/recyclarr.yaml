@@ -4,12 +4,9 @@
 # Recyclarr: syncs TRaSH Guides quality profiles and custom formats to Sonarr/Radarr
 controllers:
   recyclarr:
-    type: cronjob
-    cronjob:
-      schedule: "@daily"
-      successfulJobsHistory: 3
-      failedJobsHistory: 3
-      ttlSecondsAfterFinished: 259200
+    type: deployment
+    replicas: 1
+    strategy: Recreate
 
     annotations:
       reloader.stakater.com/auto: "true"
@@ -28,8 +25,12 @@ controllers:
         image:
           repository: ghcr.io/recyclarr/recyclarr
           tag: "${recyclarr_version}"
-        args: ["sync"]
         env:
+          RECYCLARR_API_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: recyclarr-api-key
+                key: api-key
           SONARR_API_KEY:
             valueFrom:
               secretKeyRef:
@@ -58,9 +59,34 @@ controllers:
         resources:
           requests:
             cpu: 10m
-            memory: 64Mi
+            memory: 256Mi
           limits:
             memory: 512Mi
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /livez
+                port: 7983
+              periodSeconds: 2
+              failureThreshold: 150
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /livez
+                port: 7983
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /readyz
+                port: 7983
+              periodSeconds: 5
 
 persistence:
   config-dir:
@@ -72,6 +98,12 @@ persistence:
       recyclarr:
         app:
           - path: /config
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      recyclarr:
+        app:
+          - path: /tmp
   config:
     type: configMap
     name: recyclarr-config
@@ -80,4 +112,7 @@ persistence:
         app:
           - path: /config/recyclarr.yml
             subPath: recyclarr.yml
+            readOnly: true
+          - path: /config/settings.yml
+            subPath: settings.yml
             readOnly: true
