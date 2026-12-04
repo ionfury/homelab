@@ -7,6 +7,11 @@ meshConfig:
   accessLogFile: /dev/stdout
   accessLogEncoding: JSON
   enablePrometheusMerge: true
+  tlsDefaults:
+    ecdhCurves:
+      - X25519MLKEM768
+      - X25519
+      - P-256
   extensionProviders:
     - name: oauth2-proxy
       envoyExtAuthzHttp:
