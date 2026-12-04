@@ -23,7 +23,7 @@ controllers:
         image:
           repository: alpine
           # renovate: datasource=docker depName=alpine
-          tag: "3.24.4"
+          tag: "3.25.0"
         command:
           - sh
           - -c
