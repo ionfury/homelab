@@ -35,6 +35,9 @@ spec:
     - name: konflate
       path: kubernetes/clusters/live/apps/konflate
       dependsOn: [external-secrets]
+    - name: factorio
+      path: kubernetes/clusters/live/apps/factorio
+      dependsOn: []
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
