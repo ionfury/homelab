@@ -13,7 +13,6 @@ configMapGenerator:
       - bazarr.yaml
       - exportarr.yaml
       - external-dns.yaml
-      - factorio.yaml
       - flaresolverr.yaml
       - home-assistant.yaml
       - houndarr.yaml
