@@ -37,9 +37,10 @@ Apps not yet migrated use `charts/<app>.yaml` plus an entry in `resourcesets/hel
 
 Migrating an app into `apps/<app>/`:
 
-1. Land a prep PR first: `kustomize.toolkit.fluxcd.io/prune: disabled` on the app's config objects and `pruneDisabled: true` on its input in `resourcesets/helm-charts.yaml`. Ownership transfer between Flux owners races with garbage collection.
-2. Move the files only after the prep PR deploys.
-3. The new HelmRelease must declare `valuesFrom: []`. Server-side apply leaves the old `valuesFrom` owned by flux-operator, and the release fails with `key not found` once the values key is removed (#1428).
+1. Every legacy object is already prune-disabled (#2159). Ownership transfer between Flux owners races with garbage collection, so never remove that protection before the move converges.
+2. `task k8s:migrate-app APPS='<app> ...'` moves own-namespace apps and fails unless the new HelmRelease, HelmRepository, values and config objects render identically to `origin/main`. `MODE=check` re-runs only the comparison. Shared namespaces (`ai`, `authelia`, `media`) need a base folder first and are not handled yet.
+3. The new HelmRelease must declare `valuesFrom: []`, and the app's `kustomization.yaml` must carry both prune annotations. Server-side apply leaves fields owned by flux-operator on the live object otherwise, and the release fails with `key not found` once the values key is removed (#1428).
+4. After the merge deploys, `.claude/scripts/check-app-migration.sh --context live --since <merge time> <app>...` must be green before the next migration merges.
 
 ## Cluster config
 
