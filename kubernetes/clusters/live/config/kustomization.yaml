@@ -3,11 +3,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - booter
   - external-dns
-  - it-tools
-  - konflate
-  - redlib
   - zipline
   - vaultwarden
   - immich
@@ -18,7 +14,6 @@ resources:
   - mealie
   - sure
   - home-assistant
-  - homepage
   - palworld
   - silences
   - velero

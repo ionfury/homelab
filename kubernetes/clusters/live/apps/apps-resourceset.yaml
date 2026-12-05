@@ -20,6 +20,21 @@ spec:
     - name: freshrss
       path: kubernetes/clusters/live/apps/freshrss
       dependsOn: [cloudnative-pg, secret-generator]
+    - name: it-tools
+      path: kubernetes/clusters/live/apps/it-tools
+      dependsOn: []
+    - name: redlib
+      path: kubernetes/clusters/live/apps/redlib
+      dependsOn: []
+    - name: booter
+      path: kubernetes/clusters/live/apps/booter
+      dependsOn: []
+    - name: homepage
+      path: kubernetes/clusters/live/apps/homepage
+      dependsOn: []
+    - name: konflate
+      path: kubernetes/clusters/live/apps/konflate
+      dependsOn: [external-secrets]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1

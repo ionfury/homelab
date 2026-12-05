@@ -1,0 +1,228 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homepage
+  namespace: flux-system
+spec:
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: homepage
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: homepage
+  targetNamespace: homepage
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  valuesFrom: []
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
+    defaultPodOptions:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+
+    serviceAccount:
+      homepage:
+        enabled: true
+
+    controllers:
+      homepage:
+        type: deployment
+        annotations:
+          reloader.stakater.com/auto: "true"
+
+        strategy: RollingUpdate
+        replicas: 2
+
+        containers:
+          app:
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              runAsNonRoot: false
+              capabilities:
+                drop: ["ALL"]
+            image:
+              repository: ghcr.io/gethomepage/homepage
+              tag: "${homepage_version}"
+            env:
+              HOMEPAGE_ALLOWED_HOSTS: "home.${internal_domain}"
+              LOG_TARGETS: stdout
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthcheck
+                    port: 3000
+                    httpHeaders:
+                      - name: Host
+                        value: "home.${internal_domain}"
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthcheck
+                    port: 3000
+                    httpHeaders:
+                      - name: Host
+                        value: "home.${internal_domain}"
+                  periodSeconds: 10
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/healthcheck
+                    port: 3000
+                    httpHeaders:
+                      - name: Host
+                        value: "home.${internal_domain}"
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  failureThreshold: 10
+
+    service:
+      app:
+        controller: homepage
+        ports:
+          http:
+            port: 3000
+
+    configMaps:
+      config:
+        data:
+          providers.yaml: |
+            longhorn:
+              url: http://longhorn-frontend.longhorn-system.svc:80
+          kubernetes.yaml: |
+            mode: cluster
+            gateway: true
+          settings.yaml: |
+            title: Homelab
+            theme: dark
+            color: slate
+            headerStyle: clean
+            statusStyle: dot
+            hideVersion: true
+            layout:
+              - Media:
+                  icon: mdi-multimedia
+                  style: row
+                  columns: 4
+              - Apps:
+                  icon: mdi-apps
+                  style: row
+                  columns: 3
+              - Platform:
+                  icon: mdi-server
+                  style: row
+                  columns: 4
+          widgets.yaml: |
+            - search:
+                provider: google
+                focus: true
+                target: _blank
+            - kubernetes:
+                cluster:
+                  show: true
+                  cpu: true
+                  memory: true
+                  showLabel: true
+                  label: live
+                nodes:
+                  show: false
+            - openmeteo:
+                timezone: America/New_York
+                units: imperial
+                cache: 15
+          services.yaml: ""
+          bookmarks.yaml: |
+            - Infrastructure:
+                - GitHub:
+                    - icon: github.svg
+                      href: https://github.com/thomasnowak/homelab
+                - AWS Console:
+                    - icon: aws.svg
+                      href: https://console.aws.amazon.com
+                - Cloudflare:
+                    - icon: cloudflare.svg
+                      href: https://dash.cloudflare.com
+                - Healthchecks.io:
+                    - icon: healthchecks.svg
+                      href: https://healthchecks.io
+          docker.yaml: ""
+          proxmox.yaml: ""
+          custom.css: |
+            #information-widgets .information-widget-resource .resource-value {
+              font-size: 0.85rem;
+            }
+            .service-card {
+              padding: 0.5rem !important;
+            }
+            .services-group .service .status-indicator {
+              opacity: 0.4;
+              transition: opacity 0.2s ease;
+            }
+            .services-group .service:hover .status-indicator {
+              opacity: 1;
+            }
+          custom.js: ""
+
+    route:
+      internal:
+        enabled: true
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: "Home"
+          gethomepage.dev/group: "Platform"
+          gethomepage.dev/icon: "homepage.svg"
+          gethomepage.dev/pod-selector: "app.kubernetes.io/name=homepage"
+        parentRefs:
+          - name: internal
+            namespace: istio-gateway
+        hostnames:
+          - "home.${internal_domain}"
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 3000
+
+    persistence:
+      config:
+        type: configMap
+        name: homepage
+        globalMounts:
+          - path: /app/config
+      logs:
+        type: emptyDir
+        globalMounts:
+          - path: /app/config/logs

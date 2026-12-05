@@ -64,20 +64,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [secret-generator]
-    - name: it-tools
-      namespace: it-tools
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: []
-    - name: redlib
-      namespace: redlib
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: []
     - name: factorio
       namespace: factorio
       chart:
@@ -99,13 +85,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [secret-generator]
-    - name: booter
-      namespace: booter
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: []
     - name: qbittorrent
       namespace: media
       chart:
@@ -232,13 +211,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [sonarr, radarr, sonarr4k, radarr4k, bazarr, sabnzbd]
-    - name: homepage
-      namespace: homepage
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: []
     - name: ollama
       namespace: ai
       chart:
@@ -281,13 +253,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [cloudnative-pg, secret-generator, external-secrets]
-    - name: konflate
-      namespace: konflate
-      chart:
-        name: konflate
-        version: "${konflate_version}"
-        url: oci://ghcr.io/home-operations/charts
-      dependsOn: [external-secrets]
 
   resourcesTemplate: |
     ---
