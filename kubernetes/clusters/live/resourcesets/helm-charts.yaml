@@ -296,10 +296,8 @@ spec:
     metadata:
       name: << inputs.name >>
       namespace: << inputs.provider.namespace >>
-      <<- if and (hasKey inputs "pruneDisabled") inputs.pruneDisabled >>
       annotations:
         fluxcd.controlplane.io/prune: disabled
-      <<- end >>
     spec:
       interval: 10m
       <<- if hasPrefix "oci://" inputs.chart.url >>
@@ -312,10 +310,8 @@ spec:
     metadata:
       name: << inputs.name >>
       namespace: << inputs.provider.namespace >>
-      <<- if and (hasKey inputs "pruneDisabled") inputs.pruneDisabled >>
       annotations:
         fluxcd.controlplane.io/prune: disabled
-      <<- end >>
     spec:
       <<- if inputs.dependsOn >>
       dependsOn:
@@ -356,16 +352,13 @@ spec:
           name: cluster-values
           valuesKey: << inputs.name >>.yaml
     ---
-    # Wrapper Kustomization enables config Kustomizations to dependsOn this HelmRelease
     apiVersion: kustomize.toolkit.fluxcd.io/v1
     kind: Kustomization
     metadata:
       name: << inputs.name >>
       namespace: << inputs.provider.namespace >>
-      <<- if and (hasKey inputs "pruneDisabled") inputs.pruneDisabled >>
       annotations:
         fluxcd.controlplane.io/prune: disabled
-      <<- end >>
     spec:
       <<- if inputs.dependsOn >>
       dependsOn:

@@ -48,6 +48,8 @@ spec:
     metadata:
       name: << inputs.name >>
       namespace: flux-system
+      annotations:
+        fluxcd.controlplane.io/prune: disabled
     spec:
       <<- if inputs.dependsOn >>
       dependsOn:
