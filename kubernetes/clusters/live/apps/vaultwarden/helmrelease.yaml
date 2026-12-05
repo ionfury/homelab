@@ -1,0 +1,190 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vaultwarden
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cloudnative-pg
+    - name: secret-generator
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: vaultwarden
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: vaultwarden
+  targetNamespace: vaultwarden
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  valuesFrom: []
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
+    controllers:
+      vaultwarden:
+        type: deployment
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: vaultwarden/server
+              tag: "${vaultwarden_version}"
+            env:
+              # Core configuration
+              DOMAIN: "https://vault.${internal_domain}"
+              SIGNUPS_ALLOWED: "false"
+              INVITATIONS_ALLOWED: "true"
+              SHOW_PASSWORD_HINT: "false"
+              # Admin panel — token from secret-generator
+              ADMIN_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: vaultwarden-admin-token
+                    key: ADMIN_TOKEN
+              # Database — PostgreSQL via shared CNPG platform cluster
+              DATABASE_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: vaultwarden-db-credentials
+                    key: password
+              DATABASE_URL:
+                dependsOn: DATABASE_PASSWORD
+                value: "postgresql://vaultwarden:$(DATABASE_PASSWORD)@platform-pooler-rw.database.svc.cluster.local:5432/vaultwarden"
+              # Websocket notifications (enabled by default in recent versions)
+              ENABLE_WEBSOCKET: "true"
+              # SSO via Authelia OIDC
+              SSO_ENABLED: "true"
+              SSO_ONLY: "true"
+              SSO_PKCE: "true"
+              SSO_AUTHORITY: "https://auth.${internal_domain}"
+              SSO_CLIENT_ID: "vaultwarden"
+              SSO_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: vaultwarden-oidc-client-secret
+                    key: client-secret
+              SSO_SCOPES: "openid profile email offline_access"
+              SSO_ALLOW_EXISTING_USERS: "true"
+              ENABLE_METRICS: "true"
+              METRICS_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: vaultwarden-metrics-token
+                    key: token
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: 80
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: 80
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: 80
+                  periodSeconds: 10
+
+    service:
+      app:
+        controller: vaultwarden
+        ports:
+          http:
+            port: 80
+
+    serviceMonitor:
+      app:
+        serviceName: vaultwarden-app
+        endpoints:
+          - port: http
+            interval: 60s
+            scrapeTimeout: 30s
+            path: /metrics
+            bearerTokenSecret:
+              name: vaultwarden-metrics-token
+              key: token
+
+    route:
+      internal:
+        enabled: true
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: "Vaultwarden"
+          gethomepage.dev/group: "Apps"
+          gethomepage.dev/icon: "vaultwarden.svg"
+          gethomepage.dev/pod-selector: "app.kubernetes.io/name=vaultwarden"
+        parentRefs:
+          - name: internal
+            namespace: istio-gateway
+        hostnames:
+          - "vault.${internal_domain}"
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 80
+
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: fast
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        globalMounts:
+          - path: /data
