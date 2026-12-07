@@ -1,0 +1,69 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hubble-alerts
+  labels:
+    app.kubernetes.io/name: hubble
+spec:
+  groups:
+    - name: hubble
+      rules:
+        - alert: HubbleMetricsAbsent
+          expr: absent(hubble_flows_processed_total)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Hubble flow metrics are missing"
+            description: >-
+              No agent is exporting hubble_flows_processed_total, so the other Hubble
+              alerts cannot fire. Check the hubble ServiceMonitor and port 9965 on the
+              Cilium agents.
+
+        - alert: HubbleEventsLost
+          expr: |
+            sum by (node) (rate(hubble_lost_events_total[5m]))
+            /
+            sum by (node) (rate(hubble_flows_processed_total[5m]))
+            > 0.01
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Hubble is losing events on {{ $labels.node }}"
+            description: >-
+              Hubble on {{ $labels.node }} is losing {{ $value | humanizePercentage }}
+              as many events as it processes. Hubble metrics undercount on this node.
+
+        - alert: HubblePolicyDropsSustained
+          expr: |
+            sum by (source_namespace, destination_namespace) (
+              rate(hubble_drop_total{reason="POLICY_DENIED"}[5m])
+            ) > 5
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Sustained policy drops from '{{ $labels.source_namespace }}' to '{{ $labels.destination_namespace }}'"
+            description: >-
+              Network policy is dropping {{ $value | humanize }}/s. An empty namespace
+              means the peer is outside the cluster or is a node. Inspect with
+              hubble observe --verdict DROPPED.
+
+        - alert: HubbleDNSErrorRateHigh
+          expr: |
+            (
+              sum(rate(hubble_dns_responses_total{rcode=~"Server Failure|Query Refused"}[5m]))
+              /
+              sum(rate(hubble_dns_responses_total[5m]))
+            ) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "DNS server failures above 5%"
+            description: >-
+              {{ $value | humanizePercentage }} of DNS responses seen by Hubble are
+              SERVFAIL or REFUSED. Check CoreDNS and its upstream.
