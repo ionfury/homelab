@@ -51,6 +51,14 @@ resources:
   - maxmind-geoip-secret.yaml
   - grafana-dashboard-loki-logs.yaml
 configMapGenerator:
+  - name: loki-rules-log-alerts
+    namespace: monitoring
+    files:
+      - log-alerts.yaml=loki-rules/log-alerts.yaml
+    options:
+      disableNameSuffixHash: true
+      labels:
+        loki_rule: "true"
   - name: grafana-dashboard-platform-home
     namespace: monitoring
     files:

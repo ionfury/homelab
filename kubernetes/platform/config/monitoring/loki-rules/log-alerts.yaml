@@ -1,0 +1,48 @@
+---
+groups:
+  - name: storage-logs
+    rules:
+      - alert: FilesystemIOError
+        expr: |
+          sum by (namespace, pod) (
+            count_over_time({namespace=~".+", container!~"loki|grafana|dragonfly", job!="loki.source.kubernetes_events"} |~ "(?i)input/output error" [15m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "I/O errors in {{ $labels.namespace }}/{{ $labels.pod }}"
+          description: "The pod logged an input/output error in the last 15 minutes. Its volume may be dead while the pod still reports Ready."
+      - alert: NoSpaceLeftOnDevice
+        expr: |
+          sum by (namespace, pod) (
+            count_over_time({namespace=~".+", container!~"loki|grafana", job!="loki.source.kubernetes_events"} |~ "(?i)no space left on device" [15m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk full in {{ $labels.namespace }}/{{ $labels.pod }}"
+          description: "The pod logged 'no space left on device' in the last 15 minutes. Check emptyDir and PVC usage."
+      - alert: LonghornReplicaCorrupted
+        expr: |
+          sum by (namespace, name) (
+            count_over_time({job="loki.source.kubernetes_events", namespace="longhorn-system"} |= "Detected corrupted replica" | logfmt [1h])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Corrupted Longhorn replica on {{ $labels.name }}"
+          description: "Longhorn found a corrupted replica on engine {{ $labels.name }} in the last hour. A rebuild hides this from volume health metrics; check the disk behind the replica."
+      - alert: LonghornVolumeDetachedUnexpectedly
+        expr: |
+          sum by (namespace, name) (
+            count_over_time({job="loki.source.kubernetes_events", namespace="longhorn-system"} |= "reason=DetachedUnexpectedly " | logfmt [15m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Longhorn volume {{ $labels.name }} detached unexpectedly"
+          description: "Volume {{ $labels.name }} lost its engine in the last 15 minutes. Check that the workload using it can still read and write."

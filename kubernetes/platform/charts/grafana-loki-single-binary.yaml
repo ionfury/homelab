@@ -30,6 +30,16 @@ loki:
           period: 24h
   limits_config:
     retention_period: 90d
+  rulerConfig:
+    alertmanager_url: http://_http-web._tcp.alertmanager-operated.monitoring.svc.cluster.local
+    enable_alertmanager_discovery: true
+    storage:
+      type: local
+      local:
+        directory: /rules
+sidecar:
+  rules:
+    folder: /rules/fake
 singleBinary:
   replicas: 1
   priorityClassName: platform

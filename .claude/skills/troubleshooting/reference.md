@@ -4,7 +4,7 @@
 
 - Prometheus and Alertmanager sit behind oauth2-proxy, so `https://<svc>.internal.tomnowak.work` redirects to a login page and cannot serve API calls. `.claude/scripts/promql.sh --context live` opens its own port-forward to `svc/prometheus-operated`. For a single call, `kubectl --context live -n monitoring exec prometheus-kube-prometheus-stack-0 -c prometheus -- wget -qO- 'http://localhost:9090/api/v1/<query|alerts|rules|targets>'` also works; the hook allows `exec` into `wget`.
 - Alertmanager: `kubectl --context live -n monitoring exec alertmanager-kube-prometheus-stack-0 -c alertmanager -- wget -qO- 'http://localhost:9093/api/v2/alerts?active=true&silenced=false&inhibited=false'`.
-- Loki has no route and its gateway runs 0 replicas. `.claude/scripts/logql.sh --context live` port-forwards `svc/loki-headless` 3100 itself. Useful labels: `namespace`, `pod`, `container`, `node_name`, `stream`. Kubernetes events are under `{job="integrations/kubernetes/eventhandler"}`, so events older than the API server's one hour window are still queryable.
+- Loki has no route and its gateway runs 0 replicas. `.claude/scripts/logql.sh --context live` port-forwards `svc/loki-headless` 3100 itself. Useful labels: `namespace`, `pod`, `container`, `node_name`, `stream`. Kubernetes events are under `{job="loki.source.kubernetes_events"}`, so events older than the API server's one hour window are still queryable.
 - Hubble: `.claude/scripts/hubble-debug.sh --context live <ns> [since]` port-forwards `svc/hubble-relay`. The flow buffer is short, so an empty Hubble result is weak evidence; the script also reads Cilium `PacketDrop` events, which last longer.
 - Browser-only UIs follow `<svc>.internal.tomnowak.work` (Grafana, Hubble, Longhorn, Garage).
 

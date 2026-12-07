@@ -19,6 +19,7 @@ paths:
 ## Touchpoints
 
 - Alerts: `kubernetes/platform/config/monitoring/<component>-alerts.yaml` plus its kustomization, or a `prometheus-rules.yaml` next to the subsystem or app. A config Kustomization that gains one needs `dependsOn: kube-prometheus-stack`.
+- Log alerts: LogQL rules in `config/monitoring/loki-rules/`, loaded by a `configMapGenerator` labelled `loki_rule: "true"`. Loki's ruler sends them to Alertmanager. `task k8s:validate` does not parse LogQL, so run each expression against live Loki before merging, and exclude the `loki` and `grafana` containers because they log query text.
 - Canaries: `canary.yaml` in the app folder, or `kubernetes/platform/config/canary-checker/platform-health.yaml`. Adds `canary-checker` to `dependsOn`.
 - Dashboards: a spec in `config/monitoring/dashboards/<uid>.spec.yaml`, built to `<uid>.json` and loaded by a `configMapGenerator` labelled `grafana_dashboard: "true"` in `config/monitoring/kustomization.yaml`. Use the `dashboarding` skill. Older dashboards are hand-written ConfigMaps (`*-dashboard.yaml`); move one to a spec when redesigning it.
 - Status badges: `kubernetes/platform/config/kromgo/`.
@@ -40,4 +41,4 @@ paths:
 
 ## Querying
 
-Prometheus and Alertmanager sit behind oauth2-proxy, so their hostnames do not work for API calls. Use `.claude/scripts/promql.sh --context live`, which opens its own port-forward; the Prometheus image has no `wget` or `curl` for `kubectl exec`. Loki has no route and its gateway runs 0 replicas: port-forward `svc/loki-headless 3100`. Kubernetes events are under `job="integrations/kubernetes/eventhandler"`.
+Prometheus and Alertmanager sit behind oauth2-proxy, so their hostnames do not work for API calls. Use `.claude/scripts/promql.sh --context live`, which opens its own port-forward; the Prometheus image has no `wget` or `curl` for `kubectl exec`. Loki has no route and its gateway runs 0 replicas: port-forward `svc/loki-headless 3100`. Kubernetes events are under `job="loki.source.kubernetes_events"`.
