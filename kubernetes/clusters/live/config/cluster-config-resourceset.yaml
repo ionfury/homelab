@@ -35,9 +35,6 @@ spec:
           canary-checker,
           kube-prometheus-stack,
         ]
-    - name: ai-prereqs
-      path: kubernetes/clusters/live/config/ai-prereqs
-      dependsOn: [platform, secret-generator, external-secrets-stores]
     - name: ai-config
       path: kubernetes/clusters/live/config/ai
       dependsOn: [open-webui, ollama, canary-checker, kube-prometheus-stack]
