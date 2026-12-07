@@ -37,7 +37,7 @@ Write the spec. For a choice between layouts, write two or three specs with an `
 .claude/skills/dashboarding/mock.sh --context live <out.html> <spec.yaml> [<spec.yaml>...]
 ```
 
-Publish `<out.html>` with the Artifact tool and give the owner the link. Revise the spec, re-run `mock.sh` and republish the same file until the owner approves. Follow the house style in `spec.md`; the main rule is that colour marks a problem and a healthy value stays grey.
+Publish `<out.html>` with the Artifact tool and give the owner the link. Revise the spec, re-run `mock.sh` and republish the same file until the owner approves. Follow the house style in `spec.md`; the main rule is that the dashboard judges health: green is healthy, orange and red are problems, and grey is only for values with nothing to judge.
 
 Done when the owner approves one spec.
 

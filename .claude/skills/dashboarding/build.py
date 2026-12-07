@@ -52,7 +52,7 @@ def defaults(panel):
     kind = panel["type"]
     result = {
         "color": {"mode": "thresholds"},
-        "thresholds": steps(panel.get("base", OK[kind]), panel.get("thresholds")),
+        "thresholds": steps(panel.get("base", "green" if panel.get("thresholds") else OK[kind]), panel.get("thresholds")),
         "unit": panel.get("unit", "short"),
     }
     for key in ("decimals", "min", "max", "noValue"):
@@ -77,7 +77,7 @@ def query_overrides(panel):
         if query.get("axis") == "right":
             props.append({"id": "custom.axisPlacement", "value": "right"})
         if "thresholds" in query:
-            base = query.get("base", OK[panel["type"]])
+            base = query.get("base", panel.get("base", "green"))
             props.append({"id": "thresholds", "value": steps(base, query["thresholds"])})
         if props:
             out.append({"matcher": {"id": "byFrameRefID", "options": chr(65 + index)}, "properties": props})
@@ -334,8 +334,11 @@ def build(spec):
         "version": 1,
     }
     text = json.dumps(dashboard, indent=2, ensure_ascii=False) + "\n"
-    if "${" in text:
-        raise SystemExit("output contains '${', which Flux postBuild substitution rewrites; escape it as '$${' or drop the braces")
+    scrubbed = text
+    for value in (spec.get("constants") or {}).values():
+        scrubbed = scrubbed.replace(json.dumps(str(value["value"]))[1:-1], "")
+    if "${" in scrubbed:
+        raise SystemExit("output contains '${' outside a constant value; Flux postBuild substitution rewrites it, so escape it as '$${' or drop the braces")
     return text
 
 

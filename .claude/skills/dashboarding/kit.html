@@ -6,7 +6,7 @@
 /* VOICE work: a dashboard design for the owner to review
    IDEA Grafana itself, rendered faithfully from the same spec build.py turns into JSON
    PICTURE the dashboard on Grafana's 24-column grid, filled with live Prometheus data
-   COLOUR Grafana dark: #111217 ground, #181b1f panels, #ccccdc ink; colour only for thresholds crossed
+   COLOUR Grafana dark: #111217 ground, #181b1f panels, #ccccdc ink; green, orange and red judge health, grey only where nothing is judged
    TYPE Inter, Roboto Mono for queries
    LAYOUT title and brief, tabs when there are several specs, the mock, then the panel spec table */
 :root{color-scheme:dark;--bg:#0b0c0e;--canvas:#111217;--panel:#181b1f;--edge:rgba(204,204,220,.12);--ink:#ccccdc;--dim:rgba(204,204,220,.62);--faint:rgba(204,204,220,.08)}
@@ -80,6 +80,7 @@ const col=c=>NAMED[c]||c;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qs=p=>p.query!==undefined?[{expr:p.query,legend:p.legend||''}]:(p.queries||[]);
 const lastOf=v=>{for(let i=v.length-1;i>=0;i--)if(v[i]!=null)return v[i];return null};
+const baseOf=(p,q,kind)=>q.base||p.base||((q.thresholds||p.thresholds)?'green':OK[kind]);
 function level(v,base,th){let c=base;for(const [k,t] of th||[])if(v!=null&&v>=t)c=k;return col(c)}
 function fmt(v,unit,dec){
   if(v==null)return 'No data';
@@ -98,13 +99,13 @@ const R={
   if(!s.length)return `<div class="none">No data</div>`;
   const size=p.size||Math.min(44,Math.max(16,p.grid[3]*9));
   return `<div class="stat" style="font-size:${size}px">${s.map(x=>{
-    const q=qs(p)[x.q]||{};const c=level(x.value,q.base||p.base||OK.stat,q.thresholds||p.thresholds);
+    const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'stat'),q.thresholds||p.thresholds);
     if(p.text==='name')return `<div style="color:var(--ink);font-size:${p.size||16}px">${esc(x.name)}</div>`;
     const name=p.text==='value_and_name'?`<small>${esc(x.name)}</small>`:'';
     return `<div>${name}<span style="color:${c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
  bargauge(p,s){
   const lo=p.min??0,hi=p.max??100;
-  return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,q.base||p.base||OK.bargauge,q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
+  return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'bargauge'),q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
     return `<div><span>${esc(x.name)}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span class="v" style="color:${c==col(OK.bargauge)?'var(--ink)':c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
  table(p,s){
   const cols=p.columns||{};const keys=Object.keys(cols);
@@ -139,7 +140,7 @@ function drawST(el){
   const i=+el.dataset.st,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H||!s.length)return;
   const n=s[0].v.length,L=Math.max(...s.map(x=>x.name.length))*6.4+14,B=20,rh=(H-B)/s.length,cw=(W-L)/n;let g='';
   s.forEach((x,r)=>{const q=qs(p)[x.q]||{};const y=r*rh;g+=`<text x="${L-8}" y="${y+rh/2+4}" text-anchor="end" style="fill:var(--ink)">${esc(x.name)}</text>`;
-    const cc=v=>v==null?'transparent':level(v,q.base||p.base||OK['state-timeline'],q.thresholds||p.thresholds);
+    const cc=v=>v==null?'transparent':level(v,baseOf(p,q,'state-timeline'),q.thresholds||p.thresholds);
     let a=0;while(a<n){const c=cc(x.v[a]);let b=a;while(b<n&&cc(x.v[b])===c)b++;g+=`<rect x="${L+a*cw}" y="${y+2}" width="${Math.max(1,(b-a)*cw-1)}" height="${rh-4}" fill="${c}" rx="1"/>`;a=b}});
   ticks(W,n).forEach(t=>{const x=L+((t-CUR.data.start)/CUR.data.step)*cw;g+=`<text x="${x}" y="${H-4}" text-anchor="middle">${day(t)}</text>`});
   el.innerHTML=`<svg>${g}</svg>`;

@@ -91,7 +91,7 @@ panels:
     decimals: 0
     max: 365
     base: red
-    thresholds: [[orange, 7], ["#8e8e9e", 30]]
+    thresholds: [[orange, 7], [green, 30]]
   - title: Volume fill
     type: timeseries
     grid: [0, 14, 12, 8]
@@ -140,7 +140,7 @@ panels:
     unit: "suffix: y"
     decimals: 1
     base: red
-    thresholds: [[orange, 0.08], [text, 0.25]]
+    thresholds: [[orange, 0.08], [green, 0.25]]
   - title: Disk usage
     type: bargauge
     grid: [12, 23, 12, 9]
@@ -170,7 +170,7 @@ panels:
     unit: percent
     decimals: 0
     base: red
-    thresholds: [[orange, 10], ["#8e8e9e", 30]]
+    thresholds: [[orange, 10], [green, 30]]
   - row: Backups
     y: 37
   - title: Backup age

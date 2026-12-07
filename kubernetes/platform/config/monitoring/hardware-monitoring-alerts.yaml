@@ -17,6 +17,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: 'https://grafana.${internal_domain}/d/nodes?var-node={{ reReplaceAll "-ipmi.*" "" $labels.instance }}'
             summary: "CPU temperature critical on {{ $labels.instance }}"
             description: >-
               CPU temperature on {{ $labels.instance }} is {{ $value }}°C (threshold: 85°C).
@@ -28,6 +29,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Disk {{ $labels.device }} temperature high on {{ $labels.instance }}"
             description: >-
               Drive {{ $labels.device }} on {{ $labels.instance }}
@@ -41,6 +43,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: 'https://grafana.${internal_domain}/d/nodes?var-node={{ reReplaceAll "-ipmi.*" "" $labels.instance }}'
             summary: "Fan {{ $labels.name }} critically slow on {{ $labels.instance }}"
             description: >-
               Fan {{ $labels.name }} on {{ $labels.instance }} is at {{ $value }} RPM.
@@ -54,6 +57,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "SMART health check failed for {{ $labels.device }} on {{ $labels.instance }}"
             description: >-
               Drive {{ $labels.device }} on {{ $labels.instance }}
@@ -66,17 +70,19 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "SMART error log entries on {{ $labels.device }} on {{ $labels.instance }}"
             description: >-
               Drive {{ $labels.device }} on {{ $labels.instance }}
               has {{ $value }} SMART error log entries. Monitor for increasing error count.
 
         - alert: DiskWearLevelHigh
-          expr: smartctl_device_attribute{attribute_name="Percent_Lifetime_Remain",attribute_value_type="value"} < 20
+          expr: smartctl_device_attribute{attribute_name=~"Percent_Lifetime_Remain|SSD_Life_Left",attribute_value_type="value"} < 20
           for: 0m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Disk wear level high on {{ $labels.device }} on {{ $labels.instance }}"
             description: >-
               Drive {{ $labels.device }} on {{ $labels.instance }}
@@ -90,6 +96,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: 'https://grafana.${internal_domain}/d/nodes?var-node={{ reReplaceAll "-ipmi.*" "" $labels.instance }}'
             summary: "Power supply degraded on {{ $labels.instance }}"
             description: >-
               Power supply {{ $labels.name }} on {{ $labels.instance }} is in state {{ $value }}

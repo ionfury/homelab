@@ -69,7 +69,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -140,7 +140,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -152,8 +152,8 @@
           "unit": "short",
           "links": [
             {
-              "title": "Hardware health",
-              "url": "/d/hardware-health"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ]
         },
@@ -213,7 +213,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -284,7 +284,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -355,7 +355,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -429,7 +429,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -524,7 +524,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -552,7 +552,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -580,7 +580,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -608,7 +608,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -636,7 +636,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -851,7 +851,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -1145,8 +1145,8 @@
           "min": 0,
           "links": [
             {
-              "title": "Power accounting",
-              "url": "/d/power-accounting"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ],
           "custom": {
@@ -1275,7 +1275,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -1429,7 +1429,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -1501,7 +1501,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -1517,8 +1517,8 @@
           "unit": "celsius",
           "links": [
             {
-              "title": "Hardware health",
-              "url": "/d/hardware-health"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ],
           "min": 0,
@@ -1581,7 +1581,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
