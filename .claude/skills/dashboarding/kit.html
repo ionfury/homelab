@@ -110,7 +110,7 @@ const R={
  table(p,s){
   const cols=p.columns||{};const keys=Object.keys(cols);
   if(!s.length)return `<div class="none">No data</div>`;
-  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
+  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=k==='Value'?fmt(x.value,p.unit,p.decimals):(x.labels[k]??'');const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
  timeseries(p,s,id){return `<div class="fig" data-ts="${id}"></div><div class="leg">${s.map((x,i)=>`<span><i style="background:${tsColor(p,x,i)}"></i>${esc(x.name)} <b>${esc(fmt(lastOf(x.v),(qs(p)[x.q]||{}).unit||p.unit,p.decimals))}</b></span>`).join('')}</div>`},
  'state-timeline'(p,s,id){return `<div class="fig" data-st="${id}"></div>`},
  geomap(p,s,id){return s.length?`<div class="fig" data-gm="${id}"></div>`:`<div class="none">No data</div>`}
