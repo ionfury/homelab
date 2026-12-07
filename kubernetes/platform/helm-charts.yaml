@@ -97,7 +97,7 @@ spec:
         name: "loki"
         version: "${loki_version}"
         url: "https://grafana-community.github.io/helm-charts"
-      dependsOn: [cilium, longhorn]
+      dependsOn: [cilium, longhorn, kube-prometheus-stack-crds]
     - name: alloy
       namespace: monitoring
       chart:

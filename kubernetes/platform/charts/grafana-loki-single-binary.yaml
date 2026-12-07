@@ -43,6 +43,9 @@ singleBinary:
     enabled: true
     storageClass: fast
     size: ${loki_volume_size}
+monitoring:
+  serviceMonitor:
+    enabled: true
 gateway:
   replicas: 0
 backend:
