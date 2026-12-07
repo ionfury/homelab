@@ -219,7 +219,7 @@ grafana:
   sidecar:
     dashboards:
       annotations:
-        grafana_folder: "Kubernetes"
+        grafana_folder: "Reference"
 defaultRules:
   create: true
   disabled:

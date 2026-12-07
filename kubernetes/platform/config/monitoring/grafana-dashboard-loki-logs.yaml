@@ -7,7 +7,7 @@ metadata:
   labels:
     grafana_dashboard: "1"
   annotations:
-    grafana_folder: "Platform Services"
+    grafana_folder: "Reference"
 data:
   loki-logs.json: |-
     {

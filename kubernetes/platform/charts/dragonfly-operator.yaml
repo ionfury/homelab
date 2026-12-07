@@ -26,4 +26,4 @@ serviceMonitor:
 
 grafanaDashboard:
   enabled: true
-  folder: Database
+  folder: Reference
