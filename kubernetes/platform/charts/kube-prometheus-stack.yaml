@@ -120,7 +120,7 @@ prometheus:
     walCompression: true
     enableFeatures:
       - memory-snapshot-on-shutdown
-    retention: 7d
+    retention: 30d
     retentionSize: ${prometheus_retention_size}
     queryTimeout: 5m
     resources:
