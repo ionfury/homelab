@@ -335,7 +335,7 @@
       "type": "stat",
       "id": 5,
       "title": "Oldest backup",
-      "description": "Hours since the oldest Velero schedule last succeeded.",
+      "description": "Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -359,12 +359,8 @@
                 "value": null
               },
               {
-                "color": "orange",
-                "value": 30
-              },
-              {
                 "color": "red",
-                "value": 36
+                "value": 172
               }
             ]
           },
@@ -372,8 +368,8 @@
           "decimals": 0,
           "links": [
             {
-              "title": "Backup health",
-              "url": "/d/backup-health"
+              "title": "Storage",
+              "url": "/d/storage"
             }
           ]
         },
@@ -401,7 +397,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(time() - velero_backup_last_successful_timestamp) / 3600",
+          "expr": "max(time() - velero_backup_last_successful_timestamp{schedule!=\"\"}) / 3600",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

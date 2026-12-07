@@ -51,6 +51,11 @@ table.t td{padding:5px 6px;border-bottom:1px solid var(--faint);white-space:nowr
 .spec td{padding:6px 8px;border-bottom:1px solid var(--faint);vertical-align:top}
 .spec code{font-family:"Roboto Mono",monospace;font-size:12px;overflow-wrap:anywhere}
 .none{color:var(--dim);font-size:13px;margin:auto}
+.vars{display:flex;gap:8px;padding:10px 10px 0;min-width:1180px}
+.vars:empty{display:none}
+.vars span{display:inline-flex;font-size:12.5px;border:1px solid var(--edge);border-radius:2px;overflow:hidden}
+.vars b{font-weight:500;padding:5px 8px;background:var(--panel);border-right:1px solid var(--edge)}
+.vars em{font-style:normal;padding:5px 10px;color:var(--ink)}
 </style>
 
 <section class="band">
@@ -60,7 +65,7 @@ table.t td{padding:5px 6px;border-bottom:1px solid var(--faint);white-space:nowr
 </section>
 <section class="band" style="padding-top:0">
   <nav class="tabs" id="tabs"></nav>
-  <div class="frame scroll"><div class="gf" id="gf"></div></div>
+  <div class="frame scroll"><div class="vars" id="vars"></div><div class="gf" id="gf"></div></div>
   <div class="spec scroll"><table><thead><tr><th>Panel</th><th>Type</th><th>Grid x, y, w, h</th><th>Queries</th></tr></thead><tbody id="spec"></tbody></table></div>
 </section>
 
@@ -77,6 +82,7 @@ const lastOf=v=>{for(let i=v.length-1;i>=0;i--)if(v[i]!=null)return v[i];return 
 function level(v,base,th){let c=base;for(const [k,t] of th||[])if(v!=null&&v>=t)c=k;return col(c)}
 function fmt(v,unit,dec){
   if(v==null)return 'No data';
+  if(unit==='bytes'){const u=['B','KiB','MiB','GiB','TiB','PiB'];let k=0;while(Math.abs(v)>=1024&&k<u.length-1){v/=1024;k++}return fmt(v,'short',dec??(k?1:0))+' '+u[k]}
   const d=dec??(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2);const n=(+v.toFixed(d)).toLocaleString('en-US',{minimumFractionDigits:dec??0,maximumFractionDigits:d});
   unit=unit||'short';
   if(unit.startsWith('suffix:'))return n+unit.slice(7).trim();
@@ -140,8 +146,10 @@ const gf=document.getElementById('gf');
 function render(k){
   const idx=Math.max(0,MOCKS.findIndex(m=>m.spec.uid===k));CUR=MOCKS[idx];const spec=CUR.spec;
   document.getElementById('title').textContent=MOCKS.length>1?'Dashboard options':spec.title;
+  document.title=`${spec.title} dashboard mock`;
   document.getElementById('note').textContent=`Every panel is filled from live Prometheus, ${new Date(CUR.data.start*1000).toUTCString().slice(5,16)} to now. Only Grafana panel types on Grafana's 24-column grid; build.py turns the same spec into the dashboard JSON.`;
   document.getElementById('brief').innerHTML=(spec.brief||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('vars').innerHTML=Object.entries(spec.variables||{}).map(([k,v])=>`<span><b>${esc(v.label||k)}</b><em>All</em></span>`).join('');
   document.getElementById('tabs').innerHTML=MOCKS.length>1?MOCKS.map((m,j)=>`<a href="#${esc(m.spec.uid)}" aria-current="${j===idx}">${esc(m.spec.option||m.spec.title)}</a>`).join(''):'';
   gf.innerHTML=spec.panels.map((p,i)=>{
     if(p.row!==undefined)return `<div class="row" style="grid-column:1/-1;grid-row:${p.y+1}/span 1">${esc(p.row)}</div>`;

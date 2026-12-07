@@ -1,0 +1,262 @@
+uid: storage
+title: Storage
+configmap: grafana-dashboard-storage
+folder: Domains
+tags: [domain, storage, longhorn, garage, velero]
+time: 7d
+refresh: 1m
+links: dashboards
+variables:
+  namespace:
+    label: Namespace
+    query: label_values(kubelet_volume_stats_capacity_bytes, namespace)
+  pvc:
+    label: PVC
+    query: label_values(kubelet_volume_stats_capacity_bytes{namespace=~"$namespace"}, persistentvolumeclaim)
+  node:
+    label: Node
+    query: label_values(longhorn_node_status, node)
+brief:
+  - Is any volume close to full, and which one? Per PVC fill and days until full.
+  - Is any Longhorn volume degraded or faulted, and on which node?
+  - Are backups current? Age of each Velero schedule, failures in the last 7 days, storage location status.
+  - Is Garage healthy, with room to grow? Nodes, partitions, resync, and data and metadata fill per node.
+  - How full are the Longhorn pools and disks, and when will the pools fill at the current rate?
+panels:
+  - title: Volumes over 90%
+    type: stat
+    grid: [0, 0, 4, 4]
+    description: PVCs over the LonghornVolumeFillingUp threshold. Fullest volumes below names them.
+    query: count(max by (namespace, persistentvolumeclaim) (100 * (1 - kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes)) > 90) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: Volumes degraded
+    type: stat
+    grid: [4, 0, 4, 4]
+    description: Longhorn volumes degraded or faulted. Volumes not healthy below names them.
+    query: count(longhorn_volume_robustness{state=~"degraded|faulted"} == 1) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: Fullest pool
+    type: stat
+    grid: [8, 0, 4, 4]
+    description: Usage of the fuller Longhorn pool. LonghornStoragePoolWarning fires at 80%.
+    query: 100 * max(longhorn:pool_usage_ratio:sum)
+    unit: percent
+    decimals: 0
+    thresholds: [[orange, 80], [red, 90]]
+  - title: Fullest disk
+    type: stat
+    grid: [12, 0, 4, 4]
+    description: Usage of the fullest Longhorn disk. LonghornDiskStorageWarning fires at 70%.
+    query: max(100 * longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes)
+    unit: percent
+    decimals: 0
+    thresholds: [[orange, 70], [red, 85]]
+  - title: Oldest backup
+    type: stat
+    grid: [16, 0, 4, 4]
+    description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
+    query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
+    unit: "suffix: h"
+    decimals: 0
+    thresholds: [[red, 172]]
+  - title: Fullest Garage disk
+    type: stat
+    grid: [20, 0, 4, 4]
+    description: Usage of the fullest Garage data or metadata disk. GarageDiskSpaceWarning fires at 80%.
+    query: max(100 * (1 - garage_local_disk_avail / garage_local_disk_total))
+    unit: percent
+    decimals: 0
+    thresholds: [[orange, 80], [red, 90]]
+  - row: Volumes
+    y: 4
+  - title: Fullest volumes
+    type: bargauge
+    grid: [0, 5, 12, 9]
+    description: PVC usage from the kubelet. LonghornVolumeFillingUp fires at 90% for 30 minutes.
+    query: topk(10, max by (namespace, persistentvolumeclaim) (100 * (1 - kubelet_volume_stats_available_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"} / kubelet_volume_stats_capacity_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"})))
+    legend: "{{namespace}}/{{persistentvolumeclaim}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 80], [red, 90]]
+    link:
+      title: K8s / Storage / Volumes / Cluster
+      url: /d/c0c74a4c-c355-489b-b52c-abec9ca9cf5b
+  - title: Days until full
+    type: bargauge
+    grid: [12, 5, 12, 9]
+    description: Free space divided by the 7-day growth rate, for growing PVCs that fill within a year.
+    query: bottomk(10, (max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"}) / (max by (namespace, persistentvolumeclaim) (deriv(kubelet_volume_stats_used_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"}[7d])) > 0)) / 86400 < 365)
+    legend: "{{namespace}}/{{persistentvolumeclaim}}"
+    unit: "suffix: d"
+    decimals: 0
+    max: 365
+    base: red
+    thresholds: [[orange, 7], ["#8e8e9e", 30]]
+  - title: Volume fill
+    type: timeseries
+    grid: [0, 14, 12, 8]
+    description: The five PVCs fullest now, over the range.
+    query: max by (namespace, persistentvolumeclaim) (100 * (1 - kubelet_volume_stats_available_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"} / kubelet_volume_stats_capacity_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"})) and on (namespace, persistentvolumeclaim) topk(5, last_over_time((max by (namespace, persistentvolumeclaim) (100 * (1 - kubelet_volume_stats_available_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"} / kubelet_volume_stats_capacity_bytes{namespace=~"$namespace", persistentvolumeclaim=~"$pvc"})))[5m:1m] @ end()))
+    legend: "{{namespace}}/{{persistentvolumeclaim}}"
+    unit: percent
+    min: 0
+    max: 100
+  - title: Volumes not healthy
+    type: table
+    grid: [12, 14, 12, 8]
+    description: Longhorn volumes whose robustness is degraded or faulted, with the node they are attached to.
+    query: longhorn_volume_robustness{state=~"degraded|faulted|unknown", pvc_namespace=~"$namespace", pvc=~"$pvc", node=~"$node"} == 1
+    columns:
+      pvc_namespace: Namespace
+      pvc: PVC
+      node: Node
+      state: State
+    colors:
+      state:
+        degraded: orange
+        faulted: red
+        unknown: orange
+    link:
+      title: Longhorn Dashboard
+      url: /d/cea6emq4o8zy8c
+  - row: Pools and disks
+    y: 22
+  - title: Pool usage
+    type: stat
+    text: value_and_name
+    grid: [0, 23, 6, 4]
+    query: 100 * longhorn:pool_usage_ratio:sum
+    legend: "{{pool}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 80], [red, 90]]
+  - title: Years until pool full
+    type: stat
+    text: value_and_name
+    grid: [6, 23, 6, 4]
+    description: Free pool space divided by the 7-day growth rate. Orange under 90 days, red under 30.
+    query: (longhorn:pool_capacity_bytes:sum - longhorn:pool_usage_bytes:sum) / (deriv(longhorn:pool_usage_bytes:sum[7d]) > 0) / 86400 / 365
+    legend: "{{pool}}"
+    unit: "suffix: y"
+    decimals: 1
+    base: red
+    thresholds: [[orange, 0.08], [text, 0.25]]
+  - title: Disk usage
+    type: bargauge
+    grid: [12, 23, 12, 9]
+    description: Longhorn disk usage per node. LonghornDiskStorageWarning fires at 70%.
+    query: max by (node, disk) (100 * longhorn_disk_usage_bytes{node=~"$node"} / longhorn_disk_capacity_bytes{node=~"$node"})
+    legend: "{{node}} {{disk}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 70], [red, 85]]
+    link:
+      title: Longhorn Dashboard
+      url: /d/cea6emq4o8zy8c
+  - title: Pool usage, 7 days
+    type: timeseries
+    grid: [0, 27, 12, 10]
+    query: 100 * longhorn:pool_usage_ratio:sum
+    legend: "{{pool}}"
+    unit: percent
+    min: 0
+    max: 100
+  - title: SSD endurance remaining
+    type: bargauge
+    grid: [12, 32, 12, 5]
+    description: Remaining rated endurance from SMART. LonghornDiskEnduranceWarning fires below 30%.
+    query: min by (node, disk) (longhorn:disk_endurance_remaining_percent{node=~"$node"})
+    legend: "{{node}} {{disk}}"
+    unit: percent
+    decimals: 0
+    base: red
+    thresholds: [[orange, 10], ["#8e8e9e", 30]]
+  - row: Backups
+    y: 37
+  - title: Backup age
+    type: bargauge
+    grid: [0, 38, 8, 6]
+    description: Hours since each Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
+    query: max by (schedule) (time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
+    legend: "{{schedule}}"
+    unit: "suffix: h"
+    decimals: 0
+    max: 192
+    thresholds: [[red, 172]]
+  - title: Backup failures, 7 days
+    type: stat
+    grid: [8, 38, 4, 3]
+    description: Failed, partially failed and invalid backups across all schedules.
+    query: sum(increase(velero_backup_failure_total{schedule!=""}[7d]) + increase(velero_backup_partial_failure_total{schedule!=""}[7d]) + increase(velero_backup_validation_failure_total{schedule!=""}[7d]))
+    decimals: 0
+    thresholds: [[red, 1]]
+  - title: Locations unavailable
+    type: stat
+    grid: [8, 41, 4, 3]
+    query: count(velero_backup_location_status_gauge == 0) or vector(0)
+    thresholds: [[red, 1]]
+  - title: Backup size
+    type: timeseries
+    grid: [12, 38, 12, 6]
+    description: Velero tarball size per schedule. VeleroBackupSizeAnomaly fires above 3x or below 0.1x the 7-day average.
+    query: max by (schedule) (velero_backup_tarball_size_bytes{schedule!=""})
+    legend: "{{schedule}}"
+    unit: bytes
+  - row: Garage
+    y: 44
+  - title: Nodes down
+    type: stat
+    grid: [0, 45, 3, 4]
+    query: max(cluster_storage_nodes) - min(cluster_storage_nodes_ok)
+    thresholds: [[orange, 1], [red, 2]]
+    link:
+      title: Garage
+      url: /d/ys3pnpZ4k
+  - title: No quorum
+    type: stat
+    grid: [3, 45, 3, 4]
+    query: max(cluster_partitions) - min(cluster_partitions_quorum)
+    thresholds: [[red, 1]]
+  - title: Resync queue
+    type: stat
+    grid: [6, 45, 3, 4]
+    query: sum(block_resync_queue_length)
+    thresholds: [[orange, 10000]]
+  - title: Resync errors
+    type: stat
+    grid: [9, 45, 3, 4]
+    query: sum(block_resync_errored_blocks)
+    thresholds: [[red, 1]]
+  - title: Garage disk usage
+    type: bargauge
+    grid: [12, 45, 12, 6]
+    description: Data and metadata disk usage per Garage node. GarageDiskSpaceWarning fires at 80% data, GarageDiskSpaceCritical and GarageMetadataDiskSpaceCritical at 90%.
+    query: max by (pod, volume) (100 * (1 - garage_local_disk_avail / garage_local_disk_total))
+    legend: "{{pod}} {{volume}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 80], [red, 90]]
+    link:
+      title: Garage
+      url: /d/ys3pnpZ4k
+  - title: S3 requests and errors
+    type: timeseries
+    grid: [0, 49, 12, 8]
+    queries:
+      - expr: sum(rate(api_s3_request_counter[$__rate_interval]))
+        legend: req/s
+        unit: reqps
+        color: blue
+      - expr: 100 * sum(rate(api_s3_error_counter[$__rate_interval])) / sum(rate(api_s3_request_counter[$__rate_interval]))
+        legend: error %
+        unit: percent
+        color: red
+        axis: right
+  - title: Garage data, 7 days
+    type: timeseries
+    grid: [12, 51, 12, 6]
+    query: max by (pod) (100 * (1 - garage_local_disk_avail{volume="data"} / garage_local_disk_total{volume="data"}))
+    legend: "{{pod}}"
+    unit: percent
+    min: 0
+    max: 100

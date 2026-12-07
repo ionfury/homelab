@@ -57,6 +57,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Volume {{ $labels.volume }} has {{ $value }} snapshots with no checksum"
             description: >-
               Volume {{ $labels.volume }} has {{ $value }} user-created snapshot(s) with an
@@ -86,6 +87,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn replica rebuild on {{ $labels.engine }} stuck at {{ $value }}%"
             description: >-
               Engine {{ $labels.engine }} (replica from {{ $labels.rebuild_src }} to
