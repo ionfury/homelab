@@ -1,0 +1,197 @@
+uid: delivery
+title: Delivery
+configmap: grafana-dashboard-delivery
+folder: Domains
+tags: [domain, delivery, flux, canary-checker, external-secrets]
+time: 7d
+refresh: 1m
+links: dashboards
+variables:
+  resource:
+    label: Flux resource
+    query: label_values(flux_resource_info{kind=~"HelmRelease|Kustomization"}, name)
+  canary:
+    label: Canary
+    query: label_values(canary_check, canary_name)
+  namespace:
+    label: Secret namespace
+    query: label_values(externalsecret_status_condition, exported_namespace)
+annotations:
+  - name: OCI deploys
+    query: '{namespace="flux-system", container="manager"} |= "stored artifact with revision" | json | controllerKind="OCIRepository" | regexp "revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})"'
+    title: "Deploy {{version}}"
+    text: '<a href="https://github.com/ionfury/homelab/releases/tag/v{{version}}" target="_blank">PRs in v{{version}}</a> · <a href="https://github.com/ionfury/homelab/commit/{{sha}}" target="_blank">main@{{sha}}</a>'
+    panels: ["Flux failures, 7 days", "Canary failures, 7 days", "Reconcile errors"]
+brief:
+  - Is everything Flux manages reconciled? Failing HelmReleases and Kustomizations by name, why, and for how long.
+  - Did a recent merge break something? Flux and canary failures over 7 days against OCI deploy markers.
+  - Are canaries passing, and what is each check's availability over 30 days?
+  - Are secrets syncing from SSM?
+panels:
+  - title: Live revision
+    type: stat
+    text: name
+    size: 22
+    grid: [0, 0, 6, 3]
+    description: Release of the platform OCI artifact live has pulled. Compare it with the latest release on GitHub.
+    query: label_replace(flux_resource_info{kind="OCIRepository", name="flux-system"}, "version", "$1", "revision", "([0-9.]+)@.*")
+    legend: v{{version}}
+    link:
+      title: Releases
+      url: https://github.com/ionfury/homelab/releases
+  - title: Kustomizations behind
+    type: stat
+    grid: [6, 0, 6, 3]
+    description: Kustomizations not yet applied at the revision live has pulled. Orange for a few minutes during each deploy; if it stays orange, a rollout is stuck before the 30-minute alerts fire.
+    query: count(count by (name) (flux_resource_info{kind="Kustomization", suspended="False"}) unless count by (name) (flux_resource_info{kind="Kustomization"} and on (revision) flux_resource_info{kind="OCIRepository", name="flux-system"})) or vector(0)
+    thresholds: [[orange, 1]]
+  - title: HelmReleases failing
+    type: stat
+    grid: [12, 0, 6, 3]
+    description: HelmReleases not ready for 30 minutes, from FluxHelmReleaseFailing. Failing now below names them.
+    query: count(ALERTS{alertstate="firing", alertname="FluxHelmReleaseFailing"}) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Kustomizations failing
+    type: stat
+    grid: [18, 0, 6, 3]
+    description: Kustomizations not ready for 30 minutes, from FluxKustomizationFailing. Failing now below names them.
+    query: count(ALERTS{alertstate="firing", alertname="FluxKustomizationFailing"}) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Suspended
+    type: stat
+    grid: [0, 3, 6, 3]
+    description: Flux resources suspended by hand. A suspended resource stops converging on main and no alert covers it.
+    query: count(count by (kind, name) (flux_resource_info{suspended="True"})) or vector(0)
+    thresholds: [[orange, 1]]
+  - title: Canaries failing
+    type: stat
+    grid: [6, 3, 6, 3]
+    description: Checks failing for 5 minutes, from CanaryCheckFailure. Canary failures below names them.
+    query: count(ALERTS{alertstate="firing", alertname="CanaryCheckFailure"}) or vector(0)
+    thresholds: [[red, 1]]
+  - title: Lowest 30d availability
+    type: stat
+    grid: [12, 3, 6, 3]
+    description: Availability of the least available canary over 30 days. 30-day availability below names it.
+    query: min(canary:availability:30d)
+    unit: percent
+    decimals: 2
+    base: red
+    thresholds: [[orange, 99], [green, 99.9]]
+  - title: Secrets not syncing
+    type: stat
+    grid: [18, 3, 6, 3]
+    description: ExternalSecrets not ready for 15 minutes and unhealthy ClusterSecretStores, from the External Secrets alerts.
+    query: count(count by (exported_namespace, name) (ALERTS{alertstate="firing", alertname=~"ExternalSecretNotReady|ExternalSecretNotReadyCritical|ClusterSecretStoreUnhealthy"})) or vector(0)
+    thresholds: [[red, 1]]
+  - row: Flux
+    y: 6
+  - title: Failing now
+    type: table
+    grid: [0, 7, 12, 8]
+    description: HelmReleases and Kustomizations not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.
+    query: ((time() - ALERTS_FOR_STATE{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}, "alertstate", "Failing", "alertstate", "firing"), "alertstate", "Pending", "alertstate", "pending"))
+    unit: "suffix: h"
+    decimals: 1
+    columns:
+      kind: Kind
+      name: Name
+      reason: Reason
+      alertstate: Status
+      Value: For
+    colors:
+      alertstate:
+        Pending: orange
+        Failing: red
+    link:
+      title: Flux Cluster Stats
+      url: /d/flux-cluster
+  - title: Flux failures, 7 days
+    type: state-timeline
+    grid: [12, 7, 12, 8]
+    description: HelmReleases and Kustomizations whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.
+    query: max by (name) (2 * max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval]) or max_over_time(ALERTS{alertstate="pending", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[7d] @ end()))
+    legend: "{{name}}"
+    thresholds: [[orange, 1], [red, 2]]
+  - title: Reconcile errors
+    type: timeseries
+    grid: [0, 15, 24, 7]
+    description: Reconcile errors per hour by Flux controller. Steady source errors are often a chart repository being slow; a jump after a deploy marker is the merge.
+    query: sum by (controller) (rate(controller_runtime_reconcile_errors_total{namespace="flux-system"}[$__rate_interval])) * 3600 and on (controller) (sum by (controller) (increase(controller_runtime_reconcile_errors_total{namespace="flux-system"}[7d] @ end())) > 0)
+    legend: "{{controller}}"
+    unit: "suffix: /h"
+    min: 0
+    link:
+      title: Flux Control Plane
+      url: /d/flux-control-plane
+  - row: Canaries
+    y: 22
+  - title: Canary failures, 7 days
+    type: state-timeline
+    grid: [0, 23, 14, 10]
+    description: Checks that failed at least once in the last 7 days. Red while failing.
+    query: max by (check) (label_replace(label_replace(label_join(max_over_time(canary_check{canary_name=~"$canary"}[$__rate_interval]), "id", ";", "canary_name", "name"), "check", "$1", "name", "(.*?)(?:-gateway-health|-health)?"), "check", "$1 ($2)", "id", "(?:http-check-)?(.*);(external|internal)-gateway-health")) and on (check) (max by (check) (label_replace(label_replace(label_join(max_over_time(canary_check{canary_name=~"$canary"}[7d] @ end()), "id", ";", "canary_name", "name"), "check", "$1", "name", "(.*?)(?:-gateway-health|-health)?"), "check", "$1 ($2)", "id", "(?:http-check-)?(.*);(external|internal)-gateway-health")) > 0)
+    legend: "{{check}}"
+    thresholds: [[red, 1]]
+  - title: 30-day availability
+    type: bargauge
+    grid: [14, 23, 10, 10]
+    description: The ten least available checks over 30 days. CanaryCheckHighFailureRate fires above 20% failures in an hour.
+    query: bottomk(10, min by (check) (label_replace(label_replace(label_join(canary:availability:30d{canary_name=~"$canary"}, "id", ";", "canary_name", "name"), "check", "$1", "name", "(.*?)(?:-gateway-health|-health)?"), "check", "$1 ($2)", "id", "(?:http-check-)?(.*);(external|internal)-gateway-health")))
+    legend: "{{check}}"
+    unit: percent
+    decimals: 2
+    min: 90
+    max: 100
+    base: red
+    thresholds: [[orange, 99], [green, 99.9]]
+    link:
+      title: Canary Checker Overview
+      url: /d/Wg8CmiuVz
+  - row: Secrets
+    y: 33
+  - title: ExternalSecrets
+    type: table
+    grid: [0, 34, 12, 9]
+    description: Every ExternalSecret and whether its last sync from SSM succeeded.
+    query: label_replace(max by (exported_namespace, name) (externalsecret_status_condition{condition="Ready", status="False", exported_namespace=~"$namespace"}) == 1, "status", "Not ready", "", "") or label_replace(max by (exported_namespace, name) (externalsecret_status_condition{condition="Ready", status="True", exported_namespace=~"$namespace"}) == 1, "status", "Synced", "", "")
+    columns:
+      exported_namespace: Namespace
+      name: Name
+      status: Status
+    colors:
+      status:
+        Synced: green
+        Not ready: red
+    link:
+      title: External Secrets Operator
+      url: /d/n4IdKaJVk
+  - title: Secret store
+    type: stat
+    text: value_and_name
+    grid: [12, 34, 4, 4]
+    description: ClusterSecretStore readiness. ClusterSecretStoreUnhealthy fires after 5 minutes not ready.
+    query: max by (name) (clustersecretstore_status_condition{condition="Ready", status="False"})
+    legend: "{{name}}"
+    thresholds: [[red, 1]]
+    mappings: { 0: Ready, 1: Not ready }
+  - title: SSM failed calls, 24h
+    type: stat
+    grid: [12, 38, 4, 5]
+    description: Parameter Store calls that did not succeed in the last day.
+    query: sum(increase(externalsecret_provider_api_calls_count{status!="success"}[24h])) or vector(0)
+    decimals: 0
+    thresholds: [[orange, 1], [red, 10]]
+  - title: SSM calls
+    type: timeseries
+    grid: [16, 34, 8, 9]
+    description: Parameter Store calls per hour by result.
+    queries:
+      - expr: sum(rate(externalsecret_provider_api_calls_count{status="success"}[$__rate_interval])) * 3600
+        legend: success
+        color: blue
+      - expr: sum(rate(externalsecret_provider_api_calls_count{status!="success"}[$__rate_interval])) * 3600 or vector(0)
+        legend: failed
+        color: red
+    unit: "suffix: /h"
+    min: 0
