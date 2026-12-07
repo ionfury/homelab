@@ -60,8 +60,8 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
+        "h": 3,
+        "w": 6,
         "x": 0,
         "y": 0
       },
@@ -132,9 +132,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 3,
+        "h": 3,
+        "w": 6,
+        "x": 6,
         "y": 0
       },
       "fieldConfig": {
@@ -199,9 +199,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 6,
+        "h": 3,
+        "w": 6,
+        "x": 12,
         "y": 0
       },
       "fieldConfig": {
@@ -270,9 +270,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 9,
+        "h": 3,
+        "w": 6,
+        "x": 18,
         "y": 0
       },
       "fieldConfig": {
@@ -341,10 +341,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 12,
-        "y": 0
+        "h": 3,
+        "w": 6,
+        "x": 0,
+        "y": 3
       },
       "fieldConfig": {
         "defaults": {
@@ -408,10 +408,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 15,
-        "y": 0
+        "h": 3,
+        "w": 6,
+        "x": 6,
+        "y": 3
       },
       "fieldConfig": {
         "defaults": {
@@ -475,10 +475,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 18,
-        "y": 0
+        "h": 3,
+        "w": 6,
+        "x": 12,
+        "y": 3
       },
       "fieldConfig": {
         "defaults": {
@@ -547,10 +547,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 21,
-        "y": 0
+        "h": 3,
+        "w": 6,
+        "x": 18,
+        "y": 3
       },
       "fieldConfig": {
         "defaults": {
@@ -613,7 +613,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 6
       },
       "panels": []
     },
@@ -630,7 +630,7 @@
         "h": 8,
         "w": 10,
         "x": 0,
-        "y": 5
+        "y": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -757,7 +757,7 @@
         "h": 8,
         "w": 14,
         "x": 10,
-        "y": 5
+        "y": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -829,7 +829,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 15
       },
       "fieldConfig": {
         "defaults": {
@@ -885,7 +885,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (controller) (rate(controller_runtime_reconcile_errors_total{namespace=\"flux-system\"}[$__rate_interval])) * 3600 > 0",
+          "expr": "sum by (controller) (rate(controller_runtime_reconcile_errors_total{namespace=\"flux-system\"}[$__rate_interval])) * 3600 and on (controller) (sum by (controller) (increase(controller_runtime_reconcile_errors_total{namespace=\"flux-system\"}[7d] @ end())) > 0)",
           "legendFormat": "{{controller}}",
           "refId": "A"
         }
@@ -900,7 +900,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 22
       },
       "panels": []
     },
@@ -917,7 +917,7 @@
         "h": 10,
         "w": 14,
         "x": 0,
-        "y": 21
+        "y": 23
       },
       "fieldConfig": {
         "defaults": {
@@ -985,7 +985,7 @@
         "h": 10,
         "w": 10,
         "x": 14,
-        "y": 21
+        "y": 23
       },
       "fieldConfig": {
         "defaults": {
@@ -1062,7 +1062,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 33
       },
       "panels": []
     },
@@ -1079,7 +1079,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 32
+        "y": 34
       },
       "fieldConfig": {
         "defaults": {
@@ -1199,7 +1199,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 32
+        "y": 34
       },
       "fieldConfig": {
         "defaults": {
@@ -1279,7 +1279,7 @@
         "h": 5,
         "w": 4,
         "x": 12,
-        "y": 36
+        "y": 38
       },
       "fieldConfig": {
         "defaults": {
@@ -1351,7 +1351,7 @@
         "h": 9,
         "w": 8,
         "x": 16,
-        "y": 32
+        "y": 34
       },
       "fieldConfig": {
         "defaults": {
