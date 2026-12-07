@@ -1,6 +1,25 @@
 {
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "OCI deploys",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "enable": true,
+        "iconColor": "#5794f2",
+        "expr": "{namespace=\"flux-system\", container=\"manager\"} |= \"stored artifact with revision\" | json | controllerKind=\"OCIRepository\" | regexp \"revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})\"",
+        "titleFormat": "Deploy {{version}}",
+        "textFormat": "main@{{sha}}",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            7
+          ]
+        }
+      }
+    ]
   },
   "editable": true,
   "fiscalYearStartMonth": 0,

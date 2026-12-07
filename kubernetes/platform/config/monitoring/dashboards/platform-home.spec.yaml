@@ -10,6 +10,12 @@ constants:
   electricity_rate:
     value: "0.15"
     label: Electricity rate ($/kWh)
+annotations:
+  - name: OCI deploys
+    query: '{namespace="flux-system", container="manager"} |= "stored artifact with revision" | json | controllerKind="OCIRepository" | regexp "revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})"'
+    title: "Deploy {{version}}"
+    text: "main@{{sha}}"
+    panels: ["Platform health, 7 days"]
 panels:
   - title: Alerts firing
     type: stat

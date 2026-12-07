@@ -15,6 +15,7 @@ One YAML file per dashboard, `kubernetes/platform/config/monitoring/dashboards/<
 | `constants` | `name: { value, label }`. Hidden constant variables, used as `$name` in queries. |
 | `brief` | List of questions the dashboard answers. Shown in the mock only. |
 | `option` | Tab name when several specs are mocked together. Mock only. |
+| `annotations` | List of `{ name, query, title, text, color, panels }`. Event markers from a Loki query; `title` and `text` take `{{label}}`, `panels` is a list of panel titles and defaults to all. Not drawn in the mock. |
 | `panels` | List of panels and rows, below. |
 
 ## Panels
