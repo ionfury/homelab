@@ -32,7 +32,7 @@
     {
       "type": "stat",
       "id": 1,
-      "title": "Instances not ready",
+      "title": "PG not ready",
       "description": "CNPG instance pods that are not Ready. Postgres health below shows when.",
       "datasource": {
         "type": "prometheus",
@@ -99,7 +99,7 @@
     {
       "type": "stat",
       "id": 2,
-      "title": "Replicas not streaming",
+      "title": "Replica down",
       "description": "Replicas whose WAL receiver is down, as in CNPGInstanceNotReady.",
       "datasource": {
         "type": "prometheus",
@@ -166,7 +166,7 @@
     {
       "type": "stat",
       "id": 3,
-      "title": "WAL waiting to archive",
+      "title": "WAL backlog",
       "description": "Most WAL files waiting for archival on any instance. CNPGWALArchivingLagHigh fires above 10, CNPGWALArchivingStalled above 100.",
       "datasource": {
         "type": "prometheus",
@@ -238,7 +238,7 @@
     {
       "type": "stat",
       "id": 4,
-      "title": "Oldest Postgres backup",
+      "title": "PG backup age",
       "description": "Hours since the stalest cluster's last base backup. CNPGBackupStale fires at 48 hours.",
       "datasource": {
         "type": "prometheus",
@@ -310,7 +310,7 @@
     {
       "type": "stat",
       "id": 5,
-      "title": "Backups failing",
+      "title": "Backup failed",
       "description": "Clusters whose latest backup attempt failed after the last success, as in CNPGBackupFailed.",
       "datasource": {
         "type": "prometheus",
@@ -381,7 +381,7 @@
     {
       "type": "stat",
       "id": 6,
-      "title": "Peak connections",
+      "title": "Connections",
       "description": "Busiest instance's backends as a share of max_connections. CNPGClusterHighConnections fires at 80%.",
       "datasource": {
         "type": "prometheus",
@@ -453,8 +453,8 @@
     {
       "type": "stat",
       "id": 7,
-      "title": "Dragonfly memory",
-      "description": "Fullest pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.",
+      "title": "Cache memory",
+      "description": "Fullest Dragonfly pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -525,7 +525,7 @@
     {
       "type": "stat",
       "id": 8,
-      "title": "Dragonfly pods unhealthy",
+      "title": "Cache down",
       "description": "Dragonfly pods not ready plus replicas that lost their master link, as in DragonflyReplicationBroken.",
       "datasource": {
         "type": "prometheus",
@@ -1312,7 +1312,7 @@
       "type": "timeseries",
       "id": 16,
       "title": "Database size",
-      "description": "The eight largest databases, read on each primary. Volume fill for the database namespace is on Storage.",
+      "description": "The six largest databases, read on each primary. Volume fill for the database namespace is on Storage.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1377,7 +1377,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (datname) (cnpg_pg_database_size_bytes{job=~\"database/($cluster)\"} and on (pod) cnpg_pg_replication_in_recovery == 0) and on (datname) topk(8, last_over_time((max by (datname) (cnpg_pg_database_size_bytes{job=~\"database/($cluster)\"} and on (pod) cnpg_pg_replication_in_recovery == 0))[5m:1m] @ end()))",
+          "expr": "max by (datname) (cnpg_pg_database_size_bytes{job=~\"database/($cluster)\"} and on (pod) cnpg_pg_replication_in_recovery == 0) and on (datname) topk(6, last_over_time((max by (datname) (cnpg_pg_database_size_bytes{job=~\"database/($cluster)\"} and on (pod) cnpg_pg_replication_in_recovery == 0))[5m:1m] @ end()))",
           "legendFormat": "{{datname}}",
           "refId": "A"
         }

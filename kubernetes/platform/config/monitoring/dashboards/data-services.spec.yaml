@@ -18,26 +18,26 @@ brief:
   - Is any database near its connection limit or growing fast? Connections against max_connections, PgBouncer clients waiting, size and 7-day growth per database.
   - Is Dragonfly healthy? Memory against maxmemory, fragmentation, replication, hit ratio and connected clients.
 panels:
-  - title: Instances not ready
+  - title: PG not ready
     type: stat
     grid: [0, 0, 3, 4]
     description: CNPG instance pods that are not Ready. Postgres health below shows when.
     query: count(kube_pod_status_ready{namespace="database", condition="true", pod=~"($cluster)-[0-9]+"} == 0) or vector(0)
     thresholds: [[red, 1]]
-  - title: Replicas not streaming
+  - title: Replica down
     type: stat
     grid: [3, 0, 3, 4]
     description: Replicas whose WAL receiver is down, as in CNPGInstanceNotReady.
     query: count(cnpg_pg_replication_in_recovery{job=~"database/($cluster)"} == 1 and on (pod) cnpg_pg_replication_is_wal_receiver_up{job=~"database/($cluster)"} == 0) or vector(0)
     thresholds: [[red, 1]]
-  - title: WAL waiting to archive
+  - title: WAL backlog
     type: stat
     grid: [6, 0, 3, 4]
     description: Most WAL files waiting for archival on any instance. CNPGWALArchivingLagHigh fires above 10, CNPGWALArchivingStalled above 100.
     query: max(cnpg_collector_pg_wal_archive_status{job=~"database/($cluster)", value="ready"})
     decimals: 0
     thresholds: [[orange, 11], [red, 101]]
-  - title: Oldest Postgres backup
+  - title: PG backup age
     type: stat
     grid: [9, 0, 3, 4]
     description: Hours since the stalest cluster's last base backup. CNPGBackupStale fires at 48 hours.
@@ -45,13 +45,13 @@ panels:
     unit: "suffix: h"
     decimals: 1
     thresholds: [[orange, 26], [red, 48]]
-  - title: Backups failing
+  - title: Backup failed
     type: stat
     grid: [12, 0, 3, 4]
     description: Clusters whose latest backup attempt failed after the last success, as in CNPGBackupFailed.
     query: count(max by (job) (cnpg_collector_last_failed_backup_timestamp{job=~"database/($cluster)"}) > max by (job) (cnpg_collector_last_available_backup_timestamp{job=~"database/($cluster)"})) or vector(0)
     thresholds: [[orange, 1], [red, 2]]
-  - title: Peak connections
+  - title: Connections
     type: stat
     grid: [15, 0, 3, 4]
     description: Busiest instance's backends as a share of max_connections. CNPGClusterHighConnections fires at 80%.
@@ -59,15 +59,15 @@ panels:
     unit: percent
     decimals: 0
     thresholds: [[orange, 80], [red, 90]]
-  - title: Dragonfly memory
+  - title: Cache memory
     type: stat
     grid: [18, 0, 3, 4]
-    description: Fullest pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.
+    description: Fullest Dragonfly pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.
     query: max(100 * dragonfly_memory_used_bytes{pod=~"$dragonfly"} / dragonfly_memory_max_bytes{pod=~"$dragonfly"})
     unit: percent
     decimals: 1
     thresholds: [[orange, 90], [red, 95]]
-  - title: Dragonfly pods unhealthy
+  - title: Cache down
     type: stat
     grid: [21, 0, 3, 4]
     description: Dragonfly pods not ready plus replicas that lost their master link, as in DragonflyReplicationBroken.
@@ -155,8 +155,8 @@ panels:
   - title: Database size
     type: timeseries
     grid: [16, 21, 8, 8]
-    description: The eight largest databases, read on each primary. Volume fill for the database namespace is on Storage.
-    query: max by (datname) (cnpg_pg_database_size_bytes{job=~"database/($cluster)"} and on (pod) cnpg_pg_replication_in_recovery == 0) and on (datname) topk(8, last_over_time((max by (datname) (cnpg_pg_database_size_bytes{job=~"database/($cluster)"} and on (pod) cnpg_pg_replication_in_recovery == 0))[5m:1m] @ end()))
+    description: The six largest databases, read on each primary. Volume fill for the database namespace is on Storage.
+    query: max by (datname) (cnpg_pg_database_size_bytes{job=~"database/($cluster)"} and on (pod) cnpg_pg_replication_in_recovery == 0) and on (datname) topk(6, last_over_time((max by (datname) (cnpg_pg_database_size_bytes{job=~"database/($cluster)"} and on (pod) cnpg_pg_replication_in_recovery == 0))[5m:1m] @ end()))
     legend: "{{datname}}"
     unit: bytes
     min: 0
