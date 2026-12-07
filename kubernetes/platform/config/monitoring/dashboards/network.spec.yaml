@@ -62,7 +62,7 @@ panels:
     unit: "suffix: d"
     decimals: 0
     base: red
-    thresholds: [[orange, 1], [text, 14]]
+    thresholds: [[orange, 1], [green, 14]]
   - title: Busiest link
     type: stat
     grid: [20, 0, 4, 4]
@@ -121,7 +121,7 @@ panels:
   - title: Mesh health, 24h
     type: state-timeline
     grid: [0, 21, 24, 7]
-    description: Each row turns orange or red at the threshold its alert uses. Grey is healthy.
+    description: Each row is green when healthy and turns orange or red at the threshold its alert uses.
     queries:
       - expr: sum(kube_daemonset_status_desired_number_scheduled{daemonset="ztunnel"} - kube_daemonset_status_number_ready{daemonset="ztunnel"})
         legend: ztunnel pods not ready
@@ -147,7 +147,6 @@ panels:
       - expr: 100 * sum(rate(hubble_lost_events_total[$__rate_interval])) / sum(rate(hubble_flows_processed_total[$__rate_interval]))
         legend: Hubble events lost %
         thresholds: [[orange, 1]]
-    base: "#2c3235"
     link:
       title: Istio Control Plane Dashboard
       url: /d/1813f692a8e4ac77155348d4c7d2fba8
@@ -194,7 +193,7 @@ panels:
     decimals: 0
     max: 90
     base: red
-    thresholds: [[orange, 1], ["#8e8e9e", 14]]
+    thresholds: [[orange, 1], [green, 14]]
     link:
       title: Cert-manager-Kubernetes
       url: /d/cdhrcds8aosg0c

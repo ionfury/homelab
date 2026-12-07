@@ -53,7 +53,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -124,7 +124,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -196,7 +196,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -267,7 +267,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -347,7 +347,7 @@
                 "value": 1
               },
               {
-                "color": "text",
+                "color": "green",
                 "value": 14
               }
             ]
@@ -411,7 +411,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -735,7 +735,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -871,7 +871,7 @@
       "type": "state-timeline",
       "id": 14,
       "title": "Mesh health, 24h",
-      "description": "Each row turns orange or red at the threshold its alert uses. Grey is healthy.",
+      "description": "Each row is green when healthy and turns orange or red at the threshold its alert uses.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -921,7 +921,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -945,7 +945,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -969,7 +969,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -997,7 +997,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -1021,7 +1021,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -1049,7 +1049,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -1073,7 +1073,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -1101,7 +1101,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -1447,7 +1447,7 @@
                 "value": 1
               },
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": 14
               }
             ]
