@@ -39,14 +39,14 @@ panels:
   - title: Oldest backup
     type: stat
     grid: [16, 0, 4, 4]
-    description: Hours since the oldest Velero schedule last succeeded.
-    query: max(time() - velero_backup_last_successful_timestamp) / 3600
+    description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
+    query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
     unit: "suffix: h"
     decimals: 0
-    thresholds: [[orange, 30], [red, 36]]
+    thresholds: [[red, 172]]
     link:
-      title: Backup health
-      url: /d/backup-health
+      title: Storage
+      url: /d/storage
   - title: Pods pending
     type: stat
     grid: [20, 0, 4, 4]
