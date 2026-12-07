@@ -13,20 +13,20 @@ spec:
         - record: loki:request_duration_seconds:p99
           expr: |
             histogram_quantile(0.99,
-              sum(rate(loki_request_duration_seconds_bucket[5m])) by (le, job, namespace)
+              sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (le, job, namespace)
             )
 
         - record: loki:request_duration_seconds:p50
           expr: |
             histogram_quantile(0.50,
-              sum(rate(loki_request_duration_seconds_bucket[5m])) by (le, job, namespace)
+              sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (le, job, namespace)
             )
 
         - record: loki:request_duration_seconds:avg
           expr: |
-            sum(rate(loki_request_duration_seconds_sum[5m])) by (job, namespace)
+            sum(rate(loki_request_duration_seconds_sum{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (job, namespace)
             /
-            sum(rate(loki_request_duration_seconds_count[5m])) by (job, namespace)
+            sum(rate(loki_request_duration_seconds_count{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (job, namespace)
 
         - record: loki:requests_total:rate5m
           expr: |
