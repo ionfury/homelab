@@ -13,6 +13,7 @@ One YAML file per dashboard, `kubernetes/platform/config/monitoring/dashboards/<
 | `tags`, `time`, `refresh` | Tags, default range (`7d`, `24h`), refresh (`1m`). |
 | `links: dashboards` | Adds the dashboards dropdown. |
 | `constants` | `name: { value, label }`. Hidden constant variables, used as `$name` in queries. |
+| `variables` | `name: { query, label }`. Query variables with an All option (`.*`), used as `$name` in queries so alerts can deep-link with `?var-name=`. `query` is a Grafana Prometheus variable query such as `label_values(metric, label)`. The mock renders every variable as All. |
 | `brief` | List of questions the dashboard answers. Shown in the mock only. |
 | `option` | Tab name when several specs are mocked together. Mock only. |
 | `panels` | List of panels and rows, below. |

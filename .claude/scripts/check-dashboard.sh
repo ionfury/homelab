@@ -80,6 +80,8 @@ if "${" in text:
     red.append("contains '${', which Flux postBuild substitution rewrites")
 
 constants = {v["name"]: str(v.get("query", "")) for v in dash.get("templating", {}).get("list", []) if v.get("type") in ("constant", "textbox")}
+constants.update({v["name"]: v.get("allValue") or ".*" for v in dash.get("templating", {}).get("list", []) if v.get("type") == "query"})
+constants = dict(sorted(constants.items(), key=lambda kv: -len(kv[0])))
 known = {}
 checked = 0
 for panel in dash.get("panels", []):
