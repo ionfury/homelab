@@ -16,6 +16,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Hubble flow metrics are missing"
             description: >-
               No agent is exporting hubble_flows_processed_total, so the other Hubble
@@ -32,6 +33,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Hubble is losing events on {{ $labels.node }}"
             description: >-
               Hubble on {{ $labels.node }} is losing {{ $value | humanizePercentage }}
@@ -46,6 +48,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-namespace={{ $labels.source_namespace }}"
             summary: "Sustained policy drops from '{{ $labels.source_namespace }}' to '{{ $labels.destination_namespace }}'"
             description: >-
               Network policy is dropping {{ $value | humanize }}/s. An empty namespace
@@ -63,6 +66,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "DNS server failures above 5%"
             description: >-
               {{ $value | humanizePercentage }} of DNS responses seen by Hubble are

@@ -27,6 +27,17 @@ def prom(endpoint, params):
     return body["data"]["result"]
 
 
+def loki_lines(expr, start, end):
+    params = {"query": expr, "start": f"{start}000000000", "end": f"{end}000000000", "limit": 1000, "direction": "backward"}
+    url = f"{os.environ['LOKI_URL']}/loki/api/v1/query_range?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as err:
+        raise SystemExit(f"loki query failed: {expr}: {err.read().decode(errors='replace')}")
+    return [stream["stream"] for stream in body["data"]["result"] for _ in stream["values"]]
+
+
 def legend(template, labels):
     if not template:
         return ",".join(f"{k}={v}" for k, v in labels.items() if k != "__name__") or "value"
@@ -64,6 +75,12 @@ def snapshot(spec, now):
     for panel in spec["panels"]:
         series = []
         if "row" in panel:
+            data.append(series)
+            continue
+        if panel.get("datasource") == "loki":
+            for index, query in enumerate(queries(panel)):
+                for labels in loki_lines(query["expr"], now - span, now):
+                    series.append({"q": index, "name": "", "labels": labels, "value": 1.0})
             data.append(series)
             continue
         ranged = panel["type"] in RANGED

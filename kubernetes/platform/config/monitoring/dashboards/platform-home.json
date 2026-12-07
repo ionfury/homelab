@@ -945,6 +945,12 @@
             ]
           },
           "unit": "short",
+          "links": [
+            {
+              "title": "Network",
+              "url": "/d/network"
+            }
+          ],
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,

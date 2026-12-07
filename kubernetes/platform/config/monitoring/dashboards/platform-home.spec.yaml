@@ -112,6 +112,9 @@ panels:
         unit: percent
         color: red
         axis: right
+    link:
+      title: Network
+      url: /d/network
   - title: Node CPU
     type: timeseries
     grid: [12, 18, 12, 8]

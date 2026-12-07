@@ -6,15 +6,18 @@ import sys
 import yaml
 
 DS = {"type": "prometheus", "uid": "prometheus"}
+LOKI = {"type": "loki", "uid": "loki"}
 OK = {
     "stat": "text",
     "bargauge": "#8e8e9e",
     "state-timeline": "#2c3235",
     "table": "text",
     "timeseries": "#5794f2",
+    "geomap": "#5794f2",
 }
 REDUCE = {"calcs": ["lastNotNull"], "fields": "", "values": False}
-INSTANT = {"stat", "bargauge", "table"}
+INSTANT = {"stat", "bargauge", "table", "geomap"}
+TABLE = {"table", "geomap"}
 
 
 def steps(base, thresholds):
@@ -29,9 +32,16 @@ def queries(panel):
     return panel.get("queries", [])
 
 
+def datasource(panel):
+    return LOKI if panel.get("datasource") == "loki" else DS
+
+
 def targets(panel):
     out = []
     for index, query in enumerate(queries(panel)):
+        if panel.get("datasource") == "loki":
+            out.append({"datasource": LOKI, "expr": query["expr"], "queryType": "range", "editorMode": "code", "refId": chr(65 + index)})
+            continue
         target = {
             "datasource": DS,
             "expr": query["expr"],
@@ -40,7 +50,7 @@ def targets(panel):
         }
         if panel["type"] in INSTANT:
             target.update(instant=True, range=False)
-        if panel["type"] == "table":
+        if panel["type"] in TABLE:
             target["format"] = "table"
         out.append(target)
     return out
@@ -151,12 +161,72 @@ def state_timeline(panel, fc):
     }
 
 
+def geomap(panel, fc):
+    view = {
+        "view": {"id": "coords", "lat": 25, "lon": 10, "zoom": 1.5, "allLayers": True},
+        "basemap": {"type": "default", "name": "Basemap"},
+        "controls": {"showZoom": True, "mouseWheelZoom": False, "showAttribution": True},
+        "tooltip": {"mode": "details"},
+    }
+    if "coords" in panel:
+        lat, lon = panel["coords"]
+        location = {"mode": "coords", "latitude": lat, "longitude": lon}
+        return {**view, "layers": [
+            {
+                "type": "heatmap",
+                "name": "Density",
+                "location": location,
+                "config": {"weight": {"fixed": 1, "min": 0, "max": 1}, "radius": 18, "blur": 22},
+                "opacity": 0.5,
+            },
+            {
+                "type": "markers",
+                "name": panel.get("title") or "Markers",
+                "tooltip": True,
+                "location": location,
+                "config": {
+                    "showLegend": False,
+                    "style": {
+                        "size": {"fixed": 6},
+                        "color": {"fixed": OK["geomap"]},
+                        "opacity": 0.8,
+                        "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"},
+                    },
+                },
+            },
+        ]}
+    if "lookup" not in panel:
+        raise SystemExit(f"{panel.get('title')}: geomap needs coords, a [latitude, longitude] label pair, or lookup, the label holding an ISO country code")
+    return {
+        **view,
+        "layers": [{
+            "type": "markers",
+            "name": panel.get("title") or "Markers",
+            "tooltip": True,
+            "location": {"mode": "lookup", "lookup": panel["lookup"], "gazetteer": "public/gazetteer/countries.json"},
+            "config": {
+                "showLegend": False,
+                "style": {
+                    "size": {"field": "Value", "fixed": 5, "min": 4, "max": 30},
+                    "color": {"fixed": OK["geomap"]},
+                    "opacity": 0.5,
+                    "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"},
+                    "rotation": {"fixed": 0, "mode": "mod", "min": -360, "max": 360},
+                    "text": {"mode": "field", "field": panel["lookup"], "fixed": ""},
+                    "textConfig": {"fontSize": 11, "offsetX": 0, "offsetY": 0, "textAlign": "center", "textBaseline": "middle"},
+                },
+            },
+        }],
+    }
+
+
 OPTIONS = {
     "stat": stat,
     "timeseries": timeseries,
     "bargauge": bargauge,
     "table": table,
     "state-timeline": state_timeline,
+    "geomap": geomap,
 }
 
 
@@ -202,7 +272,7 @@ def build_panel(panel, panel_id):
         "id": panel_id,
         "title": panel.get("title", ""),
         "description": panel.get("description", ""),
-        "datasource": DS,
+        "datasource": datasource(panel),
         "gridPos": {"h": h, "w": w, "x": x, "y": y},
         "fieldConfig": {"defaults": fc, "overrides": overrides},
         "options": options,
@@ -212,6 +282,18 @@ def build_panel(panel, panel_id):
         transformations, extra = table_extras(panel)
         result["transformations"] = transformations
         result["fieldConfig"]["overrides"] += extra
+    if panel["type"] == "geomap" and "coords" in panel:
+        result["transformations"] = [
+            {"id": "extractFields", "options": {"source": "labels", "keepLabels": True}},
+            {"id": "convertFieldType", "options": {"conversions": [
+                {"targetField": field, "destinationType": "number"} for field in panel["coords"]
+            ]}},
+        ]
+    elif panel["type"] == "geomap":
+        result["transformations"] = [
+            {"id": "labelsToFields", "options": {"mode": "columns"}},
+            {"id": "merge", "options": {}},
+        ]
     return result
 
 
