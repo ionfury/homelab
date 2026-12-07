@@ -32,9 +32,19 @@
       "automergeType": "pr",
       "minimumReleaseAge": "1 day"
     },
+    {
+      "description": "Review third-party GitHub Actions updates manually",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "automerge": false
+    },
     // Trusted GitHub Actions get faster automerge
     {
       "description": "Fast-track trusted GitHub Actions",
+      "matchManagers": [
+        "github-actions"
+      ],
       "matchDatasources": [
         "github-tags"
       ],
@@ -47,6 +57,7 @@
         "patch",
         "digest"
       ],
+      "automerge": true,
       "minimumReleaseAge": "1 day"
     },
     // EXCLUSIONS LAST (later rules override earlier - these take precedence)
