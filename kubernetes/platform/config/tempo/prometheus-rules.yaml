@@ -1,0 +1,55 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tempo-alerts
+spec:
+  groups:
+    - name: tempo.rules
+      rules:
+        - alert: TracingNoSpansReceived
+          expr: (sum(rate(tempo_distributor_spans_received_total[15m])) or vector(0)) == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tempo is receiving no spans"
+            description: "No spans have reached Tempo. Check the gateway Telemetry, Alloy's OTLP pipeline and network drops."
+        - alert: TracingExportFailing
+          expr: sum(rate(otelcol_exporter_send_failed_spans_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Alloy cannot export spans to Tempo"
+            description: "Alloy is failing to send {{ $value | humanize }} spans/second to Tempo."
+        - alert: TempoSpansDiscarded
+          expr: sum by (reason) (rate(tempo_discarded_spans_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tempo is discarding spans"
+            description: "Tempo is discarding {{ $value | humanize }} spans/second, reason {{ $labels.reason }}."
+        - alert: TempoFlushFailing
+          expr: |
+            increase(tempo_live_store_failed_completions_total[15m]) > 0
+            or increase(tempo_live_store_local_failed_flushes_total[15m]) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tempo cannot write trace blocks"
+            description: "Tempo is failing to complete or flush blocks. Check Garage health and the tempo-traces bucket quota."
+        - alert: TempoBackendErrors
+          expr: |
+            increase(tempodb_blocklist_poll_errors_total[15m]) > 0
+            or increase(tempodb_compaction_errors_total[15m]) > 0
+            or increase(tempodb_retention_errors_total[15m]) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tempo object storage errors"
+            description: "Tempo blocklist polling, compaction or retention is failing against Garage."

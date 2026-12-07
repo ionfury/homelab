@@ -1,0 +1,54 @@
+---
+# https://raw.githubusercontent.com/grafana-community/helm-charts/tempo-3.2.1/charts/tempo/values.yaml
+fullnameOverride: tempo
+priorityClassName: platform
+tempo:
+  reportingEnabled: false
+  retention: 336h
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  extraArgs:
+    config.expand-env: "true"
+  extraEnv:
+    - name: S3_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: tempo-s3-credentials
+          key: access-key-id
+    - name: S3_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: tempo-s3-credentials
+          key: secret-access-key
+  storage:
+    trace:
+      backend: s3
+      local: null
+      s3:
+        bucket: tempo-traces
+        endpoint: ${garage_s3_endpoint}
+        region: garage
+        access_key: $${S3_ACCESS_KEY_ID}
+        secret_key: $${S3_SECRET_ACCESS_KEY}
+        insecure: true
+        forcepathstyle: true
+      wal:
+        path: /var/tempo/wal
+persistence:
+  enabled: true
+  storageClassName: fast
+  size: 10Gi
+serviceMonitor:
+  enabled: true

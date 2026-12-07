@@ -33,6 +33,7 @@ configMapGenerator:
       - metrics-server.yaml=charts/metrics-server.yaml
       - oauth2-proxy.yaml=charts/oauth2-proxy.yaml
       - alloy.yaml=charts/alloy.yaml
+      - tempo.yaml=charts/tempo.yaml
       - reloader.yaml=charts/reloader.yaml
       - replicator.yaml=charts/replicator.yaml
       - secret-generator.yaml=charts/secret-generator.yaml

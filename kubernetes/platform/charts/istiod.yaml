@@ -13,6 +13,10 @@ meshConfig:
       - X25519
       - P-256
   extensionProviders:
+    - name: otel-tracing
+      opentelemetry:
+        service: alloy.monitoring.svc.cluster.local
+        port: 4317
     - name: oauth2-proxy
       envoyExtAuthzHttp:
         service: oauth2-proxy.oauth2-proxy.svc.cluster.local

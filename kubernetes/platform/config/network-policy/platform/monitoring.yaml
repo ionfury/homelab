@@ -6,7 +6,7 @@ metadata:
   name: monitoring-default
   namespace: monitoring
 spec:
-  description: "Allow monitoring stack: Prometheus scraping, Grafana UI, Alertmanager webhooks, Loki ingestion"
+  description: "Allow monitoring stack: Prometheus scraping, Grafana UI, Alertmanager webhooks, Loki ingestion, gateway trace ingestion"
   endpointSelector: { }
   ingress:
     - fromEndpoints:
@@ -19,6 +19,13 @@ spec:
             - port: "9090"
               protocol: TCP
             - port: "9093"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: istio-gateway
+      toPorts:
+        - ports:
+            - port: "4317"
               protocol: TCP
     - fromEntities:
         - cluster

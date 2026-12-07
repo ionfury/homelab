@@ -25,6 +25,9 @@ spec:
             io.kubernetes.pod.namespace: database
         - matchLabels:
             io.kubernetes.pod.namespace: cache
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: tempo
       toPorts:
         - ports:
             - port: "3900"

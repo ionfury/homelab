@@ -13,7 +13,9 @@ resources:
   - cnpg-immich-bucket.yaml
   - cnpg-hass-bucket.yaml
   - dragonfly-bucket.yaml
+  - tempo-bucket.yaml
   - reference-grant-database.yaml
   - reference-grant-cache.yaml
   - reference-grant-zipline.yaml
   - reference-grant-sure.yaml
+  - reference-grant-tempo.yaml
