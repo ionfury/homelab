@@ -102,7 +102,8 @@ const R={
     const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'stat'),q.thresholds||p.thresholds);
     if(p.text==='name')return `<div style="color:var(--ink);font-size:${p.size||16}px">${esc(x.name)}</div>`;
     const name=p.text==='value_and_name'?`<small>${esc(x.name)}</small>`:'';
-    return `<div>${name}<span style="color:${c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
+    const shown=(p.mappings||{})[x.value]??fmt(x.value,q.unit||p.unit,p.decimals);
+    return `<div>${name}<span style="color:${c}">${esc(shown)}</span></div>`}).join('')}</div>`},
  bargauge(p,s){
   const lo=p.min??0,hi=p.max??100;
   return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'bargauge'),q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
@@ -110,7 +111,7 @@ const R={
  table(p,s){
   const cols=p.columns||{};const keys=Object.keys(cols);
   if(!s.length)return `<div class="none">No data</div>`;
-  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
+  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=k==='Value'?fmt(x.value,p.unit,p.decimals):x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
  timeseries(p,s,id){return `<div class="fig" data-ts="${id}"></div><div class="leg">${s.map((x,i)=>`<span><i style="background:${tsColor(p,x,i)}"></i>${esc(x.name)} <b>${esc(fmt(lastOf(x.v),(qs(p)[x.q]||{}).unit||p.unit,p.decimals))}</b></span>`).join('')}</div>`},
  'state-timeline'(p,s,id){return `<div class="fig" data-st="${id}"></div>`},
  geomap(p,s,id){return s.length?`<div class="fig" data-gm="${id}"></div>`:`<div class="none">No data</div>`}
