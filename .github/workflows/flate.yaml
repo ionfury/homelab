@@ -1,0 +1,65 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Flate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      kubernetes: ${{ steps.filter.outputs.kubernetes }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Filter paths
+        id: filter
+        uses: dorny/paths-filter@v4.0.3
+        with:
+          filters: |
+            kubernetes:
+              - 'kubernetes/**'
+              - '.github/workflows/flate.yaml'
+              - '.taskfiles/kubernetes/taskfile.yaml'
+              - '.taskfiles/kubernetes/scripts/flate.sh'
+              - '.mise.toml'
+
+  flate:
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster: [live, dev]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup tools
+        uses: jdx/mise-action@v5
+
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+
+      - name: Test
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+        run: task k8s:flate CMD=test CLUSTERS="$CLUSTER"
+
+      - name: Diff against main
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+        run: |
+          set -o pipefail
+          task k8s:flate CMD=diff CLUSTERS="$CLUSTER" BASE=origin/main ARGS='-o github' | tee diff.md
+          {
+            echo "## flate diff: $CLUSTER"
+            if [ -s diff.md ]; then cat diff.md; else echo "No rendered changes."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
