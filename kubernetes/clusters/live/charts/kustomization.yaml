@@ -16,8 +16,6 @@ configMapGenerator:
       - flaresolverr.yaml
       - home-assistant.yaml
       - houndarr.yaml
-      - immich.yaml
-      - mealie.yaml
       - jellyfin-exporter.yaml
       - jfa-go.yaml
       - jellyfin.yaml
@@ -32,9 +30,7 @@ configMapGenerator:
       - recyclarr.yaml
       - sabnzbd.yaml
       - sonarr.yaml
-      - sure.yaml
       - sonarr4k.yaml
       - tdarr-node.yaml
       - tdarr.yaml
       - vaultwarden.yaml
-      - zipline.yaml

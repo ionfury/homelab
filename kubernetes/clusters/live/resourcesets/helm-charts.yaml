@@ -22,20 +22,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [cloudnative-pg, secret-generator]
-    - name: zipline
-      namespace: zipline
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [cloudnative-pg]
-    - name: immich
-      namespace: immich
-      chart:
-        name: immich
-        version: "${immich_version}"
-        url: "https://immich-app.github.io/immich-charts"
-      dependsOn: [cloudnative-pg]
     - name: lldap
       namespace: authelia
       chart:
@@ -148,13 +134,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [tdarr, nvidia-device-plugin]
-    - name: mealie
-      namespace: mealie
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [cloudnative-pg, secret-generator]
     - name: sabnzbd
       namespace: media
       chart:
@@ -197,13 +176,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: []
-    - name: sure
-      namespace: sure
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [cloudnative-pg, secret-generator]
     - name: external-dns
       namespace: external-dns
       chart:
