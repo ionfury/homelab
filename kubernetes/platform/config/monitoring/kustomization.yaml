@@ -92,3 +92,13 @@ configMapGenerator:
         grafana_dashboard: "true"
       annotations:
         grafana_folder: Domains
+  - name: grafana-dashboard-delivery
+    namespace: monitoring
+    files:
+      - delivery.json=dashboards/delivery.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
