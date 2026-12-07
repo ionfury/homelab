@@ -482,7 +482,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
         "x": 0,
         "y": 5
@@ -550,13 +550,13 @@
       "type": "geomap",
       "id": 9,
       "title": "External clients by country, 24h",
-      "description": "External gateway requests over 24 hours by the client's GeoLite2 country. Clients on private addresses have no country and are left out.",
+      "description": "External gateway requests and turned-away connections over 24 hours, by the client's GeoLite2 country. Clients on private addresses, such as in-cluster callers, have no country and are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 14,
         "w": 12,
         "x": 12,
         "y": 5
@@ -581,10 +581,10 @@
       },
       "options": {
         "view": {
-          "id": "zero",
-          "lat": 30,
+          "id": "coords",
+          "lat": 25,
           "lon": 10,
-          "zoom": 1.4,
+          "zoom": 1.5,
           "allLayers": true
         },
         "basemap": {
@@ -611,19 +611,39 @@
             },
             "config": {
               "showLegend": false,
-              "size": {
-                "field": "Value",
-                "fixed": 5,
-                "min": 3,
-                "max": 24
-              },
-              "color": {
-                "fixed": "#5794f2"
-              },
-              "fillOpacity": 0.5,
-              "symbol": {
-                "mode": "fixed",
-                "fixed": "img/icons/marker/circle.svg"
+              "style": {
+                "size": {
+                  "field": "Value",
+                  "fixed": 5,
+                  "min": 4,
+                  "max": 30
+                },
+                "color": {
+                  "fixed": "#5794f2"
+                },
+                "opacity": 0.5,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "rotation": {
+                  "fixed": 0,
+                  "mode": "mod",
+                  "min": -360,
+                  "max": 360
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "geoip_country_code",
+                  "fixed": ""
+                },
+                "textConfig": {
+                  "fontSize": 11,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
               }
             }
           }
@@ -642,6 +662,18 @@
           "range": false,
           "format": "table"
         }
+      ],
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        }
       ]
     },
     {
@@ -655,9 +687,9 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 8,
+        "w": 6,
         "x": 0,
-        "y": 13
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -722,9 +754,9 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 13
+        "w": 6,
+        "x": 6,
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -796,10 +828,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 16,
-        "y": 13
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 19
       },
       "fieldConfig": {
         "defaults": {
@@ -863,7 +895,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 24
       },
       "panels": []
     },
@@ -880,7 +912,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 21
+        "y": 25
       },
       "fieldConfig": {
         "defaults": {
@@ -1214,7 +1246,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 32
       },
       "panels": []
     },
@@ -1231,7 +1263,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 29
+        "y": 33
       },
       "fieldConfig": {
         "defaults": {
@@ -1305,7 +1337,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 29
+        "y": 33
       },
       "fieldConfig": {
         "defaults": {
@@ -1411,7 +1443,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 37
+        "y": 41
       },
       "panels": []
     },
@@ -1428,7 +1460,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 38
+        "y": 42
       },
       "fieldConfig": {
         "defaults": {
@@ -1509,7 +1541,7 @@
         "h": 8,
         "w": 16,
         "x": 8,
-        "y": 38
+        "y": 42
       },
       "fieldConfig": {
         "defaults": {
