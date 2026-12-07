@@ -67,7 +67,7 @@ datasources:
             spanStartTimeShift: -5m
             spanEndTimeShift: 5m
             customQuery: true
-            query: '{namespace="istio-gateway"} |= "$$$${__span.tags["guid:x-request-id"]}"'
+            query: '{namespace="istio-gateway"} |= "$$$${__span.tags.request_id}"'
           tracesToMetrics:
             datasourceUid: prometheus
             spanStartTimeShift: -5m

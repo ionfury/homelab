@@ -17,3 +17,7 @@ spec:
     - providers:
         - name: otel-tracing
       randomSamplingPercentage: 100
+      customTags:
+        request_id:
+          header:
+            name: x-request-id
