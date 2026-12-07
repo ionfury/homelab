@@ -5,17 +5,23 @@ source "$(dirname "$0")/../../scripts/lib.sh"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") --context <cluster> <dashboard.json> <out.png>
+Usage: $(basename "$0") --context <cluster> [--keep] <dashboard.json> <out.png>
 
 Renders an unmerged dashboard on the cluster's Grafana: pushes a copy with uid wip-<uid>,
 renders it to PNG through the image renderer over the dashboard's own time range, and deletes
-the copy on exit. The copy never replaces the real dashboard, and Grafana has no persistence.
+the copy on exit. With --keep the copy stays at /d/wip-<uid> for the owner to open, until it is
+deleted or Grafana restarts (it has no persistence). The copy never replaces the real dashboard.
 EOF
     exit 2
 }
 
+KEEP=false
 take_context_flag "$@"
 set -- ${ARGS[@]+"${ARGS[@]}"}
+if [[ "${1:-}" == "--keep" ]]; then
+    KEEP=true
+    shift
+fi
 [[ $# -eq 2 ]] || usage
 DASHBOARD="$1"
 OUT="$2"
@@ -32,7 +38,9 @@ PY
 )
 
 cleanup() {
-    curl -s -o /dev/null -X DELETE "$GRAFANA/api/dashboards/uid/$UID_WIP" || true
+    if [[ "$KEEP" == "false" ]]; then
+        curl -s -o /dev/null -X DELETE "$GRAFANA/api/dashboards/uid/$UID_WIP" || true
+    fi
     stop_port_forward
 }
 trap cleanup EXIT
