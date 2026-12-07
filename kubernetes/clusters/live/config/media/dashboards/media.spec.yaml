@@ -1,0 +1,226 @@
+uid: media
+title: Media
+configmap: grafana-dashboard-media
+folder: Apps
+path: kubernetes/clusters/live/config/media
+namespace: media
+tags: [app, media, arr, jellyfin]
+time: 7d
+refresh: 1m
+links: dashboards
+brief:
+  - Is the media stack moving files? Blocked imports, imports per day, queues, missing items, app health and indexers.
+  - Is Jellyfin healthy and used? Who is watching what now, on which device and whether it transcodes; hours watched per user, client and title over 30 days; sessions played; library counts; pending restart.
+  - Is the library volume about to fill? One tile; fill trend and days until full live on Storage.
+  - "Not shown, by design: firing alerts (Platform Home), restarts, canaries and gateway traffic (Apps), GPU (Nodes). qBittorrent, Tdarr and Jellyseerr export no metrics. SABnzbd article success is dropped: exportarr reports an unnamed latest day."
+panels:
+  - title: Apps down
+    type: stat
+    grid: [0, 0, 4, 4]
+    description: ArrApplicationUnreachable and JellyfinServerDown firing. Both wait 5 minutes.
+    query: count(ALERTS{alertstate="firing", alertname=~"ArrApplicationUnreachable|JellyfinServerDown"}) or vector(0)
+    thresholds: [[red, 1]]
+  - title: Imports blocked
+    type: stat
+    grid: [4, 0, 4, 4]
+    description: Sonarr and Radarr queue items in a warning or error state, mostly completed downloads the app could not import. Blocked imports below names the app and state.
+    query: sum({__name__=~"(sonarr|radarr)_queue_total", download_status=~"warning|error"}) or vector(0)
+    decimals: 0
+    thresholds: [[orange, 1], [red, 50]]
+  - title: Health warnings
+    type: stat
+    grid: [8, 0, 4, 4]
+    description: Health checks failing in the *arr apps, without update notices. App health below lists them.
+    query: count({__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_health_issues", source!="UpdateCheck"} == 1) or vector(0)
+    thresholds: [[orange, 1], [red, 10]]
+  - title: SABnzbd paused
+    type: stat
+    grid: [12, 0, 4, 4]
+    description: SabnzbdPaused firing. It waits 15 minutes.
+    query: count(ALERTS{alertstate="firing", alertname="SabnzbdPaused"}) or vector(0)
+    thresholds: [[red, 1]]
+  - title: Streaming now
+    type: stat
+    grid: [16, 0, 4, 4]
+    description: Jellyfin sessions playing now.
+    query: count(jellyfin_now_playing_state) or vector(0)
+    decimals: 0
+  - title: Library used
+    type: stat
+    grid: [20, 0, 4, 4]
+    description: media-library fill. LonghornVolumeFillingUp fires at 90% and is silenced for this volume. Storage has the trend and days until full.
+    query: max(100 * kubelet_volume_stats_used_bytes{namespace="media", persistentvolumeclaim="media-library"} / kubelet_volume_stats_capacity_bytes{namespace="media", persistentvolumeclaim="media-library"})
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 97], [red, 99]]
+    link:
+      title: Storage, media-library
+      url: /d/storage?var-namespace=media&var-pvc=media-library
+  - row: Needs attention
+    y: 4
+  - title: App health
+    type: table
+    grid: [0, 5, 14, 7]
+    description: Failing health checks reported by Sonarr, Radarr, Prowlarr and Bazarr, without update notices.
+    query: 'label_replace({__name__=~"(sonarr|radarr|prowlarr|bazarr)_system_health_issues", source!="UpdateCheck"} == 1, "app", "$1", "job", "exportarr-(.*)")'
+    columns:
+      app: App
+      type: Level
+      message: Message
+    colors:
+      type:
+        warning: orange
+        error: red
+  - title: Blocked imports
+    type: bargauge
+    grid: [14, 5, 10, 7]
+    description: Queue items in a warning or error state, by app and download state.
+    query: label_replace(sum by (job, download_state) ({__name__=~"(sonarr|radarr)_queue_total", download_status=~"warning|error"}), "app", "$1", "job", "exportarr-(.*)")
+    legend: "{{app}} {{download_state}}"
+    decimals: 0
+    thresholds: [[orange, 1], [red, 50]]
+  - row: Pipeline
+    y: 12
+  - title: Imports per day
+    type: timeseries
+    grid: [0, 13, 12, 8]
+    description: Episodes and movies added to the library in the 24 hours before each point.
+    query: label_replace(sum by (job) (delta({__name__=~"sonarr_episode_downloaded_total|radarr_movie_downloaded_total"}[1d])), "app", "$1", "job", "exportarr-(.*)")
+    legend: "{{app}}"
+    decimals: 0
+    min: 0
+  - title: Queue
+    type: timeseries
+    grid: [12, 13, 12, 8]
+    description: Sonarr and Radarr queue items by download state.
+    query: label_replace(sum by (job, download_state) ({__name__=~"(sonarr|radarr)_queue_total"}), "app", "$1", "job", "exportarr-(.*)")
+    legend: "{{app}} {{download_state}}"
+    decimals: 0
+    min: 0
+  - title: Missing
+    type: bargauge
+    grid: [0, 21, 8, 6]
+    description: Monitored episodes and movies without a file, and subtitles Bazarr has not found.
+    queries:
+      - expr: sum(sonarr_episode_missing_total{job="exportarr-sonarr"})
+        legend: Sonarr episodes
+      - expr: sum(sonarr_episode_missing_total{job="exportarr-sonarr4k"})
+        legend: Sonarr 4K episodes
+      - expr: sum(radarr_movie_missing_total{job="exportarr-radarr"})
+        legend: Radarr movies
+      - expr: sum(radarr_movie_missing_total{job="exportarr-radarr4k"})
+        legend: Radarr 4K movies
+      - expr: sum(bazarr_subtitles_missing_total)
+        legend: Bazarr subtitles
+    decimals: 0
+  - title: Indexer failure rate
+    type: bargauge
+    grid: [8, 21, 8, 6]
+    description: Failed queries as a share of all queries per Prowlarr indexer, over Prowlarr's own stats window.
+    query: 100 * max by (indexer) (prowlarr_indexer_failed_queries_total) / max by (indexer) (prowlarr_indexer_queries_total)
+    legend: "{{indexer}}"
+    unit: percent
+    decimals: 1
+    max: 100
+    thresholds: [[orange, 10], [red, 50]]
+  - title: SABnzbd
+    type: timeseries
+    grid: [16, 21, 8, 6]
+    queries:
+      - expr: max(sabnzbd_speed_bps)
+        legend: speed
+        unit: Bps
+        color: blue
+      - expr: max(sabnzbd_queue_length)
+        legend: queued
+        unit: short
+        axis: right
+  - row: Jellyfin
+    y: 27
+  - title: Now playing
+    type: table
+    grid: [0, 28, 24, 4]
+    description: Who is watching what now, on which device, and whether Jellyfin is transcoding it.
+    query: jellyfin_now_playing_progress
+    unit: percent
+    decimals: 0
+    columns:
+      username: Who
+      series_title: Show
+      title: Title
+      device: Device
+      method: Method
+      Value: Progress
+    colors:
+      method:
+        transcode: orange
+  - title: Streams by user
+    type: timeseries
+    grid: [0, 32, 12, 7]
+    description: Sessions playing, by user. Transcodes load the GPU; the Nodes dashboard has GPU use.
+    query: count by (username) (jellyfin_now_playing_state)
+    legend: "{{username}}"
+    decimals: 0
+    min: 0
+  - title: Hours watched, 30 days
+    type: bargauge
+    grid: [12, 32, 6, 7]
+    description: Minutes a session was playing at the one-minute scrape, per user, as hours. Sessions under a minute are missed.
+    query: sum by (username) (count_over_time(jellyfin_now_playing_state[30d])) / 60
+    legend: "{{username}}"
+    unit: "suffix: h"
+    decimals: 1
+  - title: Clients, 30 days
+    type: bargauge
+    grid: [18, 32, 6, 7]
+    description: Hours watched by device and play method. Transcode means Jellyfin re-encoded the stream on the GPU.
+    query: sum by (device, method) (count_over_time(jellyfin_now_playing_state[30d])) / 60
+    legend: "{{device}} {{method}}"
+    unit: "suffix: h"
+    decimals: 1
+  - title: Most watched, 30 days
+    type: bargauge
+    grid: [0, 39, 12, 7]
+    description: Hours watched per movie, or per show for episodes.
+    query: topk(10, sum by (show) (label_replace(label_replace(count_over_time(jellyfin_now_playing_state[30d]), "show", "$1", "title", "(.*)"), "show", "$1", "series_title", "(.+)")) / 60)
+    legend: "{{show}}"
+    unit: "suffix: h"
+    decimals: 1
+  - title: Sessions, 30 days
+    type: table
+    grid: [12, 39, 12, 7]
+    description: Everything played in the last 30 days, with the furthest point reached.
+    query: max by (username, series_title, series_season, series_episode, title, device, method) (max_over_time(jellyfin_now_playing_progress[30d]))
+    unit: percent
+    decimals: 0
+    columns:
+      username: Who
+      series_title: Show
+      series_episode: Ep
+      title: Title
+      device: Device
+      Value: Reached
+    colors:
+      method:
+        transcode: orange
+  - title: Library
+    type: stat
+    text: value_and_name
+    grid: [0, 46, 12, 4]
+    query: max by (type) (jellyfin_media_count{type=~"Movie|Series|Episode|BoxSet"})
+    legend: "{{type}}"
+    decimals: 0
+  - title: Since last stream
+    type: stat
+    grid: [12, 46, 6, 4]
+    description: Hours since any Jellyfin session last played, within the 30-day retention.
+    query: (time() - max(last_over_time(timestamp(jellyfin_now_playing_state)[30d:5m]))) / 3600
+    unit: "suffix: h"
+    decimals: 0
+  - title: Restart pending
+    type: stat
+    grid: [18, 46, 6, 4]
+    description: Jellyfin needs a restart to apply an update or setting.
+    query: max(jellyfin_system_pending_restart)
+    decimals: 0
+    thresholds: [[orange, 1]]
