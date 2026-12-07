@@ -48,7 +48,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 64Mi
+                memory: 96Mi
               limits:
                 memory: 512Mi
             probes:
