@@ -4,7 +4,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 commonAnnotations:
   kustomize.toolkit.fluxcd.io/prune: disabled
+  fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
   - secret.yaml
   - network-policy.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml

@@ -38,6 +38,18 @@ spec:
     - name: factorio
       path: kubernetes/clusters/live/apps/factorio
       dependsOn: []
+    - name: satisfactory
+      path: kubernetes/clusters/live/apps/satisfactory
+      dependsOn: []
+    - name: palworld
+      path: kubernetes/clusters/live/apps/palworld
+      dependsOn: [secret-generator]
+    - name: valheim
+      path: kubernetes/clusters/live/apps/valheim
+      dependsOn: [secret-generator]
+    - name: minecraft
+      path: kubernetes/clusters/live/apps/minecraft
+      dependsOn: [secret-generator]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
