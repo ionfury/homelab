@@ -86,7 +86,7 @@ spec:
       path: << inputs.path >>
       prune: true
       sourceRef:
-        kind: ${source_kind}
+        kind: OCIRepository
         name: flux-system
       healthChecks:
         - apiVersion: helm.toolkit.fluxcd.io/v2

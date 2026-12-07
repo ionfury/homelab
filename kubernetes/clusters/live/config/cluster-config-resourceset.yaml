@@ -61,7 +61,7 @@ spec:
       path: << inputs.path >>
       prune: true
       sourceRef:
-        kind: ${source_kind}
+        kind: OCIRepository
         name: flux-system
       postBuild:
         substituteFrom:

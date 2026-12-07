@@ -11,6 +11,7 @@ kubeconform = "0.8.0"
 yq = "4.54.3"
 yamllint = "1.38.0"
 "aqua:prometheus/prometheus" = "3.15.1"
+"github:home-operations/flate" = "0.8.2"
 
 # Task runner
 task = "3.54.0"
