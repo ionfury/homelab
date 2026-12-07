@@ -52,6 +52,7 @@ panels:
     query: max(100 * kubelet_volume_stats_used_bytes{namespace="media", persistentvolumeclaim="media-library"} / kubelet_volume_stats_capacity_bytes{namespace="media", persistentvolumeclaim="media-library"})
     unit: percent
     decimals: 1
+    base: text
     thresholds: [[orange, 97], [red, 99]]
     link:
       title: Storage, media-library
@@ -164,23 +165,18 @@ panels:
     min: 0
   - title: Hours watched, 30 days
     type: bargauge
-    grid: [12, 32, 6, 7]
-    description: Minutes a session was playing at the one-minute scrape, per user, as hours. Sessions under a minute are missed.
-    query: sum by (username) (count_over_time(jellyfin_now_playing_state[30d])) / 60
-    legend: "{{username}}"
-    unit: "suffix: h"
-    decimals: 1
-  - title: Clients, 30 days
-    type: bargauge
-    grid: [18, 32, 6, 7]
-    description: Hours watched by device and play method. Transcode means Jellyfin re-encoded the stream on the GPU.
-    query: sum by (device, method) (count_over_time(jellyfin_now_playing_state[30d])) / 60
-    legend: "{{device}} {{method}}"
+    grid: [12, 32, 12, 7]
+    description: Minutes a session was playing at the one-minute scrape, as hours, per user and per device and play method. Sessions under a minute are missed. Transcode means Jellyfin re-encoded the stream on the GPU.
+    queries:
+      - expr: sum by (username) (count_over_time(jellyfin_now_playing_state[30d])) / 60
+        legend: "{{username}}"
+      - expr: sum by (device, method) (count_over_time(jellyfin_now_playing_state[30d])) / 60
+        legend: "{{device}} {{method}}"
     unit: "suffix: h"
     decimals: 1
   - title: Most watched, 30 days
     type: bargauge
-    grid: [0, 39, 12, 7]
+    grid: [0, 39, 8, 7]
     description: Hours watched per movie, or per show for episodes.
     query: topk(10, sum by (show) (label_replace(label_replace(count_over_time(jellyfin_now_playing_state[30d]), "show", "$1", "title", "(.*)"), "show", "$1", "series_title", "(.+)")) / 60)
     legend: "{{show}}"
@@ -188,7 +184,7 @@ panels:
     decimals: 1
   - title: Sessions, 30 days
     type: table
-    grid: [12, 39, 12, 7]
+    grid: [8, 39, 16, 7]
     description: Everything played in the last 30 days, with the furthest point reached.
     query: max by (username, series_title, series_season, series_episode, title, device, method) (max_over_time(jellyfin_now_playing_progress[30d]))
     unit: percent
@@ -207,6 +203,7 @@ panels:
     type: stat
     text: value_and_name
     grid: [0, 46, 12, 4]
+    unit: none
     query: max by (type) (jellyfin_media_count{type=~"Movie|Series|Episode|BoxSet"})
     legend: "{{type}}"
     decimals: 0
