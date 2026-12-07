@@ -1,7 +1,4 @@
 ---
-# This template is dual-use: consumed by Flux (in-cluster substitution) AND
-# by the Terragrunt config module (infrastructure/modules/config/main.tf).
-# Any new template variables must be added to both consumers.
 # https://raw.githubusercontent.com/cilium/cilium/main/install/kubernetes/cilium/values.yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/cilium/cilium/main/install/kubernetes/cilium/values.schema.json
 autoDirectNodeRoutes: true
@@ -18,7 +15,7 @@ cgroup:
     enabled: false
   hostRoot: /sys/fs/cgroup
 cni:
-  exclusive: false  # to run multus
+  exclusive: false
 cluster:
   id: 1
   name: ${cluster_name}
@@ -36,6 +33,15 @@ hubble:
   enabled: true
   dropEventEmitter:
     enabled: true
+  metrics:
+    enabled:
+      - drop:labelsContext=source_namespace,destination_namespace
+      - dns
+      - flow
+      - tcp
+    serviceMonitor:
+      enabled: true
+      interval: 30s
   relay:
     enabled: true
     image:
@@ -47,7 +53,6 @@ hubble:
       method: cronJob
   ui:
     enabled: true
-# L2 announcements kept active during BGP migration for rollback capability
 l2announcements:
   enabled: true
 loadBalancer:
@@ -75,8 +80,6 @@ prometheus:
 k8sServiceHost: 127.0.0.1
 k8sServicePort: 7445
 rollOutCiliumPods: true
-# Return ICMP "Destination Unreachable" instead of silently dropping denied traffic.
-# Provides faster client-side failure detection with our implicit default-deny model.
 policyDenyResponse: icmp
 routingMode: native
 securityContext:
