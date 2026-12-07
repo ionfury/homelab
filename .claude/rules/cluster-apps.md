@@ -25,6 +25,7 @@ Replicas and their source allowlists are checked by `task k8s:validate`.
 - App namespaces enforce `baseline` and warn on `restricted`; nothing checks app pods statically. Give pods a full security context. If the image runs as root, set `runAsUser: 65534`. Use writable `emptyDir` mounts instead of turning off `readOnlyRootFilesystem`. s6-overlay images fail under it (#273, #909).
 - Flux `postBuild` substitutes `${VAR}` everywhere, including shell scripts in values. Escape shell variables as `$${VAR}` (#281, #1418, #586).
 - `cluster-versions` overrides `platform-versions`: the later ConfigMap in `substituteFrom` wins.
+- Live ResourceSet templates hardcode `kind: OCIRepository` in `sourceRef`. A `${source_kind}` there hides app and config changes from the flate diff (`.claude/rules/flate.md`).
 - Routes use `parentRefs` to `internal` or `external` with `namespace: istio-gateway`. The HTTP-to-HTTPS redirect and wildcard certificates are platform-managed; do not add redirect routes or certificates.
 - Velero exclusion is the label `velero.io/exclude-from-backup: "true"`, not an annotation (#1020, #1023). Bulk media PVCs carry it.
 - The Istio ambient opt-out for VPN pods is the label `istio.io/dataplane-mode: none` (#428, #433, #438).
