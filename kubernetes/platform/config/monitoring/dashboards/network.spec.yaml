@@ -1,0 +1,211 @@
+uid: network
+title: Network
+configmap: grafana-dashboard-network
+folder: Domains
+tags: [domain, network, istio, cilium, cert-manager]
+time: 24h
+refresh: 1m
+links: dashboards
+variables:
+  gateway:
+    label: Gateway
+    query: label_values(istio_requests_total{reporter="source"}, source_workload)
+  app:
+    label: App
+    query: label_values(istio_requests_total{reporter="source", source_workload=~"$gateway"}, destination_workload)
+  namespace:
+    label: Namespace
+    query: label_values(hubble_drop_total, source_namespace)
+  node:
+    label: Node
+    query: label_values(node_network_speed_bytes{device="bond0"}, instance)
+brief:
+  - Are users getting through? Gateway traffic, 5xx and latency per gateway and per destination app, and where external clients come from.
+  - Is the mesh healthy? Istio control plane, ztunnel, and Cilium agent and operator health.
+  - What is being blocked, and is it right? WAF, auth, rate-limit and scanner rejects at the gateway, and network-policy drops by namespace.
+  - Are certificates about to expire?
+  - Is any node's link anywhere near saturated?
+panels:
+  - title: Network alerts
+    type: stat
+    grid: [0, 0, 4, 4]
+    description: Gateway, Istio, Cilium, Hubble, certificate, WAF and network-policy alerts firing now.
+    query: count(ALERTS{alertstate="firing", alertname=~"Gateway.*|Istio.*|Istiod.*|Ztunnel.*|Cilium.*|Hubble.*|Certificate.*|CorazaWAF.*|NetworkPolicy.*|ExternalGateway.*"}) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: Gateway 5xx, 1h
+    type: stat
+    grid: [4, 0, 4, 4]
+    description: Share of gateway responses that were 5xx over the last hour. 5xx by app below names them.
+    query: 100 * (sum(rate(istio_requests_total{reporter="source", response_code=~"5.."}[1h])) or vector(0)) / sum(rate(istio_requests_total{reporter="source"}[1h]))
+    unit: percent
+    decimals: 2
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Mesh pods not ready
+    type: stat
+    grid: [8, 0, 4, 4]
+    description: Missing replicas of ztunnel, Cilium, istiod, the Cilium operator, both gateways and cert-manager. Mesh health below shows which and when.
+    query: (sum(kube_daemonset_status_desired_number_scheduled{daemonset=~"ztunnel|cilium"} - kube_daemonset_status_number_ready{daemonset=~"ztunnel|cilium"}) or vector(0)) + (sum(kube_deployment_spec_replicas{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"} - kube_deployment_status_replicas_available{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"}) or vector(0))
+    thresholds: [[orange, 1], [red, 3]]
+  - title: Policy drops
+    type: stat
+    grid: [12, 0, 4, 4]
+    description: Packets per second denied by network policy, from Hubble. HubblePolicyDropsSustained fires above 5/s from one namespace for 15 minutes.
+    query: sum(rate(hubble_drop_total{reason="POLICY_DENIED"}[5m])) or vector(0)
+    unit: pps
+    decimals: 2
+    thresholds: [[orange, 5], [red, 50]]
+  - title: Soonest certificate
+    type: stat
+    grid: [16, 0, 4, 4]
+    description: Days until the next cert-manager certificate expires, excluding the self-rotating istiod certificate. CertificateExpiringSoon14d fires under 14 days.
+    query: min(certmanager_certificate_expiration_timestamp_seconds{name!="istiod"} - time()) / 86400
+    unit: "suffix: d"
+    decimals: 0
+    base: red
+    thresholds: [[orange, 1], [text, 14]]
+  - title: Busiest link
+    type: stat
+    grid: [20, 0, 4, 4]
+    description: Highest receive or transmit use of any node's bond0, as a share of its link speed, over the last 5 minutes.
+    query: max(100 * rate(node_network_transmit_bytes_total{device="bond0"}[5m]) / on (instance, device) node_network_speed_bytes{device="bond0"} or 100 * rate(node_network_receive_bytes_total{device="bond0"}[5m]) / on (instance, device) node_network_speed_bytes{device="bond0"})
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 70], [red, 90]]
+  - row: Gateways
+    y: 4
+  - title: Requests by app
+    type: timeseries
+    grid: [0, 5, 12, 8]
+    description: Gateway requests per second to the eight busiest apps now.
+    query: sum by (destination_workload) (rate(istio_requests_total{reporter="source", source_workload=~"$gateway", destination_workload=~"$app"}[$__rate_interval])) and on (destination_workload) topk(8, last_over_time((sum by (destination_workload) (rate(istio_requests_total{reporter="source", source_workload=~"$gateway", destination_workload=~"$app"}[1h])))[5m:1m] @ end()))
+    legend: "{{destination_workload}}"
+    unit: reqps
+    link:
+      title: Istio Service Dashboard
+      url: /d/787ab653-abfc-483a-9f7f-a65c3734beb9
+  - title: External clients by country, 24h
+    type: geomap
+    grid: [12, 5, 12, 8]
+    description: External gateway requests over 24 hours by the client's GeoLite2 country. Clients on private addresses have no country and are left out.
+    query: sum by (geoip_country_code) (increase(loki_process_custom_gateway_external_requests_total{geoip_country_code!=""}[24h])) > 0
+    lookup: geoip_country_code
+    unit: short
+  - title: p95 latency by app, 1h
+    type: bargauge
+    grid: [0, 13, 8, 7]
+    description: Gateway-measured p95 per destination over the last hour. Latency SLOs differ per app; GatewayLatencyBudgetBurning alerts judge them.
+    query: topk(8, histogram_quantile(0.95, sum by (destination_workload, le) (rate(istio_request_duration_milliseconds_bucket{reporter="source", source_workload=~"$gateway", destination_workload=~"$app"}[1h]))))
+    legend: "{{destination_workload}}"
+    unit: ms
+    decimals: 0
+    max: 1000
+  - title: 5xx by app, 24h
+    type: bargauge
+    grid: [8, 13, 8, 7]
+    description: Share of each app's gateway responses that were 5xx over 24 hours. Only apps with errors are listed.
+    query: topk(8, 100 * sum by (destination_workload) (increase(istio_requests_total{reporter="source", source_workload=~"$gateway", destination_workload=~"$app", response_code=~"5.."}[24h])) / sum by (destination_workload) (increase(istio_requests_total{reporter="source", source_workload=~"$gateway", destination_workload=~"$app"}[24h])) > 0)
+    legend: "{{destination_workload}}"
+    unit: percent
+    decimals: 2
+    max: 5
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Upstream failures
+    type: timeseries
+    grid: [16, 13, 8, 7]
+    description: Gateway requests Envoy flagged as failed, by response flag. UH no healthy upstream, UC/UF connection failure, NR no route, DC/DR downstream reset.
+    query: sum by (response_flags) (rate(istio_requests_total{reporter="source", source_workload=~"$gateway", destination_workload=~"$app", response_flags!~"-|UAEX"}[$__rate_interval])) > 0
+    legend: "{{response_flags}}"
+    unit: reqps
+  - row: Mesh
+    y: 20
+  - title: Mesh health, 24h
+    type: state-timeline
+    grid: [0, 21, 24, 7]
+    description: Each row turns orange or red at the threshold its alert uses. Grey is healthy.
+    queries:
+      - expr: sum(kube_daemonset_status_desired_number_scheduled{daemonset="ztunnel"} - kube_daemonset_status_number_ready{daemonset="ztunnel"})
+        legend: ztunnel pods not ready
+        thresholds: [[red, 1]]
+      - expr: sum(kube_daemonset_status_desired_number_scheduled{daemonset="cilium"} - kube_daemonset_status_number_ready{daemonset="cilium"})
+        legend: Cilium agents not ready
+        thresholds: [[red, 1]]
+      - expr: sum(kube_deployment_spec_replicas{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr"} - kube_deployment_status_replicas_available{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr"})
+        legend: Control-plane replicas missing
+        thresholds: [[orange, 1], [red, 2]]
+      - expr: max(cilium_unreachable_nodes)
+        legend: Unreachable nodes
+        thresholds: [[red, 1]]
+      - expr: 100 * max(cilium_bpf_map_pressure)
+        legend: Fullest BPF map %
+        thresholds: [[orange, 70], [red, 90]]
+      - expr: sum(rate(cilium_endpoint_regenerations_total{outcome="fail"}[$__rate_interval])) or vector(0)
+        legend: Endpoint regeneration failures
+        thresholds: [[orange, 0.001]]
+      - expr: histogram_quantile(0.99, sum by (le) (rate(pilot_proxy_convergence_time_bucket[1h]))) >= 0
+        legend: istiod push convergence p99
+        thresholds: [[orange, 10], [red, 30]]
+      - expr: 100 * sum(rate(hubble_lost_events_total[$__rate_interval])) / sum(rate(hubble_flows_processed_total[$__rate_interval]))
+        legend: Hubble events lost %
+        thresholds: [[orange, 1]]
+    base: "#2c3235"
+    link:
+      title: Istio Control Plane Dashboard
+      url: /d/1813f692a8e4ac77155348d4c7d2fba8
+  - row: Blocked
+    y: 28
+  - title: Policy drops by source namespace
+    type: timeseries
+    grid: [0, 29, 12, 8]
+    description: Packets denied by network policy, by the namespace that sent them. An empty namespace is a node or an outside peer. Inspect with hubble observe --verdict DROPPED.
+    query: sum by (source_namespace) (rate(hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"$namespace"}[$__rate_interval])) > 0
+    legend: "{{source_namespace}}"
+    unit: pps
+    link:
+      title: Kubernetes / Networking / Namespace (Pods)
+      url: /d/8b7a8b326d7a6f1f04244066368c67af
+  - title: Gateway rejects
+    type: timeseries
+    grid: [12, 29, 12, 8]
+    description: Requests and connections the gateways turned away. WAF is external 403s from Coraza; auth is ext-authz denials; unknown SNI and TLS error come from the gateways' Envoy listener stats.
+    queries:
+      - expr: sum(rate(istio_requests_total{reporter="source", source_workload="external-istio", response_code="403"}[$__rate_interval])) or vector(0)
+        legend: WAF (403)
+      - expr: sum(rate(istio_requests_total{reporter="source", response_flags="UAEX"}[$__rate_interval])) or vector(0)
+        legend: Auth denied
+      - expr: sum(rate(istio_requests_total{reporter="source", response_code="429"}[$__rate_interval])) or vector(0)
+        legend: Rate limited
+      - expr: sum(rate(envoy_listener_no_filter_chain_match{namespace="istio-gateway"}[$__rate_interval])) or vector(0)
+        legend: Unknown SNI
+      - expr: sum(rate(envoy_listener_ssl_connection_error{namespace="istio-gateway"}[$__rate_interval])) or vector(0)
+        legend: TLS error
+    unit: "suffix: /s"
+    link:
+      title: Istio Wasm Extension Dashboard
+      url: /d/dcd9ea81-84b1-4b09-8d2c-4cc04878d3d6
+  - row: Certificates and links
+    y: 37
+  - title: Days until expiry
+    type: bargauge
+    grid: [0, 38, 8, 8]
+    description: Days until each cert-manager certificate expires. istiod rotates itself daily and is excluded, as in CertificateExpiringSoon14d.
+    query: sort(min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds{name!="istiod"} - time()) / 86400)
+    legend: "{{name}}"
+    unit: "suffix: d"
+    decimals: 0
+    max: 90
+    base: red
+    thresholds: [[orange, 1], ["#8e8e9e", 14]]
+    link:
+      title: Cert-manager-Kubernetes
+      url: /d/cdhrcds8aosg0c
+  - title: Link utilization
+    type: timeseries
+    grid: [8, 38, 16, 8]
+    description: Use of each node's bond0 as a share of its link speed, taking the busier of receive and transmit.
+    query: max by (instance) (100 * rate(node_network_transmit_bytes_total{device="bond0", instance=~"$node"}[$__rate_interval]) / on (instance, device) node_network_speed_bytes{device="bond0"} or 100 * rate(node_network_receive_bytes_total{device="bond0", instance=~"$node"}[$__rate_interval]) / on (instance, device) node_network_speed_bytes{device="bond0"})
+    legend: "{{instance}}"
+    unit: percent
+    min: 0
+    link:
+      title: UniFi-Poller USW Insights
+      url: /d/FsfxpWaZz
