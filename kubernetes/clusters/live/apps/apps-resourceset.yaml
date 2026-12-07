@@ -62,9 +62,6 @@ spec:
     - name: immich
       path: kubernetes/clusters/live/apps/immich
       dependsOn: [cloudnative-pg]
-    - name: vaultwarden
-      path: kubernetes/clusters/live/apps/vaultwarden
-      dependsOn: [cloudnative-pg, secret-generator]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
