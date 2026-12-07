@@ -33,4 +33,3 @@ configMapGenerator:
       - sonarr4k.yaml
       - tdarr-node.yaml
       - tdarr.yaml
-      - vaultwarden.yaml
