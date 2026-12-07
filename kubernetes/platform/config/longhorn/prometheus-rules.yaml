@@ -13,21 +13,23 @@ spec:
       rules:
         # Volume Health - Critical
         - alert: LonghornVolumeStatusCritical
-          expr: max by (volume, pvc_namespace) (longhorn_volume_robustness) == 3
+          expr: max by (volume, pvc_namespace, pvc, node) (longhorn_volume_robustness{state="faulted"}) == 1
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-namespace={{ $labels.pvc_namespace }}&var-pvc={{ $labels.pvc }}&var-node={{ $labels.node }}"
             summary: "Longhorn volume {{ $labels.volume }} is faulted"
             description: "Volume {{ $labels.volume }} in namespace {{ $labels.pvc_namespace }} has robustness state 'faulted'. Data may be at risk. Immediate attention required."
 
         # Volume Health - Warning
         - alert: LonghornVolumeStatusDegraded
-          expr: max by (volume, pvc_namespace) (longhorn_volume_robustness) == 2
+          expr: max by (volume, pvc_namespace, pvc, node) (longhorn_volume_robustness{state="degraded"}) == 1
           for: 5m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-namespace={{ $labels.pvc_namespace }}&var-pvc={{ $labels.pvc }}&var-node={{ $labels.node }}"
             summary: "Longhorn volume {{ $labels.volume }} is degraded"
             description: "Volume {{ $labels.volume }} in namespace {{ $labels.pvc_namespace }} has robustness state 'degraded'. Replica count is below desired. Check node health and disk availability."
 
@@ -45,6 +47,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn volume {{ $labels.volumename }} has not attached to {{ $labels.node }} for 30m"
             description: "VolumeAttachment {{ $labels.volumeattachment }} for PV {{ $labels.volumename }} on node {{ $labels.node }} has been unattached for over 30 minutes, so every pod mounting it is stuck in ContainerCreating. For RWX volumes this usually means the share-manager cannot start: check `kubectl -n longhorn-system get sharemanager` and the share-manager pod logs for mount errors such as 'Structure needs cleaning'."
 
@@ -59,6 +62,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-namespace={{ $labels.namespace }}&var-pvc={{ $labels.persistentvolumeclaim }}"
             summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | printf \"%.1f\" }}% full"
             description: "Filesystem usage inside PVC {{ $labels.persistentvolumeclaim }} is {{ $value | printf \"%.1f\" }}% of its requested size. Expand the volume or free space before writes start failing."
 
@@ -69,6 +73,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-namespace={{ $labels.pvc_namespace }}"
             summary: "Longhorn volume {{ $labels.volume }} consumes {{ $value | printf \"%.0f\" }}% of its provisioned size on disk"
             description: "Volume {{ $labels.volume }} in namespace {{ $labels.pvc_namespace }} occupies {{ $value | printf \"%.0f\" }}% of its provisioned capacity on disk. Snapshot or backup retention is amplifying storage well beyond the volume size — prune snapshots or review the recurring job schedule."
 
@@ -79,6 +84,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn node {{ $labels.node }} storage usage > 70%"
             description: "Node {{ $labels.node }} storage usage is at {{ $value | printf \"%.1f\" }}%. Consider adding capacity or migrating volumes."
 
@@ -89,6 +95,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn disk {{ $labels.disk }} storage usage > 70%"
             description: "Disk {{ $labels.disk }} on node {{ $labels.node }} is at {{ $value | printf \"%.1f\" }}% capacity."
 
@@ -99,6 +106,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn node(s) offline"
             description: "One or more Longhorn nodes are not ready. This affects volume scheduling and may degrade existing volumes."
 
@@ -118,6 +126,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn node {{ $labels.node }} has no running instance-manager"
             description: "Node {{ $labels.node }} is Ready and known to Longhorn, but has had no Running instance-manager pod in longhorn-system for over 15 minutes. Volumes scheduled to this node cannot attach or rebuild. This commonly follows a stuck drain (e.g. a tuppr upgrade job) that evicted the instance-manager pod without it being rescheduled."
 
@@ -128,6 +137,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn instance manager CPU > 300% of request"
             description: "Instance manager {{ $labels.instance_manager }} is consuming {{ $value | printf \"%.0f\" }}% of requested CPU. This may indicate I/O pressure or volume issues."
 
@@ -138,6 +148,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn node {{ $labels.node }} CPU > 90%"
             description: "Node {{ $labels.node }} Longhorn CPU usage is at {{ $value | printf \"%.1f\" }}%. High CPU pressure can impact storage performance."
 
@@ -148,6 +159,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-namespace={{ $labels.pvc_namespace }}"
             summary: "Longhorn volume {{ $labels.volume }} is read-only"
             description: "Volume {{ $labels.volume }} filesystem is in read-only mode. This typically indicates corruption or disk errors. Immediate investigation required."
 
@@ -158,6 +170,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn replica rebuild stalled on {{ $labels.volume }}"
             description: "Volume {{ $labels.volume }} has been rebuilding for over 30 minutes at {{ $value }}%. This may indicate disk I/O issues or network problems."
 
@@ -178,6 +191,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn disk {{ $labels.disk }} on {{ $labels.node }} endurance < 30%"
             description: "Disk {{ $labels.disk }} on node {{ $labels.node }} has {{ $value | printf \"%.0f\" }}% SSD lifetime remaining. Plan disk replacement."
 
@@ -187,6 +201,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage?var-node={{ $labels.node }}"
             summary: "Longhorn disk {{ $labels.disk }} on {{ $labels.node }} endurance < 10%"
             description: "Disk {{ $labels.disk }} on node {{ $labels.node }} has {{ $value | printf \"%.0f\" }}% SSD lifetime remaining. Immediate replacement required to prevent data loss."
 
@@ -238,6 +253,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn {{ $labels.pool }} storage pool usage > 80%"
             description: >-
               The {{ $labels.pool }} storage pool is at {{ $value | humanizePercentage }} capacity.
@@ -249,6 +265,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Longhorn {{ $labels.pool }} storage pool usage > 90%"
             description: >-
               The {{ $labels.pool }} storage pool is at {{ $value | humanizePercentage }} capacity.
