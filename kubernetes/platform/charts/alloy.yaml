@@ -166,22 +166,6 @@ alloy:
               geoip_lon          = "geoip_location_longitude",
             }
           }
-          stage.labels {
-            values = {
-              geoip_country_code = "",
-            }
-          }
-          stage.metrics {
-            metric.counter {
-              name        = "gateway_external_requests_total"
-              description = "External gateway access log lines by client country"
-              match_all   = true
-              action      = "inc"
-            }
-          }
-          stage.label_drop {
-            values = ["geoip_country_code"]
-          }
         }
 
         forward_to = [loki.process.drop_old_entries.receiver]
