@@ -17,6 +17,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/delivery?var-resource={{ $labels.name }}"
             summary: "HelmRelease {{ $labels.name }} failing in {{ $labels.exported_namespace }}"
             description: >-
               HelmRelease {{ $labels.exported_namespace }}/{{ $labels.name }} has been in a non-ready
@@ -30,6 +31,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/delivery?var-resource={{ $labels.name }}"
             summary: "Kustomization {{ $labels.name }} failing in {{ $labels.exported_namespace }}"
             description: >-
               Kustomization {{ $labels.exported_namespace }}/{{ $labels.name }} has been in a non-ready

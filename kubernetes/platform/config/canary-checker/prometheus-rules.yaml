@@ -17,6 +17,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/delivery?var-canary={{ $labels.canary_name }}"
             summary: "Canary check {{ $labels.canary_name }} is failing"
             description: >-
               Canary check {{ $labels.canary_name }} (type: {{ $labels.type }}) in namespace
@@ -42,6 +43,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/delivery?var-canary={{ $labels.canary_name }}"
             summary: "Canary check {{ $labels.canary_name }} has high failure rate"
             description: >-
               Canary check {{ $labels.canary_name }} (type: {{ $labels.type }}) in namespace
