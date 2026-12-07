@@ -23,6 +23,7 @@ spec:
             severity: warning
           annotations:
             summary: "Dragonfly dataset memory > 90% of maxmemory on {{ $labels.pod }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               Logical dataset size on {{ $labels.pod }} is above 90% of the
               configured maxmemory. cache_mode eviction engages near this
@@ -37,6 +38,7 @@ spec:
             severity: critical
           annotations:
             summary: "Dragonfly dataset memory > 95% of maxmemory on {{ $labels.pod }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               Logical dataset size on {{ $labels.pod }} is above 95% of the
               configured maxmemory. Sustained eviction is likely; consider
@@ -51,6 +53,7 @@ spec:
             severity: warning
           annotations:
             summary: "Dragonfly container memory at {{ $value | humanizePercentage }} of its limit on {{ $labels.pod }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               {{ $labels.pod }} is approaching its container memory limit and
               will be OOMKilled if it continues. The limit is a runaway
@@ -71,6 +74,7 @@ spec:
             severity: critical
           annotations:
             summary: "Dragonfly container was OOMKilled on {{ $labels.pod }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               {{ $labels.pod }} exceeded its container memory limit and was
               killed, dropping every client connection on that pod. The limit
@@ -91,6 +95,7 @@ spec:
             severity: warning
           annotations:
             summary: "Dragonfly RSS is {{ $value | humanize }}x its dataset size on {{ $labels.pod }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               Process RSS on {{ $labels.pod }} has grown far beyond the logical
               dataset, which means allocator fragmentation rather than real
@@ -105,6 +110,7 @@ spec:
             severity: critical
           annotations:
             summary: "Dragonfly replica {{ $labels.pod }} lost its master link"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               {{ $labels.pod }} reports master_link_status down. Writes to the
               master are not reaching this replica, so a failover would lose
@@ -118,6 +124,7 @@ spec:
             severity: warning
           annotations:
             summary: "Dragonfly replica {{ $labels.pod }} is reconnecting repeatedly"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-dragonfly={{ $labels.pod }}"
             description: >-
               {{ $labels.pod }} has reconnected to its master more than twice
               in 30 minutes. Repeated full resyncs drive allocator
@@ -130,6 +137,7 @@ spec:
             severity: warning
           annotations:
             summary: "Dragonfly metrics are not being scraped"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services"
             description: >-
               dragonfly_memory_max_bytes has no series in the cache namespace.
               Either the PodMonitor has stopped scraping or a Dragonfly upgrade
