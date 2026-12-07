@@ -1,7 +1,7 @@
 ---
 name: dashboard
 description: Design and build a Grafana dashboard with the owner, from a brief to an approved mock on live data to a draft PR with a clickable preview on live Grafana. Done means the merged dashboard passes its query check and the preview copy is gone.
-argument-hint: "<uid> | new <what it should show>"
+argument-hint: "#<issue> | <uid> | new <what it should show>"
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,7 @@ The owner is needed three times: to agree the brief, to approve the mock, and to
 ## Resolve the target
 
 - No argument: ask the owner which dashboard to redesign, or what a new one should show, and stop.
+- `#<issue>`: read it with `gh issue view <n> --repo ionfury/homelab --comments`, and its parent's body for the folder and tier conventions. The issue body is the draft brief: its questions, the dashboards it replaces, the alert files to link and the reference dashboards to link to. Then resolve the uid as below. Comment on the issue at each checkpoint (brief agreed, mock approved with its link, PR opened), and write `Closes #<n>` in the PR body.
 - A uid or name: find it with `grep -rln '"uid": "<uid>"' kubernetes/platform/config/monitoring/` and `ls kubernetes/platform/config/monitoring/dashboards/`. If it has a spec, this is a change to that spec. If it is an old hand-written ConfigMap, this is a redesign that moves it to a spec.
 - `new <idea>`: pick a short uid, check nothing uses it, and choose the folder from the existing `grafana_folder` annotations.
 
@@ -23,7 +24,7 @@ Done when you know the uid, whether a spec already exists, and the folder.
 
 Follow the `dashboarding` skill's Design step 1. For a redesign, render the current dashboard with `preview.sh` (without `--keep`) and run `check-dashboard.sh` on it, and lead the brief with what is broken. Send the owner the 3-5 questions and the broken-panel list, and ask: "Are these the right questions?"
 
-For a change to an existing spec that does not change what the dashboard is for, skip this checkpoint and say so.
+For a change to an existing spec that does not change what the dashboard is for, skip this checkpoint and say so. When the target is an issue, check its draft brief against live data and the broken-panel list, and send only what changed; if nothing did, ask the owner to confirm the issue's questions as written.
 
 ## Mock (owner checkpoint 2)
 
