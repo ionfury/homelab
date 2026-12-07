@@ -23,6 +23,7 @@ spec:
             severity: warning
           annotations:
             summary: "Authelia authentication failure rate > 30%"
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=authelia"
 
         - alert: AutheliaHighLatency
           expr: histogram_quantile(0.99, rate(authelia_request_duration_seconds_bucket[5m])) > 2
@@ -31,3 +32,4 @@ spec:
             severity: warning
           annotations:
             summary: "Authelia p99 request latency > 2s"
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=authelia"
