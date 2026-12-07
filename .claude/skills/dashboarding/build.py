@@ -215,6 +215,24 @@ def build_panel(panel, panel_id):
     return result
 
 
+def build_annotation(annotation, panel_ids):
+    result = {
+        "name": annotation["name"],
+        "datasource": {"type": "loki", "uid": "loki"},
+        "enable": True,
+        "iconColor": annotation.get("color", OK["timeseries"]),
+        "expr": annotation["query"],
+        "titleFormat": annotation.get("title", annotation["name"]),
+        "textFormat": annotation.get("text", ""),
+    }
+    if "panels" in annotation:
+        unknown = [title for title in annotation["panels"] if title not in panel_ids]
+        if unknown:
+            raise SystemExit(f"annotation {annotation['name']}: no panel titled {unknown}")
+        result["filter"] = {"exclude": False, "ids": [panel_ids[title] for title in annotation["panels"]]}
+    return result
+
+
 def check_grid(panels):
     errors = []
     taken = {}
@@ -256,6 +274,8 @@ def build(spec):
         }
         for name, value in (spec.get("constants") or {}).items()
     ]
+    panel_ids = {p["title"]: i + 1 for i, p in enumerate(spec["panels"]) if "title" in p}
+    annotations = [build_annotation(a, panel_ids) for a in spec.get("annotations", [])]
     variables = [
         {
             "name": name, "type": "query", "label": value.get("label", name), "datasource": DS,
@@ -268,7 +288,7 @@ def build(spec):
         for name, value in (spec.get("variables") or {}).items()
     ]
     dashboard = {
-        "annotations": {"list": []},
+        "annotations": {"list": annotations},
         "editable": True,
         "fiscalYearStartMonth": 0,
         "graphTooltip": 1,
