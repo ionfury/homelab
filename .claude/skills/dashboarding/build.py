@@ -256,6 +256,17 @@ def build(spec):
         }
         for name, value in (spec.get("constants") or {}).items()
     ]
+    variables = [
+        {
+            "name": name, "type": "query", "label": value.get("label", name), "datasource": DS,
+            "query": {"qryType": 1, "query": value["query"], "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+            "definition": value["query"], "refresh": 2, "sort": 1, "hide": 0,
+            "includeAll": True, "allValue": ".*", "multi": False,
+            "current": {"selected": True, "text": "All", "value": "$__all"},
+            "options": [], "regex": "",
+        }
+        for name, value in (spec.get("variables") or {}).items()
+    ]
     dashboard = {
         "annotations": {"list": []},
         "editable": True,
@@ -269,7 +280,7 @@ def build(spec):
         "panels": [build_panel(p, i + 1) for i, p in enumerate(spec["panels"])],
         "refresh": spec.get("refresh", "1m"),
         "schemaVersion": 39,
-        "templating": {"list": constants},
+        "templating": {"list": variables + constants},
         "time": {"from": f"now-{spec.get('time', '24h')}", "to": "now"},
         "timepicker": {},
         "timezone": "",

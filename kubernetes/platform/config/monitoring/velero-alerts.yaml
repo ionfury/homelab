@@ -18,6 +18,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero backup stale for schedule {{ $labels.schedule }}"
             description: >-
               No successful backup for schedule {{ $labels.schedule }} in the last
@@ -32,6 +33,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero backup failed for schedule {{ $labels.schedule }}"
             description: >-
               A backup for schedule {{ $labels.schedule }} has failed in the last hour.
@@ -44,6 +46,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero backup partially failed for schedule {{ $labels.schedule }}"
             description: >-
               A backup for schedule {{ $labels.schedule }} completed with partial failures.
@@ -57,6 +60,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero backup validation failed for schedule {{ $labels.schedule }}"
             description: >-
               A backup for schedule {{ $labels.schedule }} failed validation in the last hour.
@@ -71,6 +75,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero BSL {{ $labels.backup_location_name }} is unavailable"
             description: >-
               Backup storage location {{ $labels.backup_location_name }} has been unavailable
@@ -86,6 +91,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero restore failed for schedule {{ $labels.schedule }}"
             description: >-
               A restore operation has failed in the last hour. Data may not have been
@@ -98,6 +104,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero restore partially failed for schedule {{ $labels.schedule }}"
             description: >-
               A restore operation completed with partial failures. Some resources may
@@ -122,6 +129,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Velero backup size anomaly for schedule {{ $labels.schedule }}"
             description: >-
               Backup tarball size for schedule {{ $labels.schedule }} is
