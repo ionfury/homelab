@@ -94,6 +94,18 @@ tasks:
       - task: validate
       - task: _validate-all-clusters
 
+  migrate-app:
+    desc: "Move legacy live releases into apps/<app>/ and prove each move renders identically to REF. Usage: task k8s:migrate-app APPS='it-tools redlib' [MODE=check] [REF=origin/main]"
+    requires:
+      vars: [APPS]
+    vars:
+      MODE: '{{.MODE | default "migrate"}}'
+      REF: '{{.REF | default "origin/main"}}'
+    cmds:
+      - python3 "{{.TASKFILE_DIR}}/scripts/migrate-app.py" "{{.MODE}}" {{.APPS}} --root "{{.ROOT_DIR}}" --ref "{{.REF}}"
+    preconditions:
+      - which python3 git kustomize flux-operator
+
   list-clusters:
     desc: List clusters with .cluster-vars.env files (JSON for CI)
     silent: true

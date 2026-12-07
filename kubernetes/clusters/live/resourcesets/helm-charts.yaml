@@ -50,6 +50,34 @@ spec:
         version: "${authelia_version}"
         url: https://charts.authelia.com
       dependsOn: [cloudnative-pg, secret-generator, lldap]
+    - name: valheim
+      namespace: valheim
+      chart:
+        name: app-template
+        version: "${app_template_version}"
+        url: oci://ghcr.io/bjw-s-labs/helm
+      dependsOn: [secret-generator]
+    - name: palworld
+      namespace: palworld
+      chart:
+        name: app-template
+        version: "${app_template_version}"
+        url: oci://ghcr.io/bjw-s-labs/helm
+      dependsOn: [secret-generator]
+    - name: satisfactory
+      namespace: satisfactory
+      chart:
+        name: app-template
+        version: "${app_template_version}"
+        url: oci://ghcr.io/bjw-s-labs/helm
+      dependsOn: []
+    - name: minecraft
+      namespace: minecraft
+      chart:
+        name: app-template
+        version: "${app_template_version}"
+        url: oci://ghcr.io/bjw-s-labs/helm
+      dependsOn: [secret-generator]
     - name: qbittorrent
       namespace: media
       chart:
