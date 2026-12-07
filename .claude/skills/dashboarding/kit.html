@@ -152,6 +152,14 @@ function drawGM(el){
   let g=`<rect x="${ox}" y="${oy}" width="${mw}" height="${mh}" fill="#0f1114" stroke="rgba(204,204,220,.08)"/>`;
   for(let lon=-150;lon<=150;lon+=30)g+=`<line x1="${px(lon)}" x2="${px(lon)}" y1="${oy}" y2="${oy+mh}" stroke="rgba(204,204,220,.05)"/>`;
   for(let lat=-60;lat<=60;lat+=30)g+=`<line x1="${ox}" x2="${ox+mw}" y1="${py(lat)}" y2="${py(lat)}" stroke="rgba(204,204,220,${lat?'.05':'.1'})"/>`;
+  if(p.coords){
+    const xy=s.map(x=>[+x.labels[p.coords[0]],+x.labels[p.coords[1]]]).filter(([la,lo])=>isFinite(la)&&isFinite(lo));
+    g+=`<defs><filter id="heat${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs><g filter="url(#heat${i})" opacity=".55">`;
+    xy.forEach(([la,lo])=>{g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="10" fill="#f2495c" fill-opacity=".25"/>`});
+    g+=`</g>`;
+    xy.forEach(([la,lo])=>{g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="3" fill="${col(OK.geomap)}" fill-opacity=".8"/>`});
+    el.innerHTML=`<svg>${g}</svg>`;return;
+  }
   const pts=s.map(x=>({c:x.labels[p.lookup],v:x.value})).filter(x=>GEO[x.c]&&x.v>0).sort((a,b)=>b.v-a.v);const mx=pts.length?pts[0].v:1;
   pts.slice().reverse().forEach(x=>{const [la,lo]=GEO[x.c];g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="${(3+21*Math.sqrt(x.v/mx)).toFixed(1)}" fill="${col(OK.geomap)}" fill-opacity=".5" stroke="${col(OK.geomap)}"/>`});
   pts.slice(0,6).forEach(x=>{const [la,lo]=GEO[x.c];g+=`<text x="${px(lo)}" y="${py(la)+4}" text-anchor="middle" style="fill:var(--ink);paint-order:stroke;stroke:#0f1114;stroke-width:3px">${esc(x.c)} ${esc(fmt(x.v,p.unit,0))}</text>`});
