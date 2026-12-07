@@ -50,6 +50,7 @@ spec:
             severity: critical
             app: '{{ $labels.destination_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "Gateway {{ $labels.source_workload }} → {{ $labels.destination_workload }} returning response_code=0"
             description: >-
               More than 10% of requests from {{ $labels.source_workload }} to
@@ -78,6 +79,7 @@ spec:
             severity: warning
             app: '{{ $labels.destination_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "Gateway {{ $labels.source_workload }} → {{ $labels.destination_workload }} upstream connection failures > 20%"
             description: >-
               Over 20% of requests to {{ $labels.destination_workload }} are failing
@@ -96,6 +98,7 @@ spec:
             severity: critical
             app: '{{ $labels.destination_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "Gateway has no healthy upstream for {{ $labels.destination_workload }}"
             description: >-
               {{ $labels.source_workload }} is returning 503 UH (no healthy upstream)
@@ -127,6 +130,7 @@ spec:
             severity: warning
             app: '{{ $labels.destination_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "Gateway {{ $labels.source_workload }} → {{ $labels.destination_workload }} 5xx rate > 10%"
             description: >-
               {{ $labels.destination_workload }} is serving more than 10% 5xx
@@ -143,6 +147,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}"
             summary: "Gateway {{ $labels.source_workload }} returning NR (no route)"
             description: >-
               {{ $labels.source_workload }} has a sustained rate of NR (no route)
@@ -160,6 +165,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Gateway Envoy {{ $labels.pod }} not in LIVE state"
             description: >-
               Envoy on gateway pod {{ $labels.pod }} has been in a non-LIVE state
@@ -175,6 +181,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Gateway Envoy {{ $labels.pod }} heap > 90%"
             description: >-
               Envoy on {{ $labels.pod }} has allocated over 90% of its heap for
@@ -190,6 +197,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.deployment }}"
             summary: "Gateway {{ $labels.deployment }} has unavailable replicas"
             description: >-
               {{ $labels.deployment }} has fewer available replicas than desired for
@@ -202,6 +210,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.deployment }}"
             summary: "Gateway {{ $labels.deployment }} has zero available replicas"
             description: >-
               {{ $labels.deployment }} has no available replicas. All ingress
@@ -227,6 +236,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Gateway {{ $labels.pod }} rejecting Istio config (CDS/LDS/WDS)"
             description: >-
               Envoy on {{ $labels.pod }} is rejecting xDS updates from istiod. The
@@ -241,6 +251,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Gateway {{ $labels.pod }} failing to connect to istiod (xds-grpc)"
             description: >-
               Envoy on {{ $labels.pod }} is failing to (re)connect to istiod over
@@ -261,6 +272,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "External gateway Coraza WAF WASM VM reload failing"
             description: >-
               The Coraza WAF WASM plugin on the external gateway is failing to

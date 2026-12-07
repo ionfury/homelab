@@ -17,6 +17,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Network policy enforcement disabled for namespace {{ $labels.namespace }}"
             description: >-
               Namespace {{ $labels.namespace }} has network policy enforcement disabled.
@@ -31,6 +32,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Network policy enforcement disabled for >24h in namespace {{ $labels.namespace }}"
             description: >-
               Namespace {{ $labels.namespace }} has had network policy enforcement disabled
