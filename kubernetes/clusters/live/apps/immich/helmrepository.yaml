@@ -1,9 +1,0 @@
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: immich
-  namespace: flux-system
-spec:
-  interval: 10m
-  url: https://immich-app.github.io/immich-charts

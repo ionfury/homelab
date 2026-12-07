@@ -50,18 +50,6 @@ spec:
     - name: minecraft
       path: kubernetes/clusters/live/apps/minecraft
       dependsOn: [secret-generator]
-    - name: zipline
-      path: kubernetes/clusters/live/apps/zipline
-      dependsOn: [cloudnative-pg]
-    - name: mealie
-      path: kubernetes/clusters/live/apps/mealie
-      dependsOn: [cloudnative-pg, secret-generator]
-    - name: sure
-      path: kubernetes/clusters/live/apps/sure
-      dependsOn: [cloudnative-pg, secret-generator]
-    - name: immich
-      path: kubernetes/clusters/live/apps/immich
-      dependsOn: [cloudnative-pg]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
