@@ -157,7 +157,7 @@ def geomap(panel, fc):
     if "lookup" not in panel:
         raise SystemExit(f"{panel.get('title')}: geomap needs lookup, the label holding an ISO country code")
     return {
-        "view": {"id": "zero", "lat": 30, "lon": 10, "zoom": 1.4, "allLayers": True},
+        "view": {"id": "coords", "lat": 25, "lon": 10, "zoom": 1.5, "allLayers": True},
         "basemap": {"type": "default", "name": "Basemap"},
         "controls": {"showZoom": True, "mouseWheelZoom": False, "showAttribution": True},
         "tooltip": {"mode": "details"},
@@ -168,10 +168,15 @@ def geomap(panel, fc):
             "location": {"mode": "lookup", "lookup": panel["lookup"], "gazetteer": "public/gazetteer/countries.json"},
             "config": {
                 "showLegend": False,
-                "size": {"field": "Value", "fixed": 5, "min": 3, "max": 24},
-                "color": {"fixed": OK["geomap"]},
-                "fillOpacity": 0.5,
-                "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"},
+                "style": {
+                    "size": {"field": "Value", "fixed": 5, "min": 4, "max": 30},
+                    "color": {"fixed": OK["geomap"]},
+                    "opacity": 0.5,
+                    "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"},
+                    "rotation": {"fixed": 0, "mode": "mod", "min": -360, "max": 360},
+                    "text": {"mode": "field", "field": panel["lookup"], "fixed": ""},
+                    "textConfig": {"fontSize": 11, "offsetX": 0, "offsetY": 0, "textAlign": "center", "textBaseline": "middle"},
+                },
             },
         }],
     }
@@ -239,6 +244,11 @@ def build_panel(panel, panel_id):
         transformations, extra = table_extras(panel)
         result["transformations"] = transformations
         result["fieldConfig"]["overrides"] += extra
+    if panel["type"] == "geomap":
+        result["transformations"] = [
+            {"id": "labelsToFields", "options": {"mode": "columns"}},
+            {"id": "merge", "options": {}},
+        ]
     return result
 
 
