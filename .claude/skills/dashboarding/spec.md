@@ -26,7 +26,7 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | Key | Meaning |
 |---|---|
 | `title`, `description` | Header and hover text. Omit `title` for a strip with no header. |
-| `type` | `stat`, `timeseries`, `bargauge`, `table`, `state-timeline`. |
+| `type` | `stat`, `timeseries`, `bargauge`, `table`, `state-timeline`, `geomap`. |
 | `grid` | `[x, y, w, h]` on the 24-column grid; `build.py` rejects overlaps and overflow. |
 | `query` + `legend` | One query, or `queries:` a list of `{ expr, legend, unit, color, axis: right, thresholds, base }`. |
 | `unit`, `decimals`, `min`, `max` | Grafana units: `percent`, `reqps`, `watt`, `celsius`, `currencyUSD`, `ms`, `s`, `short`, `suffix: h`. |
@@ -36,8 +36,9 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `text`, `size` | Stat only: `value`, `name` or `value_and_name`, and a fixed value font size. |
 | `names` | Bar gauge only: `left` (default) or `top`. |
 | `columns`, `colors` | Table only: `{ label: Header }` in order, and `{ label: { value: colour } }`. |
+| `lookup` | Geomap only: the label holding an ISO 3166 country code. Each series becomes a circle at that country's centroid from Grafana's `countries` gazetteer, sized by value. |
 
-Stat, bar gauge and table queries run instant; timeseries and state-timeline run over the range. Use `$__rate_interval` in `rate()`.
+Stat, bar gauge, table and geomap queries run instant; timeseries and state-timeline run over the range. Use `$__rate_interval` in `rate()`.
 
 ## House style
 
