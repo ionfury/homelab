@@ -10,7 +10,15 @@ data:
       template:
         metadata:
           annotations:
-            {}
+            proxy.istio.io/config: |
+              proxyStatsMatcher:
+                inclusionSuffixes:
+                  - no_filter_chain_match
+                  - downstream_cx_total
+                  - ssl.connection_error
+                  - ssl.handshake
+                inclusionRegexps:
+                  - ".*http_local_rate_limit.*"
             # WARNING: never add a static kubectl.kubernetes.io/restartedAt timestamp here.
             # Istiod regenerates the gateway Deployment from this ConfigMap on every reconcile
             # loop. A static timestamp makes the pod template hash unchanging, so any operator-
