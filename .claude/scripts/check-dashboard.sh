@@ -31,7 +31,7 @@ if [[ -z "${PROMETHEUS_URL:-}" ]]; then
     PROMETHEUS_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
 fi
 
-PROMETHEUS_URL="$PROMETHEUS_URL" python3 - "$1" <<'PY'
+VERSIONS_ENV="$(dirname "$0")/../../kubernetes/platform/versions.env" PROMETHEUS_URL="$PROMETHEUS_URL" python3 - "$1" <<'PY'
 import json, os, re, sys, urllib.parse, urllib.request
 
 base = os.environ["PROMETHEUS_URL"]
@@ -76,10 +76,20 @@ def resolve(expr, constants):
 
 if dash.get("id") is not None:
     red.append('dashboard "id" must be null')
-if "${" in text:
-    red.append("contains '${', which Flux postBuild substitution rewrites")
-
-constants = {v["name"]: str(v.get("query", "")) for v in dash.get("templating", {}).get("list", []) if v.get("type") in ("constant", "textbox")}
+pairs = (line.split("=", 1) for line in open(os.environ["VERSIONS_ENV"], encoding="utf-8") if "=" in line and not line.startswith("#"))
+versions = {k.strip(): v.strip() for k, v in pairs}
+raw = {v["name"]: str(v.get("query", "")) for v in dash.get("templating", {}).get("list", []) if v.get("type") in ("constant", "textbox")}
+scrubbed = text
+for value in raw.values():
+    scrubbed = scrubbed.replace(json.dumps(value)[1:-1], "")
+if "${" in scrubbed:
+    red.append("contains '${' outside a constant value, which Flux postBuild substitution rewrites")
+constants = {}
+for name, value in raw.items():
+    missing = [m for m in re.findall(r"\$\{(\w+)\}", value) if m not in versions]
+    if missing:
+        red.append(f"constant {name} uses ${{{missing[0]}}}, which is not in kubernetes/platform/versions.env")
+    constants[name] = re.sub(r"\$\{(\w+)\}", lambda m: versions.get(m.group(1), ""), value)
 constants.update({v["name"]: v.get("allValue") or ".*" for v in dash.get("templating", {}).get("list", []) if v.get("type") == "query"})
 constants = dict(sorted(constants.items(), key=lambda kv: -len(kv[0])))
 known = {}
