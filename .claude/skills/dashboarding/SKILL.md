@@ -43,30 +43,39 @@ Done when the owner approves one spec.
 
 ## Build
 
-Create a worktree on a new branch from `main`, copy the approved spec into it, and spawn `dashboard-builder` with the worktree path and the spec path. It builds, wires and checks, then reports; it never changes the spec's design. Run its steps yourself only if a subagent is unavailable, following `.claude/agents/dashboard-builder.md`.
+Keep the approved spec at a scratch path outside the repo. Spawn `dashboard-builder` with `isolation: "worktree"` and give it the spec's absolute path, the branch `dashboard/<uid>`, the base branch (`main`), and a commit message whose body says what the dashboard answers and what it replaces. It starts the branch, builds, wires, checks, commits and pushes, then reports; it never changes the design. Its own worktree means this works from a worktree-isolated session too. Run its steps yourself only if a subagent is unavailable, following `.claude/agents/dashboard-builder.md`.
+
+Done when the builder reports green and pushed. A spec problem it reports goes back to Design.
 
 ## Verify
 
-The live render stays in the main session, because it writes to live Grafana:
+The live render stays in the main session, because it writes to live Grafana. Read the built JSON from the pushed branch (`git fetch origin dashboard/<uid>`, then `git show origin/dashboard/<uid>:kubernetes/platform/config/monitoring/dashboards/<uid>.json > <scratch>/<uid>.json`) and render it:
 
 ```
-.claude/skills/dashboarding/preview.sh --context live <worktree>/kubernetes/platform/config/monitoring/dashboards/<uid>.json <out.png>
+.claude/skills/dashboarding/preview.sh --context live --keep <scratch>/<uid>.json <scratch>/<uid>.png
 ```
 
 Read the PNG and compare it with the mock: same panels, same order, same colours on the same data. A difference that comes from Grafana (font sizes, legend text) is fine. A rendering problem (truncated names, empty or oversized panels) is fixed in the spec and goes back through `mock.sh` and the builder; if the fix needs a new spec key, add it to `build.py` and `kit.html` together.
 
-Done when the render answers the brief's questions the way the mock does.
+`--keep` leaves the copy at `https://grafana.internal.tomnowak.work/d/wip-<uid>` so the owner can click through it before merging.
 
-When the owner wants to click through it, run `preview.sh` with `--keep` and give them `https://grafana.internal.tomnowak.work/d/wip-<uid>`. Delete it when they are done: run `preview.sh` again without `--keep`.
+Done when the render answers the brief's questions the way the mock does.
 
 ## PR
 
-Push the builder's branch and open a draft PR with `gh pr create --repo ionfury/homelab --base main --draft`. The body is 2-3 sentences plus the mock link; attach or link the render. The owner merges.
+Open a draft PR from the builder's branch with `gh pr create --repo ionfury/homelab --base main --head dashboard/<uid> --draft`. The body is 2-3 sentences plus the mock link and the `wip-<uid>` link. The owner merges.
 
-After merge, open the dashboard on live and run `.claude/scripts/check-dashboard.sh --context live kubernetes/platform/config/monitoring/dashboards/<uid>.json`.
+## After merge
+
+Once Flux has reconciled `monitoring-config` at the merge commit:
+
+- `.claude/scripts/check-dashboard.sh --context live kubernetes/platform/config/monitoring/dashboards/<uid>.json` exits 0.
+- `.claude/skills/dashboarding/preview.sh --context live --delete <scratch>/<uid>.json` removes the WIP copy and prints `deleted wip-<uid>`.
+
+Done when both pass. A WIP copy that outlives its PR is clutter on live Grafana.
 
 ## Notes
 
-- `preview.sh` writes a copy named `wip-<uid>` to live Grafana and deletes it on exit; the owner approved this in December 2026. It never writes the real uid.
+- `preview.sh` writes only `wip-<uid>` to live Grafana, never the real uid; the owner approved this in December 2026. Without `--keep` it deletes the copy on exit; Grafana has no persistence, so a restart also removes it.
 - Flux runs `postBuild` substitution over the monitoring config, so dashboard JSON must not contain `${`. `build.py` refuses it; use `$var` without braces.
 - `check-dashboard.sh` is red for a metric Prometheus has not seen in 24 hours, even behind `or vector(0)`. That is how the old platform-home hid four dead panels.

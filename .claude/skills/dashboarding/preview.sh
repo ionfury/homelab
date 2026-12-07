@@ -6,28 +6,31 @@ source "$(dirname "$0")/../../scripts/lib.sh"
 usage() {
     cat <<EOF
 Usage: $(basename "$0") --context <cluster> [--keep] <dashboard.json> <out.png>
+       $(basename "$0") --context <cluster> --delete <dashboard.json>
 
 Renders an unmerged dashboard on the cluster's Grafana: pushes a copy with uid wip-<uid>,
 renders it to PNG through the image renderer over the dashboard's own time range, and deletes
-the copy on exit. With --keep the copy stays at /d/wip-<uid> for the owner to open, until it is
-deleted or Grafana restarts (it has no persistence). The copy never replaces the real dashboard.
+the copy on exit. With --keep the copy stays at /d/wip-<uid> for the owner to open, until
+--delete removes it or Grafana restarts (it has no persistence). The copy never replaces the
+real dashboard.
 EOF
     exit 2
 }
 
-KEEP=false
+MODE=render
 take_context_flag "$@"
 set -- ${ARGS[@]+"${ARGS[@]}"}
-if [[ "${1:-}" == "--keep" ]]; then
-    KEEP=true
-    shift
+case "${1:-}" in
+    --keep) MODE=keep; shift ;;
+    --delete) MODE=delete; shift ;;
+esac
+if [[ "$MODE" == "delete" ]]; then
+    [[ $# -eq 1 ]] || usage
+else
+    [[ $# -eq 2 ]] || usage
 fi
-[[ $# -eq 2 ]] || usage
 DASHBOARD="$1"
-OUT="$2"
-
-start_port_forward monitoring svc/grafana 80
-GRAFANA="http://127.0.0.1:$PORT_FORWARD_PORT"
+OUT="${2:-}"
 
 read -r UID_WIP HEIGHT FROM < <(python3 - "$DASHBOARD" <<'PY'
 import json, sys
@@ -37,10 +40,23 @@ print(f"wip-{d['uid']}"[:40], bottom * 38 + 140, d["time"]["from"])
 PY
 )
 
+start_port_forward monitoring svc/grafana 80
+GRAFANA="http://127.0.0.1:$PORT_FORWARD_PORT"
+
+delete_wip() {
+    curl -s -o /dev/null -X DELETE "$GRAFANA/api/dashboards/uid/$UID_WIP" || true
+}
+
+if [[ "$MODE" == "delete" ]]; then
+    delete_wip
+    status=$(curl -s -o /dev/null -w "%{http_code}" "$GRAFANA/api/dashboards/uid/$UID_WIP")
+    [[ "$status" == "404" ]] || { echo "Error: $UID_WIP still answers $status" >&2; exit 1; }
+    echo "deleted $UID_WIP"
+    exit 0
+fi
+
 cleanup() {
-    if [[ "$KEEP" == "false" ]]; then
-        curl -s -o /dev/null -X DELETE "$GRAFANA/api/dashboards/uid/$UID_WIP" || true
-    fi
+    [[ "$MODE" == "keep" ]] || delete_wip
     stop_port_forward
 }
 trap cleanup EXIT
@@ -67,3 +83,5 @@ curl -sf -o "$OUT" "$GRAFANA/render/d/$UID_WIP/wip?orgId=1&from=$FROM&to=now&wid
     exit 1
 }
 echo "$OUT"
+[[ "$MODE" == "keep" ]] && echo "kept at /d/$UID_WIP"
+exit 0
