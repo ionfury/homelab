@@ -61,9 +61,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-python3 - "$DASHBOARD" "$UID_WIP" <<'PY' > "$OUT.payload.json"
-import json, sys
-d = json.load(open(sys.argv[1], encoding="utf-8"))
+VERSIONS_ENV="$(dirname "$0")/../../../kubernetes/platform/versions.env" python3 - "$DASHBOARD" "$UID_WIP" <<'PY' > "$OUT.payload.json"
+import json, os, re, sys
+pairs = (line.split("=", 1) for line in open(os.environ["VERSIONS_ENV"], encoding="utf-8") if "=" in line and not line.startswith("#"))
+versions = {k.strip(): v.strip() for k, v in pairs}
+text = re.sub(r"\$\{(\w+)\}", lambda m: versions.get(m.group(1), m.group(0)), open(sys.argv[1], encoding="utf-8").read())
+d = json.loads(text)
 d["uid"] = sys.argv[2]
 d["title"] = "[WIP] " + d["title"]
 d["refresh"] = ""
