@@ -18,6 +18,8 @@ grafana.ini:
     check_for_updates: false
     check_for_plugin_updates: false
     reporting_enabled: false
+  users:
+    home_page: /d/platform-home
   auth:
     disable_login_form: true
   auth.anonymous:
@@ -65,7 +67,7 @@ dashboardProviders:
     providers:
       - name: kubernetes
         orgId: 1
-        folder: Kubernetes
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -73,7 +75,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/kubernetes
       - name: infrastructure
         orgId: 1
-        folder: Infrastructure
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -81,7 +83,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/infrastructure
       - name: network
         orgId: 1
-        folder: Network
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -89,7 +91,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/network
       - name: storage
         orgId: 1
-        folder: Storage
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -97,7 +99,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/storage
       - name: hardware
         orgId: 1
-        folder: Hardware
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -105,7 +107,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/hardware
       - name: applications
         orgId: 1
-        folder: Applications
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -113,7 +115,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/applications
       - name: platform-services
         orgId: 1
-        folder: Platform Services
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -121,7 +123,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/platform-services
       - name: database
         orgId: 1
-        folder: Database
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true
@@ -129,7 +131,7 @@ dashboardProviders:
           path: /var/lib/grafana/dashboards/database
       - name: sre
         orgId: 1
-        folder: SRE
+        folder: Reference
         type: file
         disableDeletion: false
         editable: true

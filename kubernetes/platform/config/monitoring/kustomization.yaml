@@ -60,4 +60,4 @@ configMapGenerator:
       labels:
         grafana_dashboard: "true"
       annotations:
-        grafana_folder: Platform
+        grafana_folder: Home

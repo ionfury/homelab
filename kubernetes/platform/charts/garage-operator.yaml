@@ -26,6 +26,8 @@ serviceMonitor:
 
 grafanaDashboard:
   enabled: true
+  annotations:
+    grafana_folder: Reference
 
 # Alert rules live in config/garage/prometheus-rules.yaml; operator-generated
 # rules duplicate them and double-page on garage incidents

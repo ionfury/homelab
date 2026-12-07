@@ -1,7 +1,7 @@
 uid: platform-home
 title: Platform Home
 configmap: grafana-dashboard-platform-home
-folder: Platform
+folder: Home
 tags: [home, platform]
 time: 7d
 refresh: 1m
