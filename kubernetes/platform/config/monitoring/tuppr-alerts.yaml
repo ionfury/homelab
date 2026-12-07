@@ -24,6 +24,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Talos upgrade {{ $labels.name }} has {{ $value }} failed node(s)"
             description: >-
               Talos upgrade {{ $labels.name }} has {{ $value }} node(s) that failed to upgrade.
@@ -38,6 +39,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Talos upgrade {{ $labels.name }} is in Failed phase"
             description: >-
               Talos upgrade {{ $labels.name }} has been in the Failed phase for 30 minutes.
@@ -53,6 +55,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Talos upgrade {{ $labels.name }} stuck in {{ $labels.phase }} phase"
             description: >-
               Talos upgrade {{ $labels.name }} has been in the {{ $labels.phase }} phase for more
@@ -68,6 +71,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Kubernetes upgrade {{ $labels.name }} is in Failed phase"
             description: >-
               Kubernetes upgrade {{ $labels.name }} has been in the Failed phase for 30 minutes.
@@ -83,6 +87,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "Kubernetes upgrade {{ $labels.name }} stuck in {{ $labels.phase }} phase"
             description: >-
               Kubernetes upgrade {{ $labels.name }} has been in the {{ $labels.phase }} phase for
@@ -100,6 +105,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "{{ $labels.upgrade_type | title }} upgrade {{ $labels.name }} blocked ({{ $labels.reason }})"
             description: >-
               {{ $labels.upgrade_type }} upgrade {{ $labels.name }} has been blocked with reason
@@ -116,6 +122,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes?var-node={{ $labels.node }}"
             summary: "Node {{ $labels.node }} has been cordoned for over 2 hours"
             description: >-
               Node {{ $labels.node }} has been unschedulable for more than 2 hours. This is
@@ -134,6 +141,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "{{ $labels.upgrade_type | title }} upgrade job running for over 1 hour"
             description: >-
               A {{ $labels.upgrade_type }} upgrade job has been active for more than 1 hour, which
@@ -150,6 +158,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "tuppr operator is not reporting metrics"
             description: >-
               No tuppr operator instance has reported metrics for 15 minutes. Upgrade alerts in
@@ -164,6 +173,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "tuppr has recorded multiple upgrade failures"
             description: >-
               tuppr recorded more than 2 failed upgrade completions in the last hour. Inspect

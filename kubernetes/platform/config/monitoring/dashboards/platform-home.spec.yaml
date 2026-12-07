@@ -29,8 +29,8 @@ panels:
     query: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
     thresholds: [[red, 1]]
     link:
-      title: Hardware health
-      url: /d/hardware-health
+      title: Nodes
+      url: /d/nodes
   - title: Flux failing
     type: stat
     grid: [8, 0, 4, 4]
@@ -128,8 +128,8 @@ panels:
     unit: watt
     min: 0
     link:
-      title: Power accounting
-      url: /d/power-accounting
+      title: Nodes
+      url: /d/nodes
   - title: Monthly cost
     type: stat
     grid: [8, 26, 4, 4]
@@ -170,8 +170,8 @@ panels:
     unit: celsius
     thresholds: [[orange, 75], [red, 85]]
     link:
-      title: Hardware health
-      url: /d/hardware-health
+      title: Nodes
+      url: /d/nodes
   - title: Service headroom
     type: bargauge
     grid: [16, 35, 8, 5]
