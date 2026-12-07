@@ -72,6 +72,12 @@ spec:
       path: kubernetes/clusters/live/apps/ai
       dependsOn: [platform, secret-generator, external-secrets-stores]
       base: true
+    - name: ollama
+      path: kubernetes/clusters/live/apps/ollama
+      dependsOn: [nvidia-device-plugin, ai-prereqs]
+    - name: open-webui
+      path: kubernetes/clusters/live/apps/open-webui
+      dependsOn: [ollama, cloudnative-pg, secret-generator, ai-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
