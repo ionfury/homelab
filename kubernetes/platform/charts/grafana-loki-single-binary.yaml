@@ -29,7 +29,7 @@ loki:
           prefix: loki_index_
           period: 24h
   limits_config:
-    retention_period: 14d
+    retention_period: 90d
 singleBinary:
   replicas: 1
   priorityClassName: platform
