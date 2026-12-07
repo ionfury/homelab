@@ -2,7 +2,12 @@ uid: nodes
 title: Nodes
 configmap: grafana-dashboard-nodes
 folder: Domains
-tags: [domain, nodes, hardware, power, gpu]
+tags:
+  - domain
+  - nodes
+  - hardware
+  - power
+  - gpu
 time: 7d
 refresh: 1m
 links: dashboards
@@ -19,84 +24,152 @@ brief:
 panels:
   - title: Sensors not nominal
     type: stat
-    grid: [0, 0, 4, 4]
+    grid:
+      - 0
+      - 0
+      - 4
+      - 4
     description: IPMI temperature, fan, voltage and power supply sensors in warning or critical, plus chassis cooling and drive faults.
     query: count(({__name__=~"ipmi_(temperature|fan_speed|voltage|sensor)_state"} > 0) or ({__name__=~"ipmi_chassis_(cooling|drive)_fault_state"} == 0)) or vector(0)
-    thresholds: [[red, 1]]
+    thresholds:
+      - - red
+        - 1
   - title: Disks failing
     type: stat
-    grid: [4, 0, 4, 4]
+    grid:
+      - 4
+      - 0
+      - 4
+      - 4
     description: Disks failing SMART or with entries in the SMART error log, as DiskSmartPreFailure and DiskSmartErrorLog see them.
     query: count(smartctl_device_smart_status != 1 or smartctl_device_error_log_count > 0) or vector(0)
-    thresholds: [[red, 1]]
+    thresholds:
+      - - red
+        - 1
   - title: Lowest SSD life
     type: stat
-    grid: [8, 0, 4, 4]
+    grid:
+      - 8
+      - 0
+      - 4
+      - 4
     description: Life left on the most worn physical SSD. DiskWearLevelHigh fires under 20%.
     query: min(smartctl_device_attribute{attribute_name=~"Percent_Lifetime_Remain|SSD_Life_Left", attribute_value_type="value"} * on (instance, device) group_left (model_name) smartctl_device{model_name!="IET VIRTUAL-DISK"})
     unit: percent
     decimals: 0
     base: red
-    thresholds: [[orange, 20], [text, 30]]
+    thresholds:
+      - - orange
+        - 20
+      - - text
+        - 30
   - title: UPS runtime
     type: stat
-    grid: [12, 0, 4, 4]
+    grid:
+      - 12
+      - 0
+      - 4
+      - 4
     description: Minutes the UPS battery would carry the current load.
     query: upsAdvanceBatteryRunTimeRemaining / 6000
-    unit: "suffix: min"
+    unit: 'suffix: min'
     decimals: 0
     base: red
-    thresholds: [[orange, 10], [text, 20]]
+    thresholds:
+      - - orange
+        - 10
+      - - text
+        - 20
   - title: Nodes cordoned
     type: stat
-    grid: [16, 0, 4, 4]
+    grid:
+      - 16
+      - 0
+      - 4
+      - 4
     description: NodeCordonedTooLong fires after 2 hours.
     query: count(kube_node_spec_unschedulable == 1) or vector(0)
-    thresholds: [[orange, 1]]
+    thresholds:
+      - - orange
+        - 1
   - title: Upgrades running
     type: stat
-    grid: [20, 0, 4, 4]
+    grid:
+      - 20
+      - 0
+      - 4
+      - 4
     description: tuppr Talos and Kubernetes upgrades past Pending and not yet Completed. TalosUpgradeStuck fires after an hour in one phase.
     query: count(tuppr_talos_upgrade_phase{phase!~"Completed|Pending|MaintenanceWindow"} == 1 or tuppr_kubernetes_upgrade_phase{phase!~"Completed|Pending|MaintenanceWindow"} == 1) or vector(0)
-    thresholds: [[orange, 1]]
+    thresholds:
+      - - orange
+        - 1
   - row: Node hardware
     y: 4
   - title: Sensor health, 7 days
     type: state-timeline
-    grid: [0, 5, 12, 7]
+    grid:
+      - 0
+      - 5
+      - 12
+      - 7
     description: Worst IPMI sensor state per node. Orange is warning, red is critical.
     query: max by (node) (label_replace({__name__=~"ipmi_(temperature|fan_speed|voltage|sensor)_state", instance=~"($node)-ipmi.*"}, "node", "$1", "instance", "([^-]+)-ipmi.*"))
-    legend: "{{node}}"
-    thresholds: [[orange, 1], [red, 2]]
+    legend: '{{node}}'
+    thresholds:
+      - - orange
+        - 1
+      - - red
+        - 2
     link:
       title: IPMI Exporter
       url: /d/UKjaSZf7z
   - title: Slowest fan
     type: bargauge
-    grid: [12, 5, 6, 7]
+    grid:
+      - 12
+      - 5
+      - 6
+      - 7
     description: Slowest spinning fan per node. FanSpeedCritical fires under 500 RPM.
     query: min by (node) (label_replace(ipmi_fan_speed_rpm{instance=~"($node)-ipmi.*"} > 0, "node", "$1", "instance", "([^-]+)-ipmi.*"))
-    legend: "{{node}}"
-    unit: "suffix: rpm"
+    legend: '{{node}}'
+    unit: 'suffix: rpm'
     decimals: 0
     max: 6000
     base: red
-    thresholds: [[orange, 500], ["#8e8e9e", 1000]]
+    thresholds:
+      - - orange
+        - 500
+      - - '#8e8e9e'
+        - 1000
   - title: Fullest filesystem
     type: bargauge
-    grid: [18, 5, 6, 7]
+    grid:
+      - 18
+      - 5
+      - 6
+      - 7
     description: Fullest node filesystem. NodeFilesystemSpaceFillingUp fires under 15% free, NodeFilesystemAlmostOutOfSpace under 5%.
     query: max by (instance) (100 * (1 - node_filesystem_avail_bytes{fstype!~"|tmpfs|overlay|squashfs", instance=~"$node"} / node_filesystem_size_bytes{fstype!~"|tmpfs|overlay|squashfs", instance=~"$node"}))
-    legend: "{{instance}}"
+    legend: '{{instance}}'
     unit: percent
     decimals: 0
-    thresholds: [[orange, 85], [red, 95]]
+    thresholds:
+      - - orange
+        - 85
+      - - red
+        - 95
     link:
       title: Node Exporter Full
       url: /d/rYdddlPWk
   - title: Versions
     type: table
-    grid: [0, 12, 12, 6]
+    grid:
+      - 0
+      - 12
+      - 12
+      - 7
     description: Talos and Kubernetes version per node from tuppr. A node on a different version from the rest is mid-upgrade or was missed.
     query: tuppr_node_info{node=~"$node"}
     columns:
@@ -106,55 +179,93 @@ panels:
       kubernetes_version: Kubernetes
   - title: Upgrades and cordons
     type: state-timeline
-    grid: [12, 12, 12, 6]
+    grid:
+      - 12
+      - 12
+      - 12
+      - 7
     description: Orange while a tuppr upgrade is past Pending, or a node is cordoned.
     queries:
       - expr: max(tuppr_talos_upgrade_phase{phase!~"Completed|Pending|MaintenanceWindow"}) or vector(0)
         legend: Talos upgrade
-        thresholds: [[orange, 1]]
+        thresholds:
+          - - orange
+            - 1
       - expr: max(tuppr_kubernetes_upgrade_phase{phase!~"Completed|Pending|MaintenanceWindow"}) or vector(0)
         legend: Kubernetes upgrade
-        thresholds: [[orange, 1]]
+        thresholds:
+          - - orange
+            - 1
       - expr: max by (node) (kube_node_spec_unschedulable{node=~"$node"})
-        legend: "{{node}} cordoned"
-        thresholds: [[orange, 1]]
+        legend: '{{node}} cordoned'
+        thresholds:
+          - - orange
+            - 1
   - row: Disks
-    y: 18
+    y: 19
   - title: SSD life remaining
     type: bargauge
-    grid: [0, 19, 8, 9]
+    grid:
+      - 0
+      - 20
+      - 8
+      - 9
     description: Vendor life-left attribute per physical SSD, lowest first. DiskWearLevelHigh fires under 20%.
     query: bottomk(12, min by (node, device, model_name) (smartctl_device_attribute{attribute_name=~"Percent_Lifetime_Remain|SSD_Life_Left", attribute_value_type="value"} * on (instance, device) group_left (model_name) smartctl_device{model_name!="IET VIRTUAL-DISK"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")))
-    legend: "{{node}} {{device}}"
+    legend: '{{node}} {{device}}'
     unit: percent
     decimals: 0
     base: red
-    thresholds: [[orange, 20], ["#8e8e9e", 30]]
+    thresholds:
+      - - orange
+        - 20
+      - - '#8e8e9e'
+        - 30
     link:
       title: SMARTctl Exporter
       url: /d/ce8j0dmrrej9cc
   - title: Pre-failure sectors
     type: bargauge
-    grid: [8, 19, 8, 9]
+    grid:
+      - 8
+      - 20
+      - 8
+      - 9
     description: Reallocated, pending and uncorrectable sectors per physical ATA disk, highest first. Any rise is an early sign of a failing disk.
     query: topk(12, sum by (node, device) (smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Reported_Uncorrect", attribute_value_type="raw"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")))
-    legend: "{{node}} {{device}}"
+    legend: '{{node}} {{device}}'
     decimals: 0
     max: 10
-    thresholds: [[orange, 1], [red, 10]]
+    thresholds:
+      - - orange
+        - 1
+      - - red
+        - 10
   - title: Hottest disks
     type: bargauge
-    grid: [16, 19, 8, 9]
+    grid:
+      - 16
+      - 20
+      - 8
+      - 9
     description: Current temperature of the hottest physical disks. DiskTemperatureHigh fires at 55 °C.
     query: topk(12, max by (node, device) (smartctl_device_temperature{temperature_type="current"} * on (instance, device) group_left (model_name) smartctl_device{model_name!="IET VIRTUAL-DISK"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")))
-    legend: "{{node}} {{device}}"
+    legend: '{{node}} {{device}}'
     unit: celsius
     decimals: 0
     max: 70
-    thresholds: [[orange, 50], [red, 55]]
+    thresholds:
+      - - orange
+        - 50
+      - - red
+        - 55
   - title: Physical disks
     type: table
-    grid: [0, 28, 24, 7]
+    grid:
+      - 0
+      - 29
+      - 24
+      - 10
     description: Every physical disk smartctl sees, by node. Longhorn iSCSI virtual disks are left out.
     query: smartctl_device{model_name!="IET VIRTUAL-DISK"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")
     columns:
@@ -165,65 +276,89 @@ panels:
       form_factor: Form factor
       protocol: Protocol
   - row: UPS
-    y: 35
+    y: 39
   - title: Runtime and charge
     type: timeseries
-    grid: [0, 36, 12, 8]
+    grid:
+      - 0
+      - 40
+      - 12
+      - 8
     description: Battery runtime at the current load and battery charge. UpsBatteryLow fires under 30% charge.
     queries:
       - expr: upsAdvanceBatteryRunTimeRemaining / 6000
         legend: Runtime
-        unit: "suffix: min"
+        unit: 'suffix: min'
         color: blue
       - expr: upsAdvanceBatteryCapacity
         legend: Charge
         unit: percent
-        color: "#8e8e9e"
+        color: '#8e8e9e'
         axis: right
     min: 0
   - title: Grid input
     type: timeseries
-    grid: [12, 36, 12, 8]
+    grid:
+      - 12
+      - 40
+      - 12
+      - 8
     description: Mains voltage and frequency at the UPS input. Sags and swings here come before a switch to battery.
     queries:
       - expr: upsAdvanceInputLineVoltage / 10
         legend: Voltage
-        unit: "suffix: V"
+        unit: 'suffix: V'
         color: blue
       - expr: upsAdvanceInputFrequency / 10
         legend: Frequency
-        unit: "suffix: Hz"
-        color: "#8e8e9e"
+        unit: 'suffix: Hz'
+        color: '#8e8e9e'
         axis: right
   - title: On battery
     type: state-timeline
-    grid: [0, 44, 20, 3]
+    grid:
+      - 0
+      - 48
+      - 20
+      - 3
     description: Red while the UPS runs on battery. UpsOnBattery fires after 1 minute.
     query: upsBaseOutputStatus == bool 3
     legend: On battery
-    thresholds: [[red, 1]]
+    thresholds:
+      - - red
+        - 1
   - title: Battery replace
     type: stat
-    grid: [20, 44, 4, 3]
+    grid:
+      - 20
+      - 48
+      - 4
+      - 3
     description: 1 when the UPS asks for a new battery. UpsBatteryReplacementNeeded fires on it.
     query: upsAdvanceBatteryReplaceIndicator == bool 2
     decimals: 0
-    thresholds: [[red, 1]]
+    thresholds:
+      - - red
+        - 1
   - row: GPU
-    y: 47
+    y: 51
   - title: GPU utilisation
     type: timeseries
-    grid: [0, 48, 9, 8]
+    grid:
+      - 0
+      - 52
+      - 8
+      - 8
     description: Compute, video encoder and decoder busy, and VRAM in use. GpuMemoryUsageHigh fires at 90% VRAM.
     queries:
       - expr: 100 * max by (hostname) (DCGM_FI_DEV_GPU_UTIL_RATIO{hostname=~"$node"})
-        legend: "{{hostname}} compute"
+        legend: '{{hostname}} compute'
       - expr: 100 * max by (hostname) (DCGM_FI_DEV_ENC_UTIL_RATIO{hostname=~"$node"})
-        legend: "{{hostname}} encoder"
+        legend: '{{hostname}} encoder'
       - expr: 100 * max by (hostname) (DCGM_FI_DEV_DEC_UTIL_RATIO{hostname=~"$node"})
-        legend: "{{hostname}} decoder"
+        legend: '{{hostname}} decoder'
       - expr: 100 * max by (hostname) (DCGM_FI_DEV_FB_USED_BYTES{hostname=~"$node"} / (DCGM_FI_DEV_FB_USED_BYTES{hostname=~"$node"} + DCGM_FI_DEV_FB_FREE_BYTES{hostname=~"$node"}))
-        legend: "{{hostname}} VRAM"
+        legend: '{{hostname}} VRAM'
     unit: percent
     min: 0
     max: 100
@@ -232,20 +367,28 @@ panels:
       url: /d/Oxed_c6Wz
   - title: GPU temperature and power
     type: timeseries
-    grid: [9, 48, 9, 8]
+    grid:
+      - 8
+      - 52
+      - 8
+      - 8
     description: GpuTemperatureHigh fires at 85 °C.
     queries:
       - expr: max by (hostname) (DCGM_FI_DEV_GPU_TEMP_CELSIUS{hostname=~"$node"})
-        legend: "{{hostname}} temperature"
+        legend: '{{hostname}} temperature'
         unit: celsius
       - expr: max by (hostname) (DCGM_FI_DEV_BOARD_POWER_WATTS{hostname=~"$node"})
-        legend: "{{hostname}} power"
+        legend: '{{hostname}} power'
         unit: watt
         axis: right
     min: 0
   - title: GPU workloads
     type: table
-    grid: [18, 48, 6, 8]
+    grid:
+      - 16
+      - 52
+      - 8
+      - 8
     description: Pods requesting a GPU time slice.
     query: kube_pod_container_resource_requests{resource="nvidia_com_gpu", node=~"$node"}
     columns:
