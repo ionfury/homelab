@@ -82,6 +82,7 @@ const lastOf=v=>{for(let i=v.length-1;i>=0;i--)if(v[i]!=null)return v[i];return 
 function level(v,base,th){let c=base;for(const [k,t] of th||[])if(v!=null&&v>=t)c=k;return col(c)}
 function fmt(v,unit,dec){
   if(v==null)return 'No data';
+  if(unit==='bps'||unit==='pps'){const u=['','k','M','G','T'];let k=0;while(Math.abs(v)>=1000&&k<u.length-1){v/=1000;k++}return fmt(v,'short',dec??(k?1:2))+' '+u[k]+(unit==='bps'?'b/s':'p/s')}
   if(unit==='bytes'){const u=['B','KiB','MiB','GiB','TiB','PiB'];let k=0;while(Math.abs(v)>=1024&&k<u.length-1){v/=1024;k++}return fmt(v,'short',dec??(k?1:0))+' '+u[k]}
   const d=dec??(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2);const n=(+v.toFixed(d)).toLocaleString('en-US',{minimumFractionDigits:dec??0,maximumFractionDigits:d});
   unit=unit||'short';
