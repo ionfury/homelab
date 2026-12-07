@@ -40,7 +40,7 @@ If a hook blocks you, read its message and change the approach. Do not work arou
 
 | Change | Command | Pass |
 |---|---|---|
-| `kubernetes/**` | `task k8s:validate` | exit 0 |
+| `kubernetes/**` | `task k8s:validate`, then `mise exec -- task k8s:flate` | exit 0 |
 | `.github/renovate.json5`, `.renovate/**` | `task renovate:validate` | exit 0 |
 | `infrastructure/**` | `task tg:fmt`, `task tg:test-<module>`, `task tg:validate-<stack>`, then `task tg:plan-<stack>` for the owner to review | exit 0; plan shows only the intended diff |
 | `.claude/hooks/**`, `.claude/scripts/**`, `.claude/poller/**` | `task claude:test-hooks` | exit 0 |

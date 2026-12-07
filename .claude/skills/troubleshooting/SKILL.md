@@ -41,7 +41,7 @@ Done when you can state the first bad timestamp and the last change before it, e
 
 For each hypothesis, say what evidence would refute it, then get that evidence:
 
-- Render what Flux would apply: `kustomize build <path>`, `helm template` with the repo values, or `task k8s:validate`. Diff the render against the live object.
+- Render what Flux would apply: `mise exec -- task k8s:flate CMD=build CLUSTERS=live` renders every Kustomization and HelmRelease at the checked-out commit with Flux substitution. Select the object with `yq` and diff it against `kubectl --context live get <kind> <name> -o yaml`. Use `build all`, not `build hr`; see `.claude/rules/flate.md`.
 - Upstream source: release notes, changelog, chart diff or code at the exact versions involved. Link every source you cite. For an image or chart bump, read the notes between the old and new version for breaking changes, removed settings, new required env vars and migrations.
 - Plans: `task tg:plan-<stack>` for anything under `infrastructure/`.
 - Dev: once the dev cluster exists (issue #2131), reproduce there with `--context dev`.
