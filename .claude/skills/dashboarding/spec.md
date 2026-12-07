@@ -37,6 +37,7 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `names` | Bar gauge only: `left` (default) or `top`. |
 | `columns`, `colors` | Table only: `{ label: Header }` in order, and `{ label: { value: colour } }`. `Value` as a label shows the query's value in the panel's unit. |
 | `mappings` | `{ value: text }`. Shows text in place of a value, such as `{0: Ready, 1: Not ready}`. |
+| `join` | Table only: one row per value of this label. Each of `queries:` is a column after the `columns` labels, with `column` (header), `unit`, `decimals`, `thresholds` and `base`. Every query must aggregate `by (<join>)`. |
 | `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; omitted means Prometheus. Only geomap uses it so far. |
 | `coords` | Geomap only: `[latitude, longitude]` label names, such as the geoip structured metadata Alloy adds to access logs. Each log line becomes a point on a heat layer and a marker. |
 | `lookup` | Geomap only, instead of `coords`: the label holding an ISO 3166 country code. Each series becomes a circle at that country's centroid from Grafana's `countries` gazetteer, sized by value. |

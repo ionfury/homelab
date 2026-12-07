@@ -109,6 +109,7 @@ const R={
   return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'bargauge'),q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
     return `<div><span>${esc(x.name)}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span class="v" style="color:${c==col(OK.bargauge)?'var(--ink)':c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
  table(p,s){
+  if(p.join)return joined(p,s);
   const cols=p.columns||{};const keys=Object.keys(cols);
   if(!s.length)return `<div class="none">No data</div>`;
   return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=k==='Value'?fmt(x.value,p.unit,p.decimals):x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
@@ -116,6 +117,15 @@ const R={
  'state-timeline'(p,s,id){return `<div class="fig" data-st="${id}"></div>`},
  geomap(p,s,id){return s.length?`<div class="fig" data-gm="${id}"></div>`:`<div class="none">No data</div>`}
 };
+function joined(p,s){
+  const labels=Object.entries(p.columns||{}),vals=qs(p),rows={};
+  if(!s.length)return `<div class="none">No data</div>`;
+  s.forEach(x=>{const k=x.labels[p.join];if(k==null)return;const r=rows[k]||(rows[k]={labels:x.labels,v:{}});r.v[x.q]=x.value});
+  const head=[...labels.map(([,h])=>h),...vals.map(q=>q.column)];
+  const body=Object.keys(rows).sort().map(k=>{const r=rows[k];
+    return `<tr>${labels.map(([l])=>`<td>${esc(r.labels[l]??'')}</td>`).join('')}${vals.map((q,i)=>{const v=r.v[i];if(v==null||isNaN(v))return '<td></td>';
+      const c=level(v,q.base||OK.table,q.thresholds);return `<td style="color:${c==col(OK.table)?'var(--ink)':c}">${esc(fmt(v,q.unit||p.unit,q.decimals??p.decimals))}</td>`}).join('')}</tr>`}).join('');
+  return `<table class="t"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`}
 function tsColor(p,x,i){const q=qs(p)[x.q]||{};if(q.color)return col(q.color);if(qs(p).length===1&&!(q.legend||'').includes('{{'))return col(OK.timeseries);return PAL[i%PAL.length]}
 function nice(m){if(!(m>0))return 1;const e=10**Math.floor(Math.log10(m));const f=m/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
 
