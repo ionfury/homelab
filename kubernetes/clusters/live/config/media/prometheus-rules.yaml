@@ -18,6 +18,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/media"
             summary: "Jellyfin server is not reachable from the exporter"
             description: "The jellyfin-exporter reports that Jellyfin is unreachable for more than 5 minutes."
         - alert: SabnzbdPaused
@@ -27,5 +28,6 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/media"
             summary: "SABnzbd is paused"
             description: "SABnzbd has been paused for more than 15 minutes. Downloads are stalled and require manual intervention to resume."
