@@ -220,7 +220,6 @@ panels:
   - title: Resync queue
     type: stat
     grid: [6, 45, 3, 4]
-    description: Blocks waiting to resync. GarageResyncBacklogHigh fires above 10000 for 30 minutes.
     query: sum(block_resync_queue_length)
     thresholds: [[orange, 10000]]
   - title: Resync errors

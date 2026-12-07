@@ -1652,7 +1652,7 @@
       "type": "stat",
       "id": 26,
       "title": "Resync queue",
-      "description": "Blocks waiting to resync. GarageResyncBacklogHigh fires above 10000 for 30 minutes.",
+      "description": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
