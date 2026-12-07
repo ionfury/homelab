@@ -83,13 +83,13 @@ panels:
     link:
       title: Istio Service Dashboard
       url: /d/787ab653-abfc-483a-9f7f-a65c3734beb9
-  - title: External clients by country, 24h
+  - title: External clients
     type: geomap
+    datasource: loki
     grid: [12, 5, 12, 14]
-    description: External gateway requests and turned-away connections over 24 hours, by the client's GeoLite2 country. Clients on private addresses, such as in-cluster callers, have no country and are left out.
-    query: sum by (geoip_country_code) (increase(loki_process_custom_gateway_external_requests_total{geoip_country_code!=""}[24h])) > 0
-    lookup: geoip_country_code
-    unit: short
+    description: Where external gateway clients connect from, from the GeoLite2 city of each access log line. The heat layer shows density and each marker is a client. Clients on private addresses, such as in-cluster callers, have no location and are left out.
+    query: '{namespace="istio-gateway", gateway="external"} | geoip_lat != ""'
+    coords: [geoip_lat, geoip_lon]
   - title: p95 latency by app, 1h
     type: bargauge
     grid: [0, 12, 6, 7]

@@ -549,11 +549,11 @@
     {
       "type": "geomap",
       "id": 9,
-      "title": "External clients by country, 24h",
-      "description": "External gateway requests and turned-away connections over 24 hours, by the client's GeoLite2 country. Clients on private addresses, such as in-cluster callers, have no country and are left out.",
+      "title": "External clients",
+      "description": "Where external gateway clients connect from, from the GeoLite2 city of each access log line. The heat layer shows density and each marker is a client. Clients on private addresses, such as in-cluster callers, have no location and are left out.",
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "type": "loki",
+        "uid": "loki"
       },
       "gridPos": {
         "h": 14,
@@ -601,48 +601,46 @@
         },
         "layers": [
           {
+            "type": "heatmap",
+            "name": "Density",
+            "location": {
+              "mode": "coords",
+              "latitude": "geoip_lat",
+              "longitude": "geoip_lon"
+            },
+            "config": {
+              "weight": {
+                "fixed": 1,
+                "min": 0,
+                "max": 1
+              },
+              "radius": 18,
+              "blur": 22
+            },
+            "opacity": 0.5
+          },
+          {
             "type": "markers",
-            "name": "External clients by country, 24h",
+            "name": "External clients",
             "tooltip": true,
             "location": {
-              "mode": "lookup",
-              "lookup": "geoip_country_code",
-              "gazetteer": "public/gazetteer/countries.json"
+              "mode": "coords",
+              "latitude": "geoip_lat",
+              "longitude": "geoip_lon"
             },
             "config": {
               "showLegend": false,
               "style": {
                 "size": {
-                  "field": "Value",
-                  "fixed": 5,
-                  "min": 4,
-                  "max": 30
+                  "fixed": 6
                 },
                 "color": {
                   "fixed": "#5794f2"
                 },
-                "opacity": 0.5,
+                "opacity": 0.8,
                 "symbol": {
                   "mode": "fixed",
                   "fixed": "img/icons/marker/circle.svg"
-                },
-                "rotation": {
-                  "fixed": 0,
-                  "mode": "mod",
-                  "min": -360,
-                  "max": 360
-                },
-                "text": {
-                  "mode": "field",
-                  "field": "geoip_country_code",
-                  "fixed": ""
-                },
-                "textConfig": {
-                  "fontSize": 11,
-                  "offsetX": 0,
-                  "offsetY": 0,
-                  "textAlign": "center",
-                  "textBaseline": "middle"
                 }
               }
             }
@@ -652,27 +650,37 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            "type": "loki",
+            "uid": "loki"
           },
-          "expr": "sum by (geoip_country_code) (increase(loki_process_custom_gateway_external_requests_total{geoip_country_code!=\"\"}[24h])) > 0",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false,
-          "format": "table"
+          "expr": "{namespace=\"istio-gateway\", gateway=\"external\"} | geoip_lat != \"\"",
+          "queryType": "range",
+          "editorMode": "code",
+          "refId": "A"
         }
       ],
       "transformations": [
         {
-          "id": "labelsToFields",
+          "id": "extractFields",
           "options": {
-            "mode": "columns"
+            "source": "labels",
+            "keepLabels": true
           }
         },
         {
-          "id": "merge",
-          "options": {}
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "geoip_lat",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "geoip_lon",
+                "destinationType": "number"
+              }
+            ]
+          }
         }
       ]
     },
