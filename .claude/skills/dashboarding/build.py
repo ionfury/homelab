@@ -146,6 +146,8 @@ def bargauge(panel, fc):
 
 
 def table(panel, fc):
+    if "join" in panel:
+        fc["custom"] = {"minWidth": 70}
     return {"showHeader": True, "cellHeight": "sm", "footer": {"show": False, "reducer": ["sum"], "fields": ""}}
 
 
@@ -230,8 +232,30 @@ OPTIONS = {
 }
 
 
+def joined_columns(panel):
+    columns = dict(panel.get("columns", {}))
+    for index, query in enumerate(queries(panel)):
+        columns[f"Value #{chr(65 + index)}"] = query["column"]
+    return columns
+
+
+def joined_overrides(panel):
+    out = []
+    for query in queries(panel):
+        props = [
+            {"id": "unit", "value": query.get("unit", panel.get("unit", "short"))},
+            {"id": "thresholds", "value": steps(query.get("base", OK["table"]), query.get("thresholds"))},
+            {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+        ]
+        if "decimals" in query:
+            props.append({"id": "decimals", "value": query["decimals"]})
+        out.append({"matcher": {"id": "byName", "options": query["column"]}, "properties": props})
+    return out
+
+
 def table_extras(panel):
-    columns = panel.get("columns", {})
+    joined = "join" in panel
+    columns = joined_columns(panel) if joined else panel.get("columns", {})
     transformations = [{
         "id": "organize",
         "options": {
@@ -240,7 +264,10 @@ def table_extras(panel):
             "renameByName": columns,
         },
     }]
-    overrides = []
+    if joined:
+        transformations.insert(0, {"id": "joinByField", "options": {"byField": panel["join"], "mode": "outer"}})
+        transformations.append({"id": "sortBy", "options": {"sort": [{"field": columns[panel["join"]]}]}})
+    overrides = joined_overrides(panel) if joined else []
     for column, colours in panel.get("colors", {}).items():
         options = {value: {"color": colour, "text": value} for value, colour in colours.items()}
         overrides.append({
@@ -266,7 +293,7 @@ def build_panel(panel, panel_id):
     x, y, w, h = panel["grid"]
     fc = defaults(panel)
     options = OPTIONS[panel["type"]](panel, fc)
-    overrides = query_overrides(panel)
+    overrides = [] if "join" in panel else query_overrides(panel)
     result = {
         "type": panel["type"],
         "id": panel_id,

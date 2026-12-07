@@ -21,3 +21,4 @@ spec:
           annotations:
             summary: "Talos image factory PXE endpoint is unreachable"
             description: "The Talos image factory at pxe.factory.talos.dev is not responding. PXE boot asset downloads will fail."
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=booter"
