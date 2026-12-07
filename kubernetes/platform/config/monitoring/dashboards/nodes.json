@@ -53,7 +53,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -120,7 +120,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -195,7 +195,7 @@
                 "value": 20
               },
               {
-                "color": "text",
+                "color": "green",
                 "value": 30
               }
             ]
@@ -267,7 +267,7 @@
                 "value": 10
               },
               {
-                "color": "text",
+                "color": "green",
                 "value": 20
               }
             ]
@@ -331,7 +331,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -398,7 +398,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -478,7 +478,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#2c3235",
+                "color": "green",
                 "value": null
               },
               {
@@ -564,7 +564,7 @@
                 "value": 500
               },
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": 1000
               }
             ]
@@ -631,7 +631,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -692,7 +692,7 @@
       "type": "table",
       "id": 11,
       "title": "Versions",
-      "description": "Talos and Kubernetes version per node from tuppr. A node on a different version from the rest is mid-upgrade or was missed.",
+      "description": "Talos and Kubernetes version per node from tuppr, against the targets in versions.env. Behind means the node has not reached the version Renovate last merged.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -719,7 +719,40 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "On target": {
+                        "color": "green",
+                        "text": "On target"
+                      },
+                      "Behind": {
+                        "color": "orange",
+                        "text": "Behind"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showHeader": true,
@@ -738,7 +771,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "tuppr_node_info{node=~\"$node\"}",
+          "expr": "label_replace(tuppr_node_info{node=~\"$node\", talos_version=\"$talos_target\", kubernetes_version=\"$kubernetes_target\"}, \"status\", \"On target\", \"\", \"\") or label_replace(tuppr_node_info{node=~\"$node\"} unless tuppr_node_info{talos_version=\"$talos_target\", kubernetes_version=\"$kubernetes_target\"}, \"status\", \"Behind\", \"\", \"\")",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -754,19 +787,22 @@
               "node": true,
               "role": true,
               "talos_version": true,
-              "kubernetes_version": true
+              "kubernetes_version": true,
+              "status": true
             },
             "indexByName": {
               "node": 0,
               "role": 1,
               "talos_version": 2,
-              "kubernetes_version": 3
+              "kubernetes_version": 3,
+              "status": 4
             },
             "renameByName": {
               "node": "Node",
               "role": "Role",
               "talos_version": "Talos",
-              "kubernetes_version": "Kubernetes"
+              "kubernetes_version": "Kubernetes",
+              "status": "Status"
             }
           }
         }
@@ -820,7 +856,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -844,7 +880,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -868,7 +904,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -972,7 +1008,7 @@
                 "value": 20
               },
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": 30
               }
             ]
@@ -1045,7 +1081,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -1120,7 +1156,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -1175,7 +1211,7 @@
       "type": "table",
       "id": 17,
       "title": "Physical disks",
-      "description": "Every physical disk smartctl sees, by node. Longhorn iSCSI virtual disks are left out.",
+      "description": "Every physical disk smartctl sees, by node, with its SMART verdict. Longhorn iSCSI virtual disks are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1202,7 +1238,40 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SMART"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Passed": {
+                        "color": "green",
+                        "text": "Passed"
+                      },
+                      "Failed": {
+                        "color": "red",
+                        "text": "Failed"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showHeader": true,
@@ -1221,7 +1290,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "smartctl_device{model_name!=\"IET VIRTUAL-DISK\"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace=\"monitoring\", pod=~\".*smartctl.*\", node=~\"$node\"}), \"instance\", \"$1:9633\", \"pod_ip\", \"(.*)\")",
+          "expr": "label_replace(smartctl_device{model_name!=\"IET VIRTUAL-DISK\"} * on (instance, device) group_left () (smartctl_device_smart_status == 1), \"smart\", \"Passed\", \"\", \"\") * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace=\"monitoring\", pod=~\".*smartctl.*\", node=~\"$node\"}), \"instance\", \"$1:9633\", \"pod_ip\", \"(.*)\") or label_replace(smartctl_device{model_name!=\"IET VIRTUAL-DISK\"} unless on (instance, device) (smartctl_device_smart_status == 1), \"smart\", \"Failed\", \"\", \"\") * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace=\"monitoring\", pod=~\".*smartctl.*\", node=~\"$node\"}), \"instance\", \"$1:9633\", \"pod_ip\", \"(.*)\")",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -1239,7 +1308,7 @@
               "model_name": true,
               "serial_number": true,
               "form_factor": true,
-              "protocol": true
+              "smart": true
             },
             "indexByName": {
               "node": 0,
@@ -1247,7 +1316,7 @@
               "model_name": 2,
               "serial_number": 3,
               "form_factor": 4,
-              "protocol": 5
+              "smart": 5
             },
             "renameByName": {
               "node": "Node",
@@ -1255,7 +1324,7 @@
               "model_name": "Model",
               "serial_number": "Serial",
               "form_factor": "Form factor",
-              "protocol": "Protocol"
+              "smart": "SMART"
             }
           }
         }
@@ -1539,7 +1608,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#2c3235",
+                "color": "green",
                 "value": null
               },
               {
@@ -1607,7 +1676,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -1984,6 +2053,28 @@
         },
         "options": [],
         "regex": ""
+      },
+      {
+        "name": "talos_target",
+        "type": "constant",
+        "hide": 2,
+        "label": "Target Talos version",
+        "query": "${talos_version}",
+        "current": {
+          "text": "${talos_version}",
+          "value": "${talos_version}"
+        }
+      },
+      {
+        "name": "kubernetes_target",
+        "type": "constant",
+        "hide": 2,
+        "label": "Target Kubernetes version",
+        "query": "v${kubernetes_version}",
+        "current": {
+          "text": "v${kubernetes_version}",
+          "value": "v${kubernetes_version}"
+        }
       }
     ]
   },

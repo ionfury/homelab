@@ -11,6 +11,13 @@ tags:
 time: 7d
 refresh: 1m
 links: dashboards
+constants:
+  talos_target:
+    value: ${talos_version}
+    label: Target Talos version
+  kubernetes_target:
+    value: v${kubernetes_version}
+    label: Target Kubernetes version
 variables:
   node:
     label: Node
@@ -61,7 +68,7 @@ panels:
     thresholds:
       - - orange
         - 20
-      - - text
+      - - green
         - 30
   - title: UPS runtime
     type: stat
@@ -78,7 +85,7 @@ panels:
     thresholds:
       - - orange
         - 10
-      - - text
+      - - green
         - 20
   - title: Nodes cordoned
     type: stat
@@ -141,7 +148,7 @@ panels:
     thresholds:
       - - orange
         - 500
-      - - '#8e8e9e'
+      - - green
         - 1000
   - title: Fullest filesystem
     type: bargauge
@@ -170,13 +177,18 @@ panels:
       - 12
       - 12
       - 7
-    description: Talos and Kubernetes version per node from tuppr. A node on a different version from the rest is mid-upgrade or was missed.
-    query: tuppr_node_info{node=~"$node"}
+    description: Talos and Kubernetes version per node from tuppr, against the targets in versions.env. Behind means the node has not reached the version Renovate last merged.
+    query: label_replace(tuppr_node_info{node=~"$node", talos_version="$talos_target", kubernetes_version="$kubernetes_target"}, "status", "On target", "", "") or label_replace(tuppr_node_info{node=~"$node"} unless tuppr_node_info{talos_version="$talos_target", kubernetes_version="$kubernetes_target"}, "status", "Behind", "", "")
     columns:
       node: Node
       role: Role
       talos_version: Talos
       kubernetes_version: Kubernetes
+      status: Status
+    colors:
+      status:
+        On target: green
+        Behind: orange
   - title: Upgrades and cordons
     type: state-timeline
     grid:
@@ -219,7 +231,7 @@ panels:
     thresholds:
       - - orange
         - 20
-      - - '#8e8e9e'
+      - - green
         - 30
     link:
       title: SMARTctl Exporter
@@ -266,15 +278,19 @@ panels:
       - 29
       - 24
       - 10
-    description: Every physical disk smartctl sees, by node. Longhorn iSCSI virtual disks are left out.
-    query: smartctl_device{model_name!="IET VIRTUAL-DISK"} * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")
+    description: Every physical disk smartctl sees, by node, with its SMART verdict. Longhorn iSCSI virtual disks are left out.
+    query: label_replace(smartctl_device{model_name!="IET VIRTUAL-DISK"} * on (instance, device) group_left () (smartctl_device_smart_status == 1), "smart", "Passed", "", "") * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)") or label_replace(smartctl_device{model_name!="IET VIRTUAL-DISK"} unless on (instance, device) (smartctl_device_smart_status == 1), "smart", "Failed", "", "") * on (instance) group_left (node) label_replace(max by (pod_ip, node) (kube_pod_info{namespace="monitoring", pod=~".*smartctl.*", node=~"$node"}), "instance", "$1:9633", "pod_ip", "(.*)")
     columns:
       node: Node
       device: Device
       model_name: Model
       serial_number: Serial
       form_factor: Form factor
-      protocol: Protocol
+      smart: SMART
+    colors:
+      smart:
+        Passed: green
+        Failed: red
   - row: UPS
     y: 39
   - title: Runtime and charge
