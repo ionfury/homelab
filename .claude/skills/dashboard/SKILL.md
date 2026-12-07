@@ -3,6 +3,7 @@ name: dashboard
 description: Design and build a Grafana dashboard with the owner, from a brief to an approved mock on live data to a draft PR with a clickable preview on live Grafana. Done means the merged dashboard passes its query check and the preview copy is gone.
 argument-hint: "#<issue> | <uid> | new <what it should show>"
 disable-model-invocation: true
+model: opus
 ---
 
 # /dashboard
