@@ -1,5 +1,5 @@
 ---
-# https://raw.githubusercontent.com/grafana/helm-charts/main/charts/grafana/values.yaml
+# https://raw.githubusercontent.com/grafana-community/helm-charts/main/charts/grafana/values.yaml
 priorityClassName: platform
 deploymentStrategy:
   type: Recreate

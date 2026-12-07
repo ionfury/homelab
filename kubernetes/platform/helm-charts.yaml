@@ -110,7 +110,7 @@ spec:
       chart:
         name: grafana
         version: "${grafana_version}"
-        url: https://grafana.github.io/helm-charts
+        url: https://grafana-community.github.io/helm-charts
       dependsOn: [kube-prometheus-stack, alloy]
     - name: "kube-prometheus-stack-crds"
       namespace: "monitoring"
