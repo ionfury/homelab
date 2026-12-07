@@ -1,0 +1,127 @@
+uid: apps
+title: Apps
+configmap: grafana-dashboard-apps
+folder: Domains
+tags: [domain, apps]
+time: 7d
+refresh: 1m
+links: dashboards
+constants:
+  platform:
+    value: "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy"
+    label: Platform namespaces, not apps
+variables:
+  app:
+    label: App
+    query: label_values(kube_pod_info{namespace!~"$platform"}, namespace)
+brief:
+  - Which app is unhealthy, and why? One row per app with every signal side by side.
+  - Is any app broken for its users? Gateway requests, 5xx share and p95 latency over the last hour.
+  - Is any app unstable, and why? Container restarts and out-of-memory kills, memory against its limit, pods not ready, failing canaries and firing alerts.
+  - Is any app running out of space? Its fullest volume, with Storage for the detail.
+panels:
+  - title: Apps serving 5xx
+    type: stat
+    grid: [0, 0, 6, 4]
+    description: Apps where over 1% of gateway responses were 5xx in the last hour. App health below names them.
+    query: count(100 * sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", response_code=~"5.."}[1h])) / sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform"}[1h])) > 1) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: Apps restarting
+    type: stat
+    grid: [6, 0, 6, 4]
+    description: Apps with a container restart in the last 24 hours.
+    query: count(sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform"}[24h])) >= 1) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: App pods not ready
+    type: stat
+    grid: [12, 0, 6, 4]
+    description: App pods that are not Ready, leaving out completed job pods.
+    query: count(kube_pod_status_ready{condition="false", namespace!~"$platform"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: App alerts
+    type: stat
+    grid: [18, 0, 6, 4]
+    description: Warning and critical alerts firing in app namespaces. Platform Home lists every firing alert.
+    query: count(ALERTS{alertstate="firing", severity=~"warning|critical", namespace!~"$platform"}) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+  - title: App health
+    type: table
+    grid: [0, 4, 24, 14]
+    description: One row per app namespace. Gateway columns cover the last hour and are blank for apps with no route; restarts cover 24 hours. OOMKilled counts containers whose last exit was an out-of-memory kill; memory of limit is the container closest to its memory limit. Network has traffic trends, Storage the volumes.
+    join: namespace
+    columns:
+      namespace: App
+    queries:
+      - expr: count by (namespace) (kube_pod_info{namespace!~"$platform", namespace=~"$app"})
+        column: Pods
+        decimals: 0
+      - expr: sum by (namespace) (label_replace(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", destination_service_namespace=~"$app"}[1h]), "namespace", "$1", "destination_service_namespace", "(.*)"))
+        column: Requests
+        unit: reqps
+        decimals: 2
+      - expr: 100 * (sum by (namespace) (label_replace(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", destination_service_namespace=~"$app", response_code=~"5.."}[1h]), "namespace", "$1", "destination_service_namespace", "(.*)")) or 0 * sum by (namespace) (label_replace(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", destination_service_namespace=~"$app"}[1h]), "namespace", "$1", "destination_service_namespace", "(.*)"))) / sum by (namespace) (label_replace(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", destination_service_namespace=~"$app"}[1h]), "namespace", "$1", "destination_service_namespace", "(.*)")) >= 0
+        column: 5xx
+        unit: percent
+        decimals: 2
+        thresholds: [[orange, 1], [red, 5]]
+      - expr: histogram_quantile(0.95, sum by (namespace, le) (label_replace(rate(istio_request_duration_milliseconds_bucket{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", destination_service_namespace=~"$app"}[1h]), "namespace", "$1", "destination_service_namespace", "(.*)"))) >= 0
+        column: p95
+        unit: ms
+        decimals: 0
+      - expr: round(sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform", namespace=~"$app"}[24h])))
+        column: Restarts 24h
+        decimals: 0
+        thresholds: [[orange, 1], [red, 5]]
+      - expr: count by (namespace) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled", namespace!~"$platform", namespace=~"$app"} == 1)
+        column: OOMKilled
+        decimals: 0
+        thresholds: [[red, 1]]
+      - expr: count by (namespace) (kube_pod_status_ready{condition="false", namespace!~"$platform", namespace=~"$app"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1)
+        column: Not ready
+        decimals: 0
+        thresholds: [[red, 1]]
+      - expr: sum by (namespace) (label_replace(canary_check{canary_namespace!~"$platform", canary_namespace=~"$app"}, "namespace", "$1", "canary_namespace", "(.*)"))
+        column: Canaries failing
+        decimals: 0
+        thresholds: [[red, 1]]
+      - expr: max by (namespace) (100 * sum by (namespace, pod, container) (container_memory_working_set_bytes{container!="", namespace!~"$platform", namespace=~"$app"}) / sum by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory", namespace!~"$platform", namespace=~"$app"}))
+        column: Memory of limit
+        unit: percent
+        decimals: 0
+        thresholds: [[orange, 80], [red, 90]]
+      - expr: max by (namespace) (100 * (1 - kubelet_volume_stats_available_bytes{namespace!~"$platform", namespace=~"$app"} / kubelet_volume_stats_capacity_bytes{namespace!~"$platform", namespace=~"$app"}))
+        column: Fullest volume
+        unit: percent
+        decimals: 0
+        thresholds: [[orange, 80], [red, 90]]
+      - expr: count by (namespace) (ALERTS{alertstate="firing", severity=~"warning|critical", namespace!~"$platform", namespace=~"$app"})
+        column: Alerts
+        decimals: 0
+        thresholds: [[orange, 1], [red, 3]]
+    link:
+      title: Network
+      url: /d/network
+  - row: Last 7 days
+    y: 18
+  - title: Restarts by app
+    type: timeseries
+    grid: [0, 19, 12, 8]
+    description: Container restarts per hour, for apps that restarted in the range.
+    query: sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform", namespace=~"$app"}[1h])) > 0
+    legend: "{{namespace}}"
+    unit: short
+    min: 0
+    link:
+      title: Kubernetes / Compute Resources / Namespace (Pods)
+      url: /d/85a562078cdf77779eaa1add43ccec1e
+  - title: Pods not ready by app
+    type: state-timeline
+    grid: [12, 19, 12, 8]
+    description: App pods not Ready over the range, for apps that had any. Dark is healthy.
+    query: count by (namespace) (kube_pod_status_ready{condition="false", namespace!~"$platform", namespace=~"$app"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1)
+    legend: "{{namespace}}"
+    thresholds: [[orange, 1], [red, 2]]
+    base: "#2c3235"
+    link:
+      title: Kubernetes / Views / Pods
+      url: /d/k8s_views_pods
