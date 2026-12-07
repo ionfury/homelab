@@ -12,9 +12,11 @@ OK = {
     "state-timeline": "#2c3235",
     "table": "text",
     "timeseries": "#5794f2",
+    "geomap": "#5794f2",
 }
 REDUCE = {"calcs": ["lastNotNull"], "fields": "", "values": False}
-INSTANT = {"stat", "bargauge", "table"}
+INSTANT = {"stat", "bargauge", "table", "geomap"}
+TABLE = {"table", "geomap"}
 
 
 def steps(base, thresholds):
@@ -40,7 +42,7 @@ def targets(panel):
         }
         if panel["type"] in INSTANT:
             target.update(instant=True, range=False)
-        if panel["type"] == "table":
+        if panel["type"] in TABLE:
             target["format"] = "table"
         out.append(target)
     return out
@@ -151,12 +153,37 @@ def state_timeline(panel, fc):
     }
 
 
+def geomap(panel, fc):
+    if "lookup" not in panel:
+        raise SystemExit(f"{panel.get('title')}: geomap needs lookup, the label holding an ISO country code")
+    return {
+        "view": {"id": "zero", "lat": 30, "lon": 10, "zoom": 1.4, "allLayers": True},
+        "basemap": {"type": "default", "name": "Basemap"},
+        "controls": {"showZoom": True, "mouseWheelZoom": False, "showAttribution": True},
+        "tooltip": {"mode": "details"},
+        "layers": [{
+            "type": "markers",
+            "name": panel.get("title") or "Markers",
+            "tooltip": True,
+            "location": {"mode": "lookup", "lookup": panel["lookup"], "gazetteer": "public/gazetteer/countries.json"},
+            "config": {
+                "showLegend": False,
+                "size": {"field": "Value", "fixed": 5, "min": 3, "max": 24},
+                "color": {"fixed": OK["geomap"]},
+                "fillOpacity": 0.5,
+                "symbol": {"mode": "fixed", "fixed": "img/icons/marker/circle.svg"},
+            },
+        }],
+    }
+
+
 OPTIONS = {
     "stat": stat,
     "timeseries": timeseries,
     "bargauge": bargauge,
     "table": table,
     "state-timeline": state_timeline,
+    "geomap": geomap,
 }
 
 
