@@ -40,6 +40,7 @@ You do not open PRs, merge, or write to Grafana. Every cluster command passes `-
    - `.claude/scripts/check-dashboard.sh --context live kubernetes/platform/config/monitoring/dashboards/<uid>.json` exits 0.
    - `kubectl kustomize kubernetes/platform/config/monitoring | yq 'select(.metadata.name == "<configmap>") | .metadata'` shows the `grafana_dashboard` label, the `grafana_folder` annotation and the namespace.
    - `task k8s:validate` exits 0.
+   - `mise exec -- task k8s:flate` exits 0. Warnings about other charts' unused values are not yours; one naming a file you changed is.
 5. Commit and push. `git add -A kubernetes/platform/config/monitoring`, commit with the message you were given (or, if none, a Conventional Commit `feat(monitoring): ...` whose body says what the dashboard answers and what it replaced), then `git push -u origin <branch>`.
 
 ## Report
