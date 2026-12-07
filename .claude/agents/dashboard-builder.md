@@ -37,7 +37,7 @@ You do not commit, push, open PRs, or write to Grafana. Every cluster command pa
 4. Check, in this order, and keep each command's last lines for the report:
    - `python3 .claude/skills/dashboarding/build.py <spec> <json> --check` exits 0.
    - `.claude/scripts/check-dashboard.sh --context live kubernetes/platform/config/monitoring/dashboards/<uid>.json` exits 0.
-   - `kubectl kustomize kubernetes/platform/config/monitoring | grep -A8 'name: <configmap>'` shows the label, the annotation and the namespace.
+   - `kubectl kustomize kubernetes/platform/config/monitoring | yq 'select(.metadata.name == "<configmap>") | .metadata'` shows the `grafana_dashboard` label, the `grafana_folder` annotation and the namespace.
    - `task k8s:validate` exits 0.
 
 ## Report
