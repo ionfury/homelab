@@ -57,6 +57,8 @@ Read the PNG and compare it with the mock: same panels, same order, same colours
 
 Done when the render answers the brief's questions the way the mock does.
 
+When the owner wants to click through it, run `preview.sh` with `--keep` and give them `https://grafana.internal.tomnowak.work/d/wip-<uid>`. Delete it when they are done: run `preview.sh` again without `--keep`.
+
 ## PR
 
 Push the builder's branch and open a draft PR with `gh pr create --repo ionfury/homelab --base main --draft`. The body is 2-3 sentences plus the mock link; attach or link the render. The owner merges.
