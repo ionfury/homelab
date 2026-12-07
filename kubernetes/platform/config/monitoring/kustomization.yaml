@@ -61,3 +61,13 @@ configMapGenerator:
         grafana_dashboard: "true"
       annotations:
         grafana_folder: Home
+  - name: grafana-dashboard-storage
+    namespace: monitoring
+    files:
+      - storage.json=dashboards/storage.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
