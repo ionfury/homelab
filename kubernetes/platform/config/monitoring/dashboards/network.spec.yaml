@@ -51,7 +51,7 @@ panels:
     grid: [12, 0, 4, 4]
     description: Packets per second denied by network policy, from Hubble. HubblePolicyDropsSustained fires above 5/s from one namespace for 15 minutes.
     query: sum(rate(hubble_drop_total{reason="POLICY_DENIED"}[5m])) or vector(0)
-    unit: pps
+    unit: "suffix: p/s"
     decimals: 2
     thresholds: [[orange, 5], [red, 50]]
   - title: Soonest certificate
@@ -159,7 +159,7 @@ panels:
     description: Packets denied by network policy, by the namespace that sent them. An empty namespace is a node or an outside peer. Inspect with hubble observe --verdict DROPPED.
     query: sum by (source_namespace) (rate(hubble_drop_total{reason="POLICY_DENIED", source_namespace=~"$namespace"}[$__rate_interval])) > 0
     legend: "{{source_namespace}}"
-    unit: pps
+    unit: "suffix: p/s"
     link:
       title: Kubernetes / Networking / Namespace (Pods)
       url: /d/8b7a8b326d7a6f1f04244066368c67af

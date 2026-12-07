@@ -280,7 +280,7 @@
               }
             ]
           },
-          "unit": "pps",
+          "unit": "suffix: p/s",
           "decimals": 2
         },
         "overrides": []
@@ -1247,7 +1247,7 @@
               }
             ]
           },
-          "unit": "pps",
+          "unit": "suffix: p/s",
           "links": [
             {
               "title": "Kubernetes / Networking / Namespace (Pods)",
