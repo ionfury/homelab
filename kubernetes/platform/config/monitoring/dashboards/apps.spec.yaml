@@ -46,7 +46,7 @@ panels:
     thresholds: [[orange, 1], [red, 3]]
   - title: App health
     type: table
-    grid: [0, 4, 24, 14]
+    grid: [0, 4, 24, 23]
     description: One row per app namespace. Gateway columns cover the last hour and are blank for apps with no route; restarts cover 24 hours. OOMKilled counts containers whose last exit was an out-of-memory kill; memory of limit is the container closest to its memory limit. Network has traffic trends, Storage the volumes.
     join: namespace
     columns:
@@ -72,11 +72,11 @@ panels:
         column: Restarts 24h
         decimals: 0
         thresholds: [[orange, 1], [red, 5]]
-      - expr: count by (namespace) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled", namespace!~"$platform", namespace=~"$app"} == 1)
+      - expr: count by (namespace) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled", namespace!~"$platform", namespace=~"$app"} == 1) or 0 * count by (namespace) (kube_pod_info{namespace!~"$platform", namespace=~"$app"})
         column: OOMKilled
         decimals: 0
         thresholds: [[red, 1]]
-      - expr: count by (namespace) (kube_pod_status_ready{condition="false", namespace!~"$platform", namespace=~"$app"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1)
+      - expr: count by (namespace) (kube_pod_status_ready{condition="false", namespace!~"$platform", namespace=~"$app"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1) or 0 * count by (namespace) (kube_pod_info{namespace!~"$platform", namespace=~"$app"})
         column: Not ready
         decimals: 0
         thresholds: [[red, 1]]
@@ -94,20 +94,17 @@ panels:
         unit: percent
         decimals: 0
         thresholds: [[orange, 80], [red, 90]]
-      - expr: count by (namespace) (ALERTS{alertstate="firing", severity=~"warning|critical", namespace!~"$platform", namespace=~"$app"})
+      - expr: count by (namespace) (ALERTS{alertstate="firing", severity=~"warning|critical", namespace!~"$platform", namespace=~"$app"}) or 0 * count by (namespace) (kube_pod_info{namespace!~"$platform", namespace=~"$app"})
         column: Alerts
         decimals: 0
         thresholds: [[orange, 1], [red, 3]]
-    link:
-      title: Network
-      url: /d/network
   - row: Last 7 days
-    y: 18
+    y: 27
   - title: Restarts by app
     type: timeseries
-    grid: [0, 19, 12, 8]
+    grid: [0, 28, 12, 8]
     description: Container restarts per hour, for apps that restarted in the range.
-    query: sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform", namespace=~"$app"}[1h])) > 0
+    query: sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform", namespace=~"$app"}[1h])) and on (namespace) (sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform", namespace=~"$app"}[7d] @ end())) >= 1)
     legend: "{{namespace}}"
     unit: short
     min: 0
@@ -116,7 +113,7 @@ panels:
       url: /d/85a562078cdf77779eaa1add43ccec1e
   - title: Pods not ready by app
     type: state-timeline
-    grid: [12, 19, 12, 8]
+    grid: [12, 28, 12, 8]
     description: App pods not Ready over the range, for apps that had any. Dark is healthy.
     query: count by (namespace) (kube_pod_status_ready{condition="false", namespace!~"$platform", namespace=~"$app"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1)
     legend: "{{namespace}}"

@@ -146,6 +146,8 @@ def bargauge(panel, fc):
 
 
 def table(panel, fc):
+    if "join" in panel:
+        fc["custom"] = {"minWidth": 70}
     return {"showHeader": True, "cellHeight": "sm", "footer": {"show": False, "reducer": ["sum"], "fields": ""}}
 
 
