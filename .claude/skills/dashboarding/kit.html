@@ -1,0 +1,158 @@
+<meta charset="utf-8">
+<title>Dashboard Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a dashboard design for the owner to review
+   IDEA Grafana itself, rendered faithfully from the same spec build.py turns into JSON
+   PICTURE the dashboard on Grafana's 24-column grid, filled with live Prometheus data
+   COLOUR Grafana dark: #111217 ground, #181b1f panels, #ccccdc ink; colour only for thresholds crossed
+   TYPE Inter, Roboto Mono for queries
+   LAYOUT title and brief, tabs when there are several specs, the mock, then the panel spec table */
+:root{color-scheme:dark;--bg:#0b0c0e;--canvas:#111217;--panel:#181b1f;--edge:rgba(204,204,220,.12);--ink:#ccccdc;--dim:rgba(204,204,220,.62);--faint:rgba(204,204,220,.08)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;font-weight:600;color:#fff}
+p,li{color:var(--dim);max-width:78ch}
+.brief{margin:6px 0 0;padding-left:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs a{color:var(--dim);text-decoration:none;padding:9px 14px;border:1px solid var(--edge);border-radius:4px;font-weight:500;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.tabs a[aria-current=true]{color:#fff;background:var(--panel);border-color:#5794f2}
+.scroll{overflow-x:auto}
+.frame{border:1px solid var(--edge);border-radius:4px;background:var(--canvas)}
+.gf{min-width:1180px;padding:10px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-auto-rows:30px;gap:8px}
+.row{display:flex;align-items:end;font-weight:500;font-size:14px;padding:0 2px 2px;border-bottom:1px solid var(--faint)}
+.p{background:var(--panel);border:1px solid var(--edge);border-radius:2px;display:flex;flex-direction:column;overflow:hidden}
+.p>header{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden}
+.p>header i{font-style:normal;color:var(--dim);font-size:11px;font-weight:400;font-family:"Roboto Mono",monospace}
+.b{flex:1;padding:0 8px 8px;display:flex;flex-direction:column;min-height:0}
+.stat{flex:1;display:flex;align-items:center;justify-content:space-around;gap:12px;white-space:nowrap;font-weight:500}
+.stat div{display:flex;flex-direction:column;align-items:center}
+.stat small{font-size:13px;color:var(--ink);font-weight:400}
+.fig{position:relative;flex:1;min-height:40px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:11px Inter,sans-serif;fill:var(--dim)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);padding-top:4px}
+.leg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.leg i{width:12px;height:3px;border-radius:2px}
+.leg b{color:var(--ink);font-weight:500}
+.bg{display:grid;gap:7px;align-content:center;flex:1}
+.bg div{display:grid;grid-template-columns:max-content minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:12.5px}
+.bg .t{height:14px;background:var(--faint);border-radius:2px;overflow:hidden}
+.bg .t i{display:block;height:100%}
+.bg .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{color:#5794f2;text-align:left;font-weight:500;padding:5px 6px;border-bottom:1px solid var(--edge)}
+table.t td{padding:5px 6px;border-bottom:1px solid var(--faint);white-space:nowrap}
+.spec{margin-top:18px}
+.spec table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.spec th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--edge)}
+.spec td{padding:6px 8px;border-bottom:1px solid var(--faint);vertical-align:top}
+.spec code{font-family:"Roboto Mono",monospace;font-size:12px;overflow-wrap:anywhere}
+.none{color:var(--dim);font-size:13px;margin:auto}
+</style>
+
+<section class="band">
+  <h1 id="title"></h1>
+  <p id="note"></p>
+  <ul class="brief" id="brief"></ul>
+</section>
+<section class="band" style="padding-top:0">
+  <nav class="tabs" id="tabs"></nav>
+  <div class="frame scroll"><div class="gf" id="gf"></div></div>
+  <div class="spec scroll"><table><thead><tr><th>Panel</th><th>Type</th><th>Grid x, y, w, h</th><th>Queries</th></tr></thead><tbody id="spec"></tbody></table></div>
+</section>
+
+<script>
+{
+const MOCKS=/*MOCKS*/[];
+const NAMED={orange:'#ff9830',red:'#f2495c',green:'#73bf69',blue:'#5794f2',yellow:'#fade2a',purple:'#b877d9',text:'#ccccdc'};
+const OK={stat:'text',bargauge:'#8e8e9e','state-timeline':'#2c3235',table:'text',timeseries:'#5794f2'};
+const PAL=['#73bf69','#fade2a','#5794f2','#ff9830','#f2495c','#b877d9','#8ab8ff'];
+const col=c=>NAMED[c]||c;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs=p=>p.query!==undefined?[{expr:p.query,legend:p.legend||''}]:(p.queries||[]);
+const lastOf=v=>{for(let i=v.length-1;i>=0;i--)if(v[i]!=null)return v[i];return null};
+function level(v,base,th){let c=base;for(const [k,t] of th||[])if(v!=null&&v>=t)c=k;return col(c)}
+function fmt(v,unit,dec){
+  if(v==null)return 'No data';
+  const d=dec??(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2);const n=(+v.toFixed(d)).toLocaleString('en-US',{minimumFractionDigits:dec??0,maximumFractionDigits:d});
+  unit=unit||'short';
+  if(unit.startsWith('suffix:'))return n+unit.slice(7).trim();
+  if(unit.startsWith('prefix:'))return unit.slice(7).trim()+n;
+  return ({percent:n+'%',reqps:n+' req/s',watt:n+' W',celsius:n+' °C',currencyUSD:'$'+n,ms:n+' ms',s:n+' s',bytes:n+' B'})[unit]||n;
+}
+function cell(p,i){return p.__data}
+
+const R={
+ stat(p,s){
+  if(!s.length)return `<div class="none">No data</div>`;
+  const size=p.size||Math.min(44,Math.max(16,p.grid[3]*9));
+  return `<div class="stat" style="font-size:${size}px">${s.map(x=>{
+    const q=qs(p)[x.q]||{};const c=level(x.value,q.base||p.base||OK.stat,q.thresholds||p.thresholds);
+    if(p.text==='name')return `<div style="color:var(--ink);font-size:${p.size||16}px">${esc(x.name)}</div>`;
+    const name=p.text==='value_and_name'?`<small>${esc(x.name)}</small>`:'';
+    return `<div>${name}<span style="color:${c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
+ bargauge(p,s){
+  const lo=p.min??0,hi=p.max??100;
+  return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,q.base||p.base||OK.bargauge,q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
+    return `<div><span>${esc(x.name)}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span class="v" style="color:${c==col(OK.bargauge)?'var(--ink)':c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
+ table(p,s){
+  const cols=p.columns||{};const keys=Object.keys(cols);
+  if(!s.length)return `<div class="none">No data</div>`;
+  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
+ timeseries(p,s,id){return `<div class="fig" data-ts="${id}"></div><div class="leg">${s.map((x,i)=>`<span><i style="background:${tsColor(p,x,i)}"></i>${esc(x.name)} <b>${esc(fmt(lastOf(x.v),(qs(p)[x.q]||{}).unit||p.unit,p.decimals))}</b></span>`).join('')}</div>`},
+ 'state-timeline'(p,s,id){return `<div class="fig" data-st="${id}"></div>`}
+};
+function tsColor(p,x,i){const q=qs(p)[x.q]||{};if(q.color)return col(q.color);if(qs(p).length===1&&!(q.legend||'').includes('{{'))return col(OK.timeseries);return PAL[i%PAL.length]}
+function nice(m){if(!(m>0))return 1;const e=10**Math.floor(Math.log10(m));const f=m/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+
+let CUR;
+function ticks(W,n){const out=[];const {start,step}=CUR.data;const end=start+(n-1)*step;const day=86400;for(let t=Math.ceil(start/day)*day;t<=end;t+=day)out.push(t);return out.filter((_,i)=>W>700||i%2==0)}
+const day=t=>new Date(t*1000).toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'});
+function drawTS(el){
+  const i=+el.dataset.ts,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H||!s.length)return;
+  const n=s[0].v.length,right=s.filter(x=>(qs(p)[x.q]||{}).axis==='right'),left=s.filter(x=>(qs(p)[x.q]||{}).axis!=='right');
+  const mx=a=>nice(Math.max(0,...a.flatMap(x=>x.v.filter(v=>v!=null)))*1.1);
+  const lmax=p.max??mx(left),lmin=p.min??0,rmax=right.length?mx(right):1;
+  const L=44,Rm=right.length?44:8,T=6,B=20,sx=k=>L+k*(W-L-Rm)/(n-1),sy=(v,m,mn)=>T+(H-T-B)*(1-(v-mn)/((m-mn)||1));
+  const lu=(qs(p).find(q=>q.axis!=='right')||{}).unit||p.unit,ru=(qs(p).find(q=>q.axis==='right')||{}).unit;
+  let g='';
+  for(let k=0;k<=4;k++){const v=lmin+(lmax-lmin)*k/4,y=sy(v,lmax,lmin);g+=`<line x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}" stroke="rgba(204,204,220,.07)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${esc(fmt(v,lu,v<10&&v%1?1:0))}</text>`;if(right.length)g+=`<text x="${W-Rm+6}" y="${y+4}">${esc(fmt(rmax*k/4,ru,1))}</text>`}
+  ticks(W,n).forEach(t=>{const x=sx((t-CUR.data.start)/CUR.data.step);g+=`<text x="${x}" y="${H-4}" text-anchor="middle">${day(t)}</text>`});
+  s.forEach((x,k)=>{const q=qs(p)[x.q]||{},m=q.axis==='right'?rmax:lmax,mn=q.axis==='right'?0:lmin,c=tsColor(p,x,k);
+    const pts=x.v.map((v,j)=>v==null?null:`${sx(j).toFixed(1)},${sy(v,m,mn).toFixed(1)}`).filter(Boolean).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.2"/>`});
+  el.innerHTML=`<svg>${g}</svg>`;
+}
+function drawST(el){
+  const i=+el.dataset.st,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H||!s.length)return;
+  const n=s[0].v.length,L=Math.max(...s.map(x=>x.name.length))*6.4+14,B=20,rh=(H-B)/s.length,cw=(W-L)/n;let g='';
+  s.forEach((x,r)=>{const q=qs(p)[x.q]||{};const y=r*rh;g+=`<text x="${L-8}" y="${y+rh/2+4}" text-anchor="end" style="fill:var(--ink)">${esc(x.name)}</text>`;
+    const cc=v=>v==null?'transparent':level(v,q.base||p.base||OK['state-timeline'],q.thresholds||p.thresholds);
+    let a=0;while(a<n){const c=cc(x.v[a]);let b=a;while(b<n&&cc(x.v[b])===c)b++;g+=`<rect x="${L+a*cw}" y="${y+2}" width="${Math.max(1,(b-a)*cw-1)}" height="${rh-4}" fill="${c}" rx="1"/>`;a=b}});
+  ticks(W,n).forEach(t=>{const x=L+((t-CUR.data.start)/CUR.data.step)*cw;g+=`<text x="${x}" y="${H-4}" text-anchor="middle">${day(t)}</text>`});
+  el.innerHTML=`<svg>${g}</svg>`;
+}
+
+const gf=document.getElementById('gf');
+function render(k){
+  const idx=Math.max(0,MOCKS.findIndex(m=>m.spec.uid===k));CUR=MOCKS[idx];const spec=CUR.spec;
+  document.getElementById('title').textContent=MOCKS.length>1?'Dashboard options':spec.title;
+  document.getElementById('note').textContent=`Every panel is filled from live Prometheus, ${new Date(CUR.data.start*1000).toUTCString().slice(5,16)} to now. Only Grafana panel types on Grafana's 24-column grid; build.py turns the same spec into the dashboard JSON.`;
+  document.getElementById('brief').innerHTML=(spec.brief||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('tabs').innerHTML=MOCKS.length>1?MOCKS.map((m,j)=>`<a href="#${esc(m.spec.uid)}" aria-current="${j===idx}">${esc(m.spec.option||m.spec.title)}</a>`).join(''):'';
+  gf.innerHTML=spec.panels.map((p,i)=>{
+    if(p.row!==undefined)return `<div class="row" style="grid-column:1/-1;grid-row:${p.y+1}/span 1">${esc(p.row)}</div>`;
+    const [x,y,w,h]=p.grid;const body=(R[p.type]||(()=>`<div class="none">unknown type</div>`))(p,CUR.data.panels[i],i);
+    return `<section class="p" style="grid-column:${x+1}/span ${w};grid-row:${y+1}/span ${h}">${p.title?`<header><span>${esc(p.title)}</span><i>${esc(p.type)}</i></header>`:''}<div class="b" ${p.title?'':'style="padding-top:8px"'}>${body}</div></section>`}).join('');
+  document.getElementById('spec').innerHTML=spec.panels.filter(p=>p.row===undefined).map(p=>`<tr><td>${esc(p.title||'(untitled)')}</td><td>${esc(p.type)}</td><td>${p.grid.join(', ')}</td><td>${qs(p).map(q=>`<code>${esc(q.expr)}</code>`).join('<br>')}</td></tr>`).join('');
+  draw();
+}
+function draw(){gf.querySelectorAll('[data-ts]').forEach(drawTS);gf.querySelectorAll('[data-st]').forEach(drawST)}
+const ro=new ResizeObserver(draw);ro.observe(gf);
+const go=()=>render(decodeURIComponent(location.hash.slice(1)));
+addEventListener('hashchange',go);go();
+}
+</script>
