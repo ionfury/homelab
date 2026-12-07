@@ -5,3 +5,6 @@ prometheusServiceMonitor:
   enabled: true
   labels:
     release: kube-prometheus-stack
+secretsExporter:
+  excludeLabels:
+    - controller.cert-manager.io/fao=true

@@ -24,7 +24,7 @@ spec:
 
         - alert: CertificateExpiringSoon24h
           expr: |
-            certmanager_certificate_expiration_timestamp_seconds{name!="istiod"} - time() < 86400
+            certmanager_certificate_expiration_timestamp_seconds - time() < 86400
           for: 1h
           labels:
             severity: critical
@@ -34,6 +34,19 @@ spec:
               Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
               will expire in less than 24 hours. This is a P1 incident - expired
               certificates cause outages.
+
+        - alert: CertificateRenewalOverdue
+          expr: |
+            time() - certmanager_certificate_renewal_timestamp_seconds > 6 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} renewal is overdue"
+            description: >-
+              Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
+              passed its renewal time more than 6 hours ago and has not been
+              renewed. Verify cert-manager is issuing certificates.
 
         - alert: CertificateRenewalFailure
           expr: |
