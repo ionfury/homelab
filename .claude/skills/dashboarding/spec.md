@@ -1,0 +1,48 @@
+# Dashboard spec
+
+One YAML file per dashboard, `kubernetes/platform/config/monitoring/dashboards/<uid>.spec.yaml`. `build.py` turns it into Grafana JSON and `mock.sh` into an HTML mock. Keys that are not listed here are ignored by both, so a new display need means a new key in `build.py` and `kit.html` together.
+
+`kubernetes/platform/config/monitoring/dashboards/platform-home.spec.yaml` is the reference.
+
+## Dashboard
+
+| Key | Meaning |
+|---|---|
+| `uid`, `title` | Grafana uid and title. The uid is the URL; keep it stable. |
+| `configmap`, `folder` | ConfigMap name and `grafana_folder` annotation, used when wiring the kustomization. |
+| `tags`, `time`, `refresh` | Tags, default range (`7d`, `24h`), refresh (`1m`). |
+| `links: dashboards` | Adds the dashboards dropdown. |
+| `constants` | `name: { value, label }`. Hidden constant variables, used as `$name` in queries. |
+| `brief` | List of questions the dashboard answers. Shown in the mock only. |
+| `option` | Tab name when several specs are mocked together. Mock only. |
+| `panels` | List of panels and rows, below. |
+
+## Panels
+
+A row is `{ row: <title>, y: <row> }`. A panel:
+
+| Key | Meaning |
+|---|---|
+| `title`, `description` | Header and hover text. Omit `title` for a strip with no header. |
+| `type` | `stat`, `timeseries`, `bargauge`, `table`, `state-timeline`. |
+| `grid` | `[x, y, w, h]` on the 24-column grid; `build.py` rejects overlaps and overflow. |
+| `query` + `legend` | One query, or `queries:` a list of `{ expr, legend, unit, color, axis: right, thresholds, base }`. |
+| `unit`, `decimals`, `min`, `max` | Grafana units: `percent`, `reqps`, `watt`, `celsius`, `currencyUSD`, `ms`, `s`, `short`, `suffix: h`. |
+| `thresholds` | `[[colour, from], ...]` above the base. |
+| `base` | Colour below the first threshold. Defaults to the house neutral for the type. |
+| `link` | `{ title, url }` drill-down to another dashboard (`/d/<uid>`). |
+| `text`, `size` | Stat only: `value`, `name` or `value_and_name`, and a fixed value font size. |
+| `names` | Bar gauge only: `left` (default) or `top`. |
+| `columns`, `colors` | Table only: `{ label: Header }` in order, and `{ label: { value: colour } }`. |
+
+Stat, bar gauge and table queries run instant; timeseries and state-timeline run over the range. Use `$__rate_interval` in `rate()`.
+
+## House style
+
+- Colour marks a problem. Healthy values are neutral: stat text, grey bars, a dark timeline, blue single-series lines. Thresholds add orange and red only.
+- A status tile counts bad things, so 0 is the calm state.
+- Anything over a threshold is named somewhere on the page: the alert, the volume, the node.
+- Trends share one range and sit side by side. Single numbers have no sparkline.
+- No gauges. Stat for a number, bar gauge for a comparison by name, timeseries for change, state-timeline for health over time, table for lists.
+- Agree with the alerts: use the alert's debounced condition (`ALERTS{alertname=...}`) rather than a raw info metric that flaps.
+- Status tiles first, then what needs attention by name, then trends, then capacity.
