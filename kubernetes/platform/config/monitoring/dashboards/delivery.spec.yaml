@@ -88,7 +88,7 @@ panels:
     y: 6
   - title: Failing now
     type: table
-    grid: [0, 7, 10, 8]
+    grid: [0, 7, 12, 8]
     description: HelmReleases and Kustomizations not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.
     query: ((time() - ALERTS_FOR_STATE{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}, "alertstate", "Failing", "alertstate", "firing"), "alertstate", "Pending", "alertstate", "pending"))
     unit: "suffix: h"
@@ -108,7 +108,7 @@ panels:
       url: /d/flux-cluster
   - title: Flux failures, 7 days
     type: state-timeline
-    grid: [10, 7, 14, 8]
+    grid: [12, 7, 12, 8]
     description: HelmReleases and Kustomizations whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.
     query: max by (name) (2 * max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval]) or max_over_time(ALERTS{alertstate="pending", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[7d] @ end()))
     legend: "{{name}}"
