@@ -10,6 +10,7 @@ SINCE=""
 SNAPSHOT=""
 BASELINE=""
 PROBE=0
+ALSO=()
 APPS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -20,13 +21,15 @@ while [[ $# -gt 0 ]]; do
         --baseline) BASELINE="${2:-}"; shift; [[ $# -gt 0 ]] && shift ;;
         --baseline=*) BASELINE="${1#--baseline=}"; shift ;;
         --probe) PROBE=1; shift ;;
+        --also) ALSO+=("${2:-}"); shift; [[ $# -gt 0 ]] && shift ;;
+        --also=*) ALSO+=("${1#--also=}"); shift ;;
         -h|--help) APPS=(); break ;;
         *) APPS+=("$1"); shift ;;
     esac
 done
 
 if [[ ${#APPS[@]} -eq 0 ]]; then
-    echo "Usage: $(basename "$0") --context <cluster> [--since <RFC3339>] [--probe] [--snapshot <file> | --baseline <file>] <app>..." >&2
+    echo "Usage: $(basename "$0") --context <cluster> [--since <RFC3339>] [--probe] [--also <ns>/<resource>/<name>]... [--snapshot <file> | --baseline <file>] <app>..." >&2
     echo "Read-only. After an app-folder migration merges, checks that each app's Kustomization owns apps/<app>," >&2
     echo "its HelmRelease is Ready, owned by that Kustomization and free of the legacy valuesFrom, its pods are Ready" >&2
     echo "and its canary (if any) passes." >&2
@@ -35,6 +38,9 @@ if [[ ${#APPS[@]} -eq 0 ]]; then
     echo "  --snapshot   before the merge: record UIDs of the namespace, PVCs, PV bindings, services, LB IPs, pods," >&2
     echo "               restart counts and the Helm revision to <file>, then exit" >&2
     echo "  --baseline   after the merge: fail on any difference from that snapshot" >&2
+    echo "  --also       an object outside the app's namespace that the app folder owns; its UID and generation join the" >&2
+    echo "               snapshot. A CNPG Cluster also adds its instance PVCs and pods and must be healthy, fully ready," >&2
+    echo "               continuously archiving and have its last backup succeeded" >&2
     echo "Exits 0 when all are green, 1 when any is red, 2 on usage or read errors." >&2
     exit 2
 fi
@@ -70,6 +76,33 @@ identity() {
         services: ($services.items | map({key: .metadata.name, value: {uid: .metadata.uid, lb: ([.status.loadBalancer.ingress[]?.ip] | join(","))}}) | from_entries),
         pods: ($pods.items | map(select(.status.phase != "Succeeded")) | map({key: .metadata.name, value: {uid: .metadata.uid, restarts: ([.status.containerStatuses[]?.restartCount] | add // 0)}}) | from_entries)
     }'
+}
+
+is_cnpg_cluster() {
+    jq -e '.kind == "Cluster" and (.apiVersion | startswith("postgresql.cnpg.io/"))' >/dev/null <<<"$1"
+}
+
+also_identity() {
+    local spec="$1" ns resource name obj extra="{}" pvcs pods
+    IFS=/ read -r ns resource name <<<"$spec"
+    obj=$(read_json -n "$ns" get "$resource" "$name")
+    if is_cnpg_cluster "$obj"; then
+        pvcs=$(read_json -n "$ns" get pvc -l "cnpg.io/cluster=$name")
+        pods=$(read_json -n "$ns" get pods -l "cnpg.io/cluster=$name")
+        extra=$(jq -cn --argjson pvcs "$pvcs" --argjson pods "$pods" '{
+            pvcs: ($pvcs.items | map({key: .metadata.name, value: {uid: .metadata.uid, pv: .spec.volumeName}}) | from_entries),
+            pods: ($pods.items | map(select(.status.phase != "Succeeded")) | map({key: .metadata.name, value: {uid: .metadata.uid, restarts: ([.status.containerStatuses[]?.restartCount] | add // 0)}}) | from_entries)
+        }')
+    fi
+    jq -cn --argjson o "$obj" --argjson extra "$extra" '{uid: $o.metadata.uid, generation: $o.metadata.generation} + $extra'
+}
+
+cnpg_health() {
+    jq -r '[
+        (if .status.phase != "Cluster in healthy state" then "phase \(.status.phase)" else empty end),
+        (if (.status.readyInstances // 0) != .spec.instances then "ready instances \(.status.readyInstances // 0)/\(.spec.instances)" else empty end),
+        (.status.conditions[]? | select(.type == "Ready" or .type == "ContinuousArchiving" or .type == "LastBackupSucceeded") | select(.status != "True") | "\(.type)=\(.status)")
+    ] | .[]' <<<"$1"
 }
 
 identity_diff() {
@@ -109,6 +142,11 @@ if [[ -n "$SNAPSHOT" ]]; then
         current=$(identity "$namespace" "$revision")
         snapshot=$(jq -c --arg app "$app" --argjson id "$current" '. + {($app): $id}' <<<"$snapshot")
         printf '%s' "$current" | jq -r --arg app "$app" '"\($app): namespace \(.namespace), helm revision \(.helm_revision), \(.pvcs | length) PVCs, \(.services | length) services, \(.pods | length) pods"'
+    done
+    for spec in ${ALSO[@]+"${ALSO[@]}"}; do
+        current=$(also_identity "$spec")
+        snapshot=$(jq -c --arg spec "$spec" --argjson id "$current" '._also += {($spec): $id}' <<<"$snapshot")
+        printf '%s' "$current" | jq -r --arg spec "$spec" '"also \($spec): generation \(.generation)\(if .pvcs then ", \(.pvcs | length) PVCs, \(.pods | length) pods" else "" end)"'
     done
     jq . <<<"$snapshot" > "$SNAPSHOT"
     echo "snapshot written to $SNAPSHOT"
@@ -202,6 +240,37 @@ for app in "${APPS[@]}"; do
     else
         red=1
         echo "RED $app"
+        printf '  %s\n' "${reasons[@]}"
+    fi
+done
+
+for spec in ${ALSO[@]+"${ALSO[@]}"}; do
+    reasons=()
+    IFS=/ read -r also_ns also_resource also_name <<<"$spec"
+    obj=$(read_json -n "$also_ns" get "$also_resource" "$also_name")
+    if is_cnpg_cluster "$obj"; then
+        while read -r line; do
+            [[ -n "$line" ]] && reasons+=("CNPG $line")
+        done < <(cnpg_health "$obj")
+        jq -r --arg spec "$spec" '"also \($spec): \(.status.phase), \(.status.readyInstances // 0)/\(.spec.instances) ready, last backup \(.status.lastSuccessfulBackup // "none")"' <<<"$obj"
+    fi
+    if [[ -n "$BASELINE" ]]; then
+        before=$(jq -c --arg spec "$spec" '._also[$spec] // empty' "$BASELINE")
+        if [[ -z "$before" ]]; then
+            reasons+=("no baseline for $spec in $BASELINE")
+        else
+            diff=$(identity_diff "$before" "$(also_identity "$spec")")
+            while read -r line; do
+                [[ -n "$line" ]] && reasons+=("changed since baseline: $line")
+            done <<<"$diff"
+            [[ -n "$diff" ]] || echo "also $spec: UID, generation$(is_cnpg_cluster "$obj" && echo ", instance PVCs, PV bindings, pods and restarts") match the baseline"
+        fi
+    fi
+    if [[ ${#reasons[@]} -eq 0 ]]; then
+        echo "GREEN also $spec"
+    else
+        red=1
+        echo "RED also $spec"
         printf '  %s\n' "${reasons[@]}"
     fi
 done
