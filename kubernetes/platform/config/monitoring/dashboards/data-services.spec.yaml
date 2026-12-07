@@ -37,7 +37,7 @@ panels:
     query: max(cnpg_collector_pg_wal_archive_status{job=~"database/($cluster)", value="ready"})
     decimals: 0
     thresholds: [[orange, 11], [red, 101]]
-  - title: PG backup age
+  - title: Backup age
     type: stat
     grid: [9, 0, 3, 4]
     description: Hours since the stalest cluster's last base backup. CNPGBackupStale fires at 48 hours.
@@ -59,7 +59,7 @@ panels:
     unit: percent
     decimals: 0
     thresholds: [[orange, 80], [red, 90]]
-  - title: Cache memory
+  - title: Cache use
     type: stat
     grid: [18, 0, 3, 4]
     description: Fullest Dragonfly pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.

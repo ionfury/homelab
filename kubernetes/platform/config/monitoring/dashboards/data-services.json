@@ -238,7 +238,7 @@
     {
       "type": "stat",
       "id": 4,
-      "title": "PG backup age",
+      "title": "Backup age",
       "description": "Hours since the stalest cluster's last base backup. CNPGBackupStale fires at 48 hours.",
       "datasource": {
         "type": "prometheus",
@@ -453,7 +453,7 @@
     {
       "type": "stat",
       "id": 7,
-      "title": "Cache memory",
+      "title": "Cache use",
       "description": "Fullest Dragonfly pod's dataset against maxmemory. DragonflyHighMemoryUsage fires at 90%, the critical alert at 95%.",
       "datasource": {
         "type": "prometheus",
