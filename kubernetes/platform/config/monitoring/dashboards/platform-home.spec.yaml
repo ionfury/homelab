@@ -1,0 +1,199 @@
+uid: platform-home
+title: Platform Home
+configmap: grafana-dashboard-platform-home
+folder: Home
+tags: [home, platform]
+time: 7d
+refresh: 1m
+links: dashboards
+constants:
+  electricity_rate:
+    value: "0.15"
+    label: Electricity rate ($/kWh)
+annotations:
+  - name: OCI deploys
+    query: '{namespace="flux-system", container="manager"} |= "stored artifact with revision" | json | controllerKind="OCIRepository" | regexp "revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})"'
+    title: "Deploy {{version}}"
+    text: '<a href="https://github.com/ionfury/homelab/releases/tag/v{{version}}" target="_blank">PRs in v{{version}}</a> · <a href="https://github.com/ionfury/homelab/commit/{{sha}}" target="_blank">main@{{sha}}</a>'
+    panels: ["Platform health, 7 days"]
+panels:
+  - title: Alerts firing
+    type: stat
+    grid: [0, 0, 4, 4]
+    description: Warning and critical alerts firing now. The table below names them.
+    query: count(ALERTS{alertstate="firing", severity=~"warning|critical"}) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Nodes not ready
+    type: stat
+    grid: [4, 0, 4, 4]
+    query: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
+    thresholds: [[red, 1]]
+    link:
+      title: Nodes
+      url: /d/nodes
+  - title: Flux failing
+    type: stat
+    grid: [8, 0, 4, 4]
+    description: HelmReleases and Kustomizations not ready for 30 minutes, from the Flux alerts.
+    query: count(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing"}) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Canaries failing
+    type: stat
+    grid: [12, 0, 4, 4]
+    query: sum(canary_check) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Oldest backup
+    type: stat
+    grid: [16, 0, 4, 4]
+    description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
+    query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
+    unit: "suffix: h"
+    decimals: 0
+    thresholds: [[red, 172]]
+    link:
+      title: Storage
+      url: /d/storage
+  - title: Pods pending
+    type: stat
+    grid: [20, 0, 4, 4]
+    query: count(kube_pod_status_phase{phase="Pending"} == 1) or vector(0)
+    thresholds: [[orange, 1], [red, 10]]
+  - title: Platform health, 7 days
+    type: state-timeline
+    grid: [0, 4, 24, 6]
+    queries:
+      - expr: count(ALERTS{alertstate="firing", severity=~"warning|critical"}) or vector(0)
+        legend: Alerts firing
+        thresholds: [[orange, 3], [red, 10]]
+      - expr: sum(canary_check) or vector(0)
+        legend: Canaries failing
+        thresholds: [[orange, 1], [red, 5]]
+      - expr: count(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing"}) or vector(0)
+        legend: Flux failing
+        thresholds: [[orange, 1], [red, 5]]
+      - expr: count(kube_pod_status_phase{phase="Pending"} == 1) or vector(0)
+        legend: Pods pending
+        thresholds: [[orange, 1], [red, 10]]
+      - expr: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
+        legend: Nodes not ready
+        thresholds: [[red, 1]]
+  - title: Firing alerts
+    type: table
+    grid: [0, 10, 10, 7]
+    query: ALERTS{alertstate="firing", severity=~"warning|critical"}
+    columns:
+      alertname: Alert
+      severity: Severity
+      namespace: Namespace
+    colors:
+      severity:
+        warning: orange
+        critical: red
+  - title: Fullest volumes
+    type: bargauge
+    grid: [10, 10, 14, 7]
+    query: topk(5, max by (namespace, persistentvolumeclaim) (100 * (1 - kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes)))
+    legend: "{{namespace}}/{{persistentvolumeclaim}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 85], [red, 95]]
+  - row: Last 7 days
+    y: 17
+  - title: Gateway traffic
+    type: timeseries
+    grid: [0, 18, 12, 8]
+    queries:
+      - expr: sum(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*"}[$__rate_interval]))
+        legend: req/s
+        unit: reqps
+        color: blue
+      - expr: 100 * sum(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", response_code=~"5.."}[$__rate_interval])) / sum(rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*"}[$__rate_interval]))
+        legend: 5xx %
+        unit: percent
+        color: red
+        axis: right
+    link:
+      title: Network
+      url: /d/network
+  - title: Node CPU
+    type: timeseries
+    grid: [12, 18, 12, 8]
+    query: 100 * avg by (instance) (1 - rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval]))
+    legend: "{{instance}}"
+    unit: percent
+    min: 0
+    max: 100
+  - title: Power draw
+    type: timeseries
+    grid: [0, 26, 8, 8]
+    query: upsAdvanceOutputPower
+    legend: watts
+    unit: watt
+    min: 0
+    link:
+      title: Nodes
+      url: /d/nodes
+  - title: Monthly cost
+    type: stat
+    grid: [8, 26, 4, 4]
+    description: UPS output power for a 730-hour month at the electricity_rate constant.
+    query: upsAdvanceOutputPower / 1000 * 730 * $electricity_rate
+    unit: currencyUSD
+    decimals: 0
+  - title: UPS load
+    type: stat
+    grid: [8, 30, 4, 4]
+    query: upsAdvanceOutputLoad
+    unit: percent
+    thresholds: [[orange, 70], [red, 90]]
+  - title: Node memory
+    type: timeseries
+    grid: [12, 26, 12, 8]
+    query: 100 * (1 - sum by (instance) (node_memory_MemAvailable_bytes) / sum by (instance) (node_memory_MemTotal_bytes))
+    legend: "{{instance}}"
+    unit: percent
+    min: 0
+    max: 100
+  - row: Capacity
+    y: 34
+  - title: Longhorn pools
+    type: stat
+    text: value_and_name
+    grid: [0, 35, 8, 5]
+    query: 100 * longhorn:pool_usage_ratio:sum
+    legend: "{{pool}}"
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 70], [red, 85]]
+  - title: Hottest component per node
+    type: bargauge
+    grid: [8, 35, 8, 5]
+    query: label_replace(max by (instance) (ipmi_temperature_celsius{name=~"CPU.*Temp|System Temp|MB Temp"}), "node", "$1", "instance", "(node[0-9]+)-ipmi.*")
+    legend: "{{node}}"
+    unit: celsius
+    thresholds: [[orange, 75], [red, 85]]
+    link:
+      title: Nodes
+      url: /d/nodes
+  - title: Service headroom
+    type: bargauge
+    grid: [16, 35, 8, 5]
+    unit: percent
+    decimals: 1
+    thresholds: [[orange, 70], [red, 90]]
+    queries:
+      - expr: upsAdvanceOutputLoad
+        legend: UPS load
+      - expr: max(100 * sum by (pod) (cnpg_backends_total) / on (pod) max by (pod) (cnpg_pg_settings_setting{name="max_connections"}))
+        legend: CNPG peak connections
+      - expr: 100 * max(dragonfly_memory_used_bytes) / max(dragonfly_memory_max_bytes)
+        legend: Dragonfly memory
+  - type: stat
+    grid: [0, 40, 24, 2]
+    size: 16
+    text: name
+    queries:
+      - expr: max by (version_id) (kromgo:talos_version_info:instant)
+        legend: Talos {{version_id}}
+      - expr: max by (git_version) (kubernetes_build_info{service="kubernetes"})
+        legend: Kubernetes {{git_version}}

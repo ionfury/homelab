@@ -1,0 +1,201 @@
+<meta charset="utf-8">
+<title>Dashboard Mock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a dashboard design for the owner to review
+   IDEA Grafana itself, rendered faithfully from the same spec build.py turns into JSON
+   PICTURE the dashboard on Grafana's 24-column grid, filled with live Prometheus data
+   COLOUR Grafana dark: #111217 ground, #181b1f panels, #ccccdc ink; green, orange and red judge health, grey only where nothing is judged
+   TYPE Inter, Roboto Mono for queries
+   LAYOUT title and brief, tabs when there are several specs, the mock, then the panel spec table */
+:root{color-scheme:dark;--bg:#0b0c0e;--canvas:#111217;--panel:#181b1f;--edge:rgba(204,204,220,.12);--ink:#ccccdc;--dim:rgba(204,204,220,.62);--faint:rgba(204,204,220,.08)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;font-weight:600;color:#fff}
+p,li{color:var(--dim);max-width:78ch}
+.brief{margin:6px 0 0;padding-left:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs a{color:var(--dim);text-decoration:none;padding:9px 14px;border:1px solid var(--edge);border-radius:4px;font-weight:500;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.tabs a[aria-current=true]{color:#fff;background:var(--panel);border-color:#5794f2}
+.scroll{overflow-x:auto}
+.frame{border:1px solid var(--edge);border-radius:4px;background:var(--canvas)}
+.gf{min-width:1180px;padding:10px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-auto-rows:30px;gap:8px}
+.row{display:flex;align-items:end;font-weight:500;font-size:14px;padding:0 2px 2px;border-bottom:1px solid var(--faint)}
+.p{background:var(--panel);border:1px solid var(--edge);border-radius:2px;display:flex;flex-direction:column;overflow:hidden}
+.p>header{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden}
+.p>header i{font-style:normal;color:var(--dim);font-size:11px;font-weight:400;font-family:"Roboto Mono",monospace}
+.b{flex:1;padding:0 8px 8px;display:flex;flex-direction:column;min-height:0}
+.stat{flex:1;display:flex;align-items:center;justify-content:space-around;gap:12px;white-space:nowrap;font-weight:500}
+.stat div{display:flex;flex-direction:column;align-items:center}
+.stat small{font-size:13px;color:var(--ink);font-weight:400}
+.fig{position:relative;flex:1;min-height:40px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:11px Inter,sans-serif;fill:var(--dim)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);padding-top:4px}
+.leg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.leg i{width:12px;height:3px;border-radius:2px}
+.leg b{color:var(--ink);font-weight:500}
+.bg{display:grid;gap:7px;align-content:center;flex:1}
+.bg div{display:grid;grid-template-columns:max-content minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:12.5px}
+.bg .t{height:14px;background:var(--faint);border-radius:2px;overflow:hidden}
+.bg .t i{display:block;height:100%}
+.bg .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{color:#5794f2;text-align:left;font-weight:500;padding:5px 6px;border-bottom:1px solid var(--edge)}
+table.t td{padding:5px 6px;border-bottom:1px solid var(--faint);white-space:nowrap}
+.spec{margin-top:18px}
+.spec table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+.spec th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--edge)}
+.spec td{padding:6px 8px;border-bottom:1px solid var(--faint);vertical-align:top}
+.spec code{font-family:"Roboto Mono",monospace;font-size:12px;overflow-wrap:anywhere}
+.none{color:var(--dim);font-size:13px;margin:auto}
+.vars{display:flex;gap:8px;padding:10px 10px 0;min-width:1180px}
+.vars:empty{display:none}
+.vars span{display:inline-flex;font-size:12.5px;border:1px solid var(--edge);border-radius:2px;overflow:hidden}
+.vars b{font-weight:500;padding:5px 8px;background:var(--panel);border-right:1px solid var(--edge)}
+.vars em{font-style:normal;padding:5px 10px;color:var(--ink)}
+</style>
+
+<section class="band">
+  <h1 id="title"></h1>
+  <p id="note"></p>
+  <ul class="brief" id="brief"></ul>
+</section>
+<section class="band" style="padding-top:0">
+  <nav class="tabs" id="tabs"></nav>
+  <div class="frame scroll"><div class="vars" id="vars"></div><div class="gf" id="gf"></div></div>
+  <div class="spec scroll"><table><thead><tr><th>Panel</th><th>Type</th><th>Grid x, y, w, h</th><th>Queries</th></tr></thead><tbody id="spec"></tbody></table></div>
+</section>
+
+<script>
+{
+const MOCKS=/*MOCKS*/[];
+const NAMED={orange:'#ff9830',red:'#f2495c',green:'#73bf69',blue:'#5794f2',yellow:'#fade2a',purple:'#b877d9',text:'#ccccdc'};
+const OK={stat:'text',bargauge:'#8e8e9e','state-timeline':'#2c3235',table:'text',timeseries:'#5794f2',geomap:'#5794f2'};
+const GEO={"AD":[42.5,1.6],"AE":[23.4,53.8],"AF":[33.9,67.7],"AG":[17.1,-61.8],"AI":[18.2,-63.1],"AL":[41.2,20.2],"AM":[40.1,45.0],"AN":[12.2,-69.1],"AO":[-11.2,17.9],"AQ":[-75.3,-0.1],"AR":[-38.4,-63.6],"AS":[-14.3,-170.1],"AT":[47.5,14.6],"AU":[-25.3,133.8],"AW":[12.5,-70.0],"AX":[60.3,20.3],"AZ":[40.1,47.6],"BA":[43.9,17.7],"BB":[13.2,-59.5],"BD":[23.7,90.4],"BE":[50.5,4.5],"BF":[12.2,-1.6],"BG":[42.7,25.5],"BH":[25.9,50.6],"BI":[-3.4,29.9],"BJ":[9.3,2.3],"BL":[17.9,-62.8],"BM":[32.3,-64.8],"BN":[4.5,114.7],"BO":[-16.3,-63.6],"BQ":[12.2,-68.2],"BR":[-14.2,-51.9],"BS":[25.0,-77.4],"BT":[27.5,90.4],"BV":[-54.4,3.4],"BW":[-22.3,24.7],"BY":[53.7,28.0],"BZ":[17.2,-88.5],"CA":[56.1,-106.3],"CC":[-12.2,96.9],"CD":[-4.0,21.8],"CF":[6.6,20.9],"CG":[-0.2,15.8],"CH":[46.8,8.2],"CI":[7.5,-5.5],"CK":[-21.2,-159.8],"CL":[-35.7,-71.5],"CM":[7.4,12.4],"CN":[35.9,104.2],"CO":[4.6,-74.3],"CR":[9.7,-83.8],"CU":[21.5,-77.8],"CV":[16.0,-24.0],"CW":[12.2,-69.0],"CX":[-10.4,105.7],"CY":[35.1,33.4],"CZ":[49.8,15.5],"DE":[51.2,10.5],"DJ":[11.8,42.6],"DK":[56.3,9.5],"DM":[15.4,-61.4],"DO":[18.7,-70.2],"DZ":[28.0,1.7],"EC":[-1.8,-78.2],"EE":[58.6,25.0],"EG":[26.8,30.8],"EH":[24.2,-12.9],"ER":[15.2,39.8],"ES":[40.5,-3.7],"ET":[9.1,40.5],"FI":[61.9,25.7],"FJ":[-16.6,179.4],"FK":[-51.8,-59.5],"FM":[7.4,150.6],"FO":[61.9,-6.9],"FR":[46.2,2.2],"GA":[-0.8,11.6],"GB":[55.4,-3.4],"GD":[12.3,-61.6],"GE":[42.3,43.4],"GF":[3.9,-53.1],"GG":[49.5,-2.6],"GH":[7.9,-1.0],"GI":[36.1,-5.3],"GL":[71.7,-42.6],"GM":[13.4,-15.3],"GN":[9.9,-9.7],"GP":[17.0,-62.1],"GQ":[1.7,10.3],"GR":[39.1,21.8],"GS":[-54.4,-36.6],"GT":[15.8,-90.2],"GU":[13.4,144.8],"GW":[11.8,-15.2],"GY":[4.9,-58.9],"HK":[22.4,114.1],"HM":[-53.1,73.5],"HN":[15.2,-86.2],"HR":[45.1,15.2],"HT":[19.0,-72.3],"HU":[47.2,19.5],"ID":[-0.8,113.9],"IE":[53.4,-8.2],"IL":[31.0,34.9],"IM":[54.2,-4.5],"IN":[20.6,79.0],"IO":[-6.3,71.9],"IQ":[33.2,43.7],"IR":[32.4,53.7],"IS":[65.0,-19.0],"IT":[41.9,12.6],"JE":[49.2,-2.1],"JM":[18.1,-77.3],"JO":[30.6,36.2],"JP":[36.2,138.3],"KE":[-0.0,37.9],"KG":[41.2,74.8],"KH":[12.6,105.0],"KI":[-3.4,-168.7],"KM":[-11.9,43.9],"KN":[17.4,-62.8],"KP":[40.3,127.5],"KR":[37,127.5],"KW":[29.3,47.5],"KY":[19.5,-80.6],"KZ":[48.0,66.9],"LA":[19.9,102.5],"LB":[33.9,35.9],"LC":[13.9,-61.0],"LI":[47.2,9.6],"LK":[7.9,80.8],"LR":[6.4,-9.4],"LS":[-29.6,28.2],"LT":[55.2,23.9],"LU":[49.8,6.1],"LV":[56.9,24.6],"LY":[25,17],"MA":[31.8,-7.1],"MC":[43.8,7.4],"MD":[47.4,28.4],"ME":[42.7,19.4],"MF":[18.1,-63.1],"MG":[-18.8,46.9],"MH":[7.1,171.2],"MK":[41.6,21.7],"ML":[17.6,-4.0],"MM":[21.9,96.0],"MN":[46.9,103.8],"MO":[22.2,113.5],"MP":[17.3,145.4],"MQ":[14.6,-61.0],"MR":[21.0,-10.9],"MS":[16.7,-62.2],"MT":[35.9,14.4],"MU":[-20.3,57.6],"MV":[3.2,73.2],"MW":[-13.3,34.3],"MX":[23.6,-102.6],"MY":[4.2,102.0],"MZ":[-18.7,35.5],"NA":[-23.0,18.5],"NC":[-20.9,165.6],"NE":[17.6,8.1],"NF":[-29.0,168.0],"NG":[9.1,8.7],"NI":[12.9,-85.2],"NL":[52.1,5.3],"NO":[60.5,8.5],"NP":[28.4,84.1],"NR":[-0.5,166.9],"NU":[-19.1,-169.9],"NZ":[-40.9,174.9],"OM":[21.5,55.9],"PA":[8.5,-80.8],"PE":[-9.2,-75.0],"PF":[-17.7,-149.4],"PG":[-6.3,144.0],"PH":[12.9,121.8],"PK":[30.4,69.3],"PL":[51.9,19.1],"PM":[46.9,-56.3],"PN":[-24.7,-127.4],"PR":[18.2,-66.6],"PS":[32.0,35.2],"PT":[39.4,-8.2],"PW":[7.5,134.6],"PY":[-23.4,-58.4],"QA":[25.4,51.2],"RE":[-21.1,55.5],"RO":[45.9,25.0],"RS":[44.0,21.0],"RU":[61.5,105.3],"RW":[-1.9,29.9],"SA":[23.9,45.1],"SB":[-9.6,160.2],"SC":[-4.7,55.5],"SD":[12.9,30.2],"SE":[60.1,18.6],"SG":[1.4,103.8],"SH":[-24.1,-10.0],"SI":[46.2,15.0],"SJ":[77.6,23.7],"SK":[48.7,19.7],"SL":[8.5,-11.8],"SM":[43.9,12.5],"SN":[14.5,-14.5],"SO":[5.2,46.2],"SR":[3.9,-56.0],"ST":[0.2,6.6],"SV":[13.8,-88.9],"SX":[18.0,-63.1],"SY":[34.8,39.0],"SZ":[-26.5,31.5],"TC":[21.7,-71.8],"TD":[15.5,18.7],"TF":[-49.3,69.3],"TG":[8.6,0.8],"TH":[15.9,101.0],"TJ":[38.9,71.3],"TK":[-9.0,-171.9],"TL":[-8.9,125.7],"TM":[39.0,59.6],"TN":[33.9,9.5],"TO":[-21.2,-175.2],"TR":[39.0,35.2],"TT":[10.7,-61.2],"TV":[-7.1,177.6],"TW":[23.7,121.0],"TZ":[-6.4,34.9],"UA":[48.4,31.2],"UG":[1.4,32.3],"UM":[0,0],"US":[37.1,-95.7],"UY":[-32.5,-55.8],"UZ":[41.4,64.6],"VA":[41.9,12.5],"VC":[13.0,-61.3],"VE":[6.4,-66.6],"VG":[18.4,-64.6],"VI":[18.3,-64.9],"VN":[14.1,108.3],"VU":[-15.4,167.0],"WF":[-13.8,-177.2],"WS":[-13.8,-172.1],"YE":[15.6,48.5],"YT":[-12.8,45.2],"ZA":[-30.6,22.9],"ZM":[-13.1,27.8],"ZW":[-19.0,29.2]};
+const PAL=['#73bf69','#fade2a','#5794f2','#ff9830','#f2495c','#b877d9','#8ab8ff'];
+const col=c=>NAMED[c]||c;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs=p=>p.query!==undefined?[{expr:p.query,legend:p.legend||''}]:(p.queries||[]);
+const lastOf=v=>{for(let i=v.length-1;i>=0;i--)if(v[i]!=null)return v[i];return null};
+const baseOf=(p,q,kind)=>q.base||p.base||((q.thresholds||p.thresholds)?'green':OK[kind]);
+function level(v,base,th){let c=base;for(const [k,t] of th||[])if(v!=null&&v>=t)c=k;return col(c)}
+function fmt(v,unit,dec){
+  if(v==null)return 'No data';
+  if(unit==='bps'||unit==='pps'){const u=['','k','M','G','T'];let k=0;while(Math.abs(v)>=1000&&k<u.length-1){v/=1000;k++}return fmt(v,'short',dec??(k?1:2))+' '+u[k]+(unit==='bps'?'b/s':'p/s')}
+  if(unit==='bytes'){const u=['B','KiB','MiB','GiB','TiB','PiB'];let k=0;while(Math.abs(v)>=1024&&k<u.length-1){v/=1024;k++}return fmt(v,'short',dec??(k?1:0))+' '+u[k]}
+  const d=dec??(Math.abs(v)>=100?0:Math.abs(v)>=10?1:2);const n=(+v.toFixed(d)).toLocaleString('en-US',{minimumFractionDigits:dec??0,maximumFractionDigits:d});
+  unit=unit||'short';
+  if(unit.startsWith('suffix:'))return n+unit.slice(7).trim();
+  if(unit.startsWith('prefix:'))return unit.slice(7).trim()+n;
+  return ({percent:n+'%',reqps:n+' req/s',watt:n+' W',celsius:n+' °C',currencyUSD:'$'+n,ms:n+' ms',s:n+' s',bytes:n+' B'})[unit]||n;
+}
+function cell(p,i){return p.__data}
+
+const R={
+ stat(p,s){
+  if(!s.length)return `<div class="none">No data</div>`;
+  const size=p.size||Math.min(44,Math.max(16,p.grid[3]*9));
+  return `<div class="stat" style="font-size:${size}px">${s.map(x=>{
+    const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'stat'),q.thresholds||p.thresholds);
+    if(p.text==='name')return `<div style="color:var(--ink);font-size:${p.size||16}px">${esc(x.name)}</div>`;
+    const name=p.text==='value_and_name'?`<small>${esc(x.name)}</small>`:'';
+    const shown=(p.mappings||{})[x.value]??fmt(x.value,q.unit||p.unit,p.decimals);
+    return `<div>${name}<span style="color:${c}">${esc(shown)}</span></div>`}).join('')}</div>`},
+ bargauge(p,s){
+  const lo=p.min??0,hi=p.max??100;
+  return `<div class="bg">${s.map(x=>{const q=qs(p)[x.q]||{};const c=level(x.value,baseOf(p,q,'bargauge'),q.thresholds||p.thresholds);const w=Math.max(0,Math.min(100,(x.value-lo)/(hi-lo)*100));
+    return `<div><span>${esc(x.name)}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span class="v" style="color:${c==col(OK.bargauge)?'var(--ink)':c}">${esc(fmt(x.value,q.unit||p.unit,p.decimals))}</span></div>`}).join('')}</div>`},
+ table(p,s){
+  if(p.join)return joined(p,s);
+  const cols=p.columns||{};const keys=Object.keys(cols);
+  if(!s.length)return `<div class="none">No data</div>`;
+  return `<table class="t"><thead><tr>${keys.map(k=>`<th>${esc(cols[k])}</th>`).join('')}</tr></thead><tbody>${s.map(x=>`<tr>${keys.map(k=>{const v=k==='Value'?fmt(x.value,p.unit,p.decimals):x.labels[k]??'';const c=(p.colors||{})[k]?.[v];return `<td${c?` style="color:${col(c)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`},
+ timeseries(p,s,id){return `<div class="fig" data-ts="${id}"></div><div class="leg">${s.map((x,i)=>`<span><i style="background:${tsColor(p,x,i)}"></i>${esc(x.name)} <b>${esc(fmt(lastOf(x.v),(qs(p)[x.q]||{}).unit||p.unit,p.decimals))}</b></span>`).join('')}</div>`},
+ 'state-timeline'(p,s,id){return `<div class="fig" data-st="${id}"></div>`},
+ geomap(p,s,id){return s.length?`<div class="fig" data-gm="${id}"></div>`:`<div class="none">No data</div>`}
+};
+function joined(p,s){
+  const labels=Object.entries(p.columns||{}),vals=qs(p),rows={};
+  if(!s.length)return `<div class="none">No data</div>`;
+  s.forEach(x=>{const k=x.labels[p.join];if(k==null)return;const r=rows[k]||(rows[k]={labels:x.labels,v:{}});r.v[x.q]=x.value});
+  const head=[...labels.map(([,h])=>h),...vals.map(q=>q.column)];
+  const body=Object.keys(rows).sort().map(k=>{const r=rows[k];
+    return `<tr>${labels.map(([l])=>`<td>${esc(r.labels[l]??'')}</td>`).join('')}${vals.map((q,i)=>{const v=r.v[i];if(v==null||isNaN(v))return '<td></td>';
+      const c=level(v,q.base||OK.table,q.thresholds);return `<td style="color:${c==col(OK.table)?'var(--ink)':c}">${esc(fmt(v,q.unit||p.unit,q.decimals??p.decimals))}</td>`}).join('')}</tr>`}).join('');
+  return `<table class="t"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`}
+function tsColor(p,x,i){const q=qs(p)[x.q]||{};if(q.color)return col(q.color);if(qs(p).length===1&&!(q.legend||'').includes('{{'))return col(OK.timeseries);return PAL[i%PAL.length]}
+function nice(m){if(!(m>0))return 1;const e=10**Math.floor(Math.log10(m));const f=m/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+
+let CUR;
+function ticks(W,n){const out=[];const {start,step}=CUR.data;const end=start+(n-1)*step;const day=86400;for(let t=Math.ceil(start/day)*day;t<=end;t+=day)out.push(t);return out.filter((_,i)=>W>700||i%2==0)}
+const day=t=>new Date(t*1000).toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'});
+function drawTS(el){
+  const i=+el.dataset.ts,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H||!s.length)return;
+  const n=s[0].v.length,right=s.filter(x=>(qs(p)[x.q]||{}).axis==='right'),left=s.filter(x=>(qs(p)[x.q]||{}).axis!=='right');
+  const mx=a=>nice(Math.max(0,...a.flatMap(x=>x.v.filter(v=>v!=null)))*1.1);
+  const lmax=p.max??mx(left),lmin=p.min??0,rmax=right.length?mx(right):1;
+  const L=44,Rm=right.length?44:8,T=6,B=20,sx=k=>L+k*(W-L-Rm)/(n-1),sy=(v,m,mn)=>T+(H-T-B)*(1-(v-mn)/((m-mn)||1));
+  const lu=(qs(p).find(q=>q.axis!=='right')||{}).unit||p.unit,ru=(qs(p).find(q=>q.axis==='right')||{}).unit;
+  let g='';
+  for(let k=0;k<=4;k++){const v=lmin+(lmax-lmin)*k/4,y=sy(v,lmax,lmin);g+=`<line x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}" stroke="rgba(204,204,220,.07)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${esc(fmt(v,lu,v<10&&v%1?1:0))}</text>`;if(right.length)g+=`<text x="${W-Rm+6}" y="${y+4}">${esc(fmt(rmax*k/4,ru,1))}</text>`}
+  ticks(W,n).forEach(t=>{const x=sx((t-CUR.data.start)/CUR.data.step);g+=`<text x="${x}" y="${H-4}" text-anchor="middle">${day(t)}</text>`});
+  s.forEach((x,k)=>{const q=qs(p)[x.q]||{},m=q.axis==='right'?rmax:lmax,mn=q.axis==='right'?0:lmin,c=tsColor(p,x,k);
+    const pts=x.v.map((v,j)=>v==null?null:`${sx(j).toFixed(1)},${sy(v,m,mn).toFixed(1)}`).filter(Boolean).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.2"/>`});
+  el.innerHTML=`<svg>${g}</svg>`;
+}
+function drawST(el){
+  const i=+el.dataset.st,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H||!s.length)return;
+  const n=s[0].v.length,L=Math.max(...s.map(x=>x.name.length))*6.4+14,B=20,rh=(H-B)/s.length,cw=(W-L)/n;let g='';
+  s.forEach((x,r)=>{const q=qs(p)[x.q]||{};const y=r*rh;g+=`<text x="${L-8}" y="${y+rh/2+4}" text-anchor="end" style="fill:var(--ink)">${esc(x.name)}</text>`;
+    const cc=v=>v==null?'transparent':level(v,baseOf(p,q,'state-timeline'),q.thresholds||p.thresholds);
+    let a=0;while(a<n){const c=cc(x.v[a]);let b=a;while(b<n&&cc(x.v[b])===c)b++;g+=`<rect x="${L+a*cw}" y="${y+2}" width="${Math.max(1,(b-a)*cw-1)}" height="${rh-4}" fill="${c}" rx="1"/>`;a=b}});
+  ticks(W,n).forEach(t=>{const x=L+((t-CUR.data.start)/CUR.data.step)*cw;g+=`<text x="${x}" y="${H-4}" text-anchor="middle">${day(t)}</text>`});
+  el.innerHTML=`<svg>${g}</svg>`;
+}
+
+function drawGM(el){
+  const i=+el.dataset.gm,p=CUR.spec.panels[i],s=CUR.data.panels[i];const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const mw=Math.min(W,H*2.4),mh=mw/2.4,ox=(W-mw)/2,oy=(H-mh)/2,px=lon=>ox+(lon+180)/360*mw,py=lat=>oy+(80-lat)/140*mh;
+  let g=`<rect x="${ox}" y="${oy}" width="${mw}" height="${mh}" fill="#0f1114" stroke="rgba(204,204,220,.08)"/>`;
+  for(let lon=-150;lon<=150;lon+=30)g+=`<line x1="${px(lon)}" x2="${px(lon)}" y1="${oy}" y2="${oy+mh}" stroke="rgba(204,204,220,.05)"/>`;
+  for(let lat=-60;lat<=60;lat+=30)g+=`<line x1="${ox}" x2="${ox+mw}" y1="${py(lat)}" y2="${py(lat)}" stroke="rgba(204,204,220,${lat?'.05':'.1'})"/>`;
+  if(p.coords){
+    const xy=s.map(x=>[+x.labels[p.coords[0]],+x.labels[p.coords[1]]]).filter(([la,lo])=>isFinite(la)&&isFinite(lo));
+    g+=`<defs><filter id="heat${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs><g filter="url(#heat${i})" opacity=".55">`;
+    xy.forEach(([la,lo])=>{g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="10" fill="#f2495c" fill-opacity=".25"/>`});
+    g+=`</g>`;
+    xy.forEach(([la,lo])=>{g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="3" fill="${col(OK.geomap)}" fill-opacity=".8"/>`});
+    el.innerHTML=`<svg>${g}</svg>`;return;
+  }
+  const pts=s.map(x=>({c:x.labels[p.lookup],v:x.value})).filter(x=>GEO[x.c]&&x.v>0).sort((a,b)=>b.v-a.v);const mx=pts.length?pts[0].v:1;
+  pts.slice().reverse().forEach(x=>{const [la,lo]=GEO[x.c];g+=`<circle cx="${px(lo)}" cy="${py(la)}" r="${(3+21*Math.sqrt(x.v/mx)).toFixed(1)}" fill="${col(OK.geomap)}" fill-opacity=".5" stroke="${col(OK.geomap)}"/>`});
+  pts.slice(0,6).forEach(x=>{const [la,lo]=GEO[x.c];g+=`<text x="${px(lo)}" y="${py(la)+4}" text-anchor="middle" style="fill:var(--ink);paint-order:stroke;stroke:#0f1114;stroke-width:3px">${esc(x.c)} ${esc(fmt(x.v,p.unit,0))}</text>`});
+  el.innerHTML=`<svg>${g}</svg>`;
+}
+
+const gf=document.getElementById('gf');
+function render(k){
+  const idx=Math.max(0,MOCKS.findIndex(m=>m.spec.uid===k));CUR=MOCKS[idx];const spec=CUR.spec;
+  document.getElementById('title').textContent=MOCKS.length>1?'Dashboard options':spec.title;
+  document.title=`${spec.title} dashboard mock`;
+  document.getElementById('note').textContent=`Every panel is filled from live Prometheus, ${new Date(CUR.data.start*1000).toUTCString().slice(5,16)} to now. Only Grafana panel types on Grafana's 24-column grid; build.py turns the same spec into the dashboard JSON.`;
+  document.getElementById('brief').innerHTML=(spec.brief||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('vars').innerHTML=Object.entries(spec.variables||{}).map(([k,v])=>`<span><b>${esc(v.label||k)}</b><em>All</em></span>`).join('');
+  document.getElementById('tabs').innerHTML=MOCKS.length>1?MOCKS.map((m,j)=>`<a href="#${esc(m.spec.uid)}" aria-current="${j===idx}">${esc(m.spec.option||m.spec.title)}</a>`).join(''):'';
+  gf.innerHTML=spec.panels.map((p,i)=>{
+    if(p.row!==undefined)return `<div class="row" style="grid-column:1/-1;grid-row:${p.y+1}/span 1">${esc(p.row)}</div>`;
+    const [x,y,w,h]=p.grid;const body=(R[p.type]||(()=>`<div class="none">unknown type</div>`))(p,CUR.data.panels[i],i);
+    return `<section class="p" style="grid-column:${x+1}/span ${w};grid-row:${y+1}/span ${h}">${p.title?`<header><span>${esc(p.title)}</span><i>${esc(p.type)}</i></header>`:''}<div class="b" ${p.title?'':'style="padding-top:8px"'}>${body}</div></section>`}).join('');
+  document.getElementById('spec').innerHTML=spec.panels.filter(p=>p.row===undefined).map(p=>`<tr><td>${esc(p.title||'(untitled)')}</td><td>${esc(p.type)}</td><td>${p.grid.join(', ')}</td><td>${qs(p).map(q=>`<code>${esc(q.expr)}</code>`).join('<br>')}</td></tr>`).join('');
+  draw();
+}
+function draw(){gf.querySelectorAll('[data-ts]').forEach(drawTS);gf.querySelectorAll('[data-st]').forEach(drawST);gf.querySelectorAll('[data-gm]').forEach(drawGM)}
+const ro=new ResizeObserver(draw);ro.observe(gf);
+const go=()=>render(decodeURIComponent(location.hash.slice(1)));
+addEventListener('hashchange',go);go();
+}
+</script>

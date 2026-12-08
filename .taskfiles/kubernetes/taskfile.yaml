@@ -106,6 +106,18 @@ tasks:
     preconditions:
       - which python3 git kustomize flux-operator
 
+  flate:
+    desc: "Render Flux output offline with flate. Usage: task k8s:flate [CMD=test|diff|build] [CLUSTERS='live dev'] [BASE=origin/main] [ARGS='-o github']"
+    vars:
+      CMD: '{{.CMD | default "test"}}'
+      CLUSTERS: '{{.CLUSTERS | default "live dev"}}'
+      BASE: '{{.BASE | default "origin/main"}}'
+      ARGS: '{{.ARGS | default ""}}'
+    cmds:
+      - BASE="{{.BASE}}" ARGS="{{.ARGS}}" bash "{{.TASKFILE_DIR}}/scripts/flate.sh" "{{.CMD}}" {{.CLUSTERS}}
+    preconditions:
+      - which flate git kustomize yq
+
   list-clusters:
     desc: List clusters with .cluster-vars.env files (JSON for CI)
     silent: true

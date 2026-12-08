@@ -48,10 +48,11 @@ Done when `git diff origin/main --stat` lists every file from step 1.
 ### 3. Prove it before the PR
 
 - `task k8s:validate`, then `task k8s:validate-live`. Both exit 0. Validate already checks Authelia OIDC registration, replica type and allowlist, PrometheusRules, namespace PodSecurity and platform network policy coverage.
-- Render the app's pods: `yq '.spec.values' <helmrelease.yaml> > <scratch>/values.yaml`, then `helm template <app> <chart> --version <v> -f <scratch>/values.yaml`. Check the rendered `securityContext` against the namespace's PodSecurity level, the probe path and port against upstream, and that every shell `$` in values is written `$${VAR}`.
+- Render what Flux will apply: `mise exec -- task k8s:flate CMD=diff CLUSTERS=live ARGS='--skip-kinds Secret'`. It renders against `origin/main` with Flux substitution and prints each new object in full. It must exit 0, and the diff must contain the app's objects and no change to an existing object you did not intend.
+- In the rendered Deployment or StatefulSet, check the `securityContext` against the namespace's PodSecurity level, the probe path and port against upstream, and that every shell variable in values came out as a literal `${VAR}` (written `$${VAR}` in the repo; an unescaped one renders empty).
 - Read the rendered HTTPRoute `parentRefs` and hostnames, and check the namespace profile fits the gateway (`.claude/rules/network-policy.md`).
 
-Done when both validate tasks exit 0 and you can quote the rendered lines you checked.
+Done when both validate tasks and the flate diff exit 0, and you can quote the rendered lines you checked.
 
 ### 4. Iterate on dev, or skip it
 
@@ -93,7 +94,7 @@ Before rating risk, list every path that deletes, recreates, restarts or drains 
 - A follow-up that changes a PVC's StorageClass or size, a StatefulSet's `volumeClaimTemplates`, or a selector recreates the resource.
 - Renaming or removing the app's input in `apps-resourceset.yaml` prunes everything in its folder, PVCs included.
 
-Write "none" only when the diff touches no shared file and creates only new objects.
+The step 3 flate diff is the evidence: every removed object and every changed field on an existing object is a path to list or explain. Write "none" only when that diff adds objects and changes nothing else.
 
 ## Report
 

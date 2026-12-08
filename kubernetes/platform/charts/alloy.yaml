@@ -139,10 +139,14 @@ alloy:
 
           stage.json {
             expressions = {
-              xff = "x_forwarded_for",
+              xff    = "x_forwarded_for",
+              remote = "downstream_remote_address",
             }
           }
-          // x_forwarded_for may be "client, proxy1, ..."; take the first hop.
+          stage.regex {
+            expression = "^(?P<geoip_ip>[0-9.]+):[0-9]+$"
+            source     = "remote"
+          }
           stage.regex {
             expression = "^(?P<geoip_ip>[^,\\s]+)"
             source     = "xff"

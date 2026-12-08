@@ -24,6 +24,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium agent {{ $labels.pod }} can't reach health endpoints"
             description: >-
               Agent {{ $labels.namespace }}/{{ $labels.pod }} cannot reach {{ $value }}
@@ -36,6 +37,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium reports {{ $value }} unreachable nodes"
             description: >-
               {{ $labels.instance }} cannot reach {{ $value }} other nodes.
@@ -54,6 +56,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium agent {{ $labels.pod }} has >50% endpoints not ready"
             description: >-
               Agent {{ $labels.namespace }}/{{ $labels.pod }} has less than 50% of
@@ -66,6 +69,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium endpoint regeneration failures on {{ $labels.instance }}"
             description: >-
               Cilium is failing to regenerate endpoints on {{ $labels.instance }} at
@@ -82,6 +86,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium endpoint regeneration p99 > 30s"
             description: >-
               Endpoint regeneration on {{ $labels.instance }} is taking {{ $value | humanizeDuration }}
@@ -96,6 +101,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium BPF map {{ $labels.map_name }} > 90% on {{ $labels.instance }}"
             description: >-
               BPF map {{ $labels.map_name }} on {{ $labels.instance }} is at
@@ -109,6 +115,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium BPF map {{ $labels.map_name }} > 70% on {{ $labels.instance }}"
             description: >-
               BPF map {{ $labels.map_name }} on {{ $labels.instance }} is at
@@ -121,6 +128,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium BPF map operations failing on {{ $labels.instance }}"
             description: >-
               BPF map operations are failing at {{ $value | humanize }}/s.
@@ -130,11 +138,12 @@ spec:
       rules:
         # Policy import errors (from Deckhouse)
         - alert: CiliumPolicyImportErrors
-          expr: rate(cilium_policy_import_errors_total[5m]) > 0
+          expr: sum by (instance) (rate(cilium_policy_change_total{outcome="fail"}[5m])) > 0
           for: 5m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium policy import errors on {{ $labels.instance }}"
             description: >-
               Cilium agent on {{ $labels.instance }} is failing to import policies.
@@ -147,6 +156,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "High Cilium policy drops on {{ $labels.instance }}"
             description: >-
               Cilium is dropping {{ $value | humanize }}/s due to policy denials.
@@ -154,11 +164,12 @@ spec:
 
         # Policy L7 denied requests
         - alert: CiliumL7PolicyDenials
-          expr: rate(cilium_policy_l7_denied_total[5m]) > 10
+          expr: sum by (instance) (rate(cilium_policy_l7_total{rule="denied"}[5m])) > 10
           for: 5m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "High L7 policy denials on {{ $labels.instance }}"
             description: >-
               L7 network policies are denying {{ $value | humanize }}/s requests.
@@ -168,13 +179,12 @@ spec:
       rules:
         # Connection tracking table full
         - alert: CiliumConntrackTableFull
-          expr: |
-            cilium_datapath_conntrack_gc_entries{family="ipv4"}
-            / cilium_bpf_map_pressure{map_name="cilium_ct4_global"} > 0.9
+          expr: cilium_bpf_map_pressure{map_name=~"ct4_global|ct_any4_global"} > 0.9
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium connection tracking table > 90% full"
             description: >-
               Connection tracking table is nearly full. New connections may fail.
@@ -188,6 +198,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "High packet drop rate on {{ $labels.instance }}"
             description: >-
               Cilium is dropping {{ $value | humanize }}/s packets for reason: {{ $labels.reason }}.
@@ -195,24 +206,30 @@ spec:
 
         # IPAM at capacity
         - alert: CiliumIPAMAtCapacity
-          expr: cilium_ipam_nodes_at_capacity > 0
+          expr: |
+            sum by (node) (cilium_ipam_capacity{family="ipv4"})
+            - sum by (node) (cilium_ip_addresses{family="ipv4"}) <= 0
           for: 5m
           labels:
             severity: critical
           annotations:
-            summary: "Cilium IPAM at capacity"
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
+            summary: "Cilium IPAM at capacity on {{ $labels.node }}"
             description: >-
-              {{ $value }} nodes cannot allocate additional IP addresses.
+              {{ $labels.node }} cannot allocate additional pod IP addresses.
               New pods may fail to schedule. Check IPAM configuration.
 
         # IPAM available IPs low
         - alert: CiliumIPAMAvailableLow
-          expr: cilium_ipam_available < 10
+          expr: |
+            sum by (node) (cilium_ipam_capacity{family="ipv4"})
+            - sum by (node) (cilium_ip_addresses{family="ipv4"}) < 10
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: "Cilium IPAM available IPs low on {{ $labels.instance }}"
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
+            summary: "Cilium IPAM available IPs low on {{ $labels.node }}"
             description: >-
               Only {{ $value }} IP addresses available for allocation.
               Consider expanding IPAM pool.
@@ -226,6 +243,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium errors increasing on {{ $labels.instance }}"
             description: >-
               Cilium agent on {{ $labels.instance }} is logging errors at
@@ -241,6 +259,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Cilium API processing p99 > 5s on {{ $labels.instance }}"
             description: >-
               API calls are taking {{ $value | humanizeDuration }} to process.

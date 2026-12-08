@@ -21,7 +21,7 @@ runs:
   using: "composite"
   steps:
     - name: Validate Helm values YAML
-      uses: actions/github-script@v9
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9
       env:
         CHARTS_DIR: ${{ inputs.charts-dir }}
       with:
@@ -46,12 +46,12 @@ runs:
           }
 
     - name: Setup Helm
-      uses: azure/setup-helm@v5
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5
       with:
         version: ${{ inputs.helm-version }}
 
     - name: Helm template critical charts
-      uses: actions/github-script@v9
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9
       env:
         CHARTS_DIR: ${{ inputs.charts-dir }}
         HELM_CHARTS_FILE: ${{ inputs.helm-charts-file }}

@@ -1,0 +1,230 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Flate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      kubernetes: ${{ steps.filter.outputs.kubernetes }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Filter paths
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+        with:
+          filters: |
+            kubernetes:
+              - 'kubernetes/**'
+              - '.github/workflows/flate.yaml'
+              - '.taskfiles/kubernetes/taskfile.yaml'
+              - '.taskfiles/kubernetes/scripts/flate.sh'
+              - '.mise.toml'
+
+  flate:
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster: [live, dev]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5
+
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+        run: task k8s:flate CMD=test CLUSTERS="$CLUSTER" ARGS='--restrict-egress'
+
+      - name: Diff against main
+        id: diff
+        continue-on-error: true
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+        run: |
+          mkdir -p out
+          task k8s:flate CMD=diff CLUSTERS="$CLUSTER" BASE=origin/main \
+            ARGS='-o github --skip-kinds Secret --restrict-egress' > out/diff.txt
+
+      - name: Record result
+        if: always()
+        env:
+          CLUSTER: ${{ matrix.cluster }}
+          TEST: ${{ steps.test.outcome }}
+          DIFF: ${{ steps.diff.outcome }}
+        run: |
+          mkdir -p out
+          touch out/diff.txt
+          printf '%s\n' "$TEST" > out/test
+          printf '%s\n' "$DIFF" > out/diff-outcome
+          longest=$(grep -o '`\+' out/diff.txt | awk '{ if (length > m) m = length } END { print m + 0 }')
+          fence=$(printf '%*s' "$(( longest < 3 ? 3 : longest + 1 ))" '' | tr ' ' '`')
+          {
+            echo "## flate: $CLUSTER (test $TEST, diff $DIFF)"
+            if [ -s out/diff.txt ]; then
+              echo "${fence}diff"
+              cat out/diff.txt
+              echo "$fence"
+            else
+              echo "No rendered changes."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: flate-${{ matrix.cluster }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Fail on errors
+        if: steps.test.outcome != 'success' || steps.diff.outcome != 'success'
+        run: exit 1
+
+  comment:
+    needs: [changes, flate]
+    if: >-
+      always()
+      && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && needs.changes.outputs.kubernetes == 'true'
+      && needs.flate.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: flate-*
+          path: results
+
+      - name: Post sticky comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const marker = '<!-- flate-diff -->';
+            const budget = 60000;
+            const runUrl = process.env.RUN_URL;
+            const sha = process.env.HEAD_SHA.slice(0, 7);
+
+            const read = (dir, name) => {
+              const file = path.join(dir, name);
+              return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+            };
+
+            const outcomes = new Set(['success', 'failure', 'cancelled', 'skipped']);
+            const outcome = (value) => (outcomes.has(value) ? value : 'unknown');
+            const results = fs.existsSync('results')
+              ? fs.readdirSync('results').sort()
+                  .filter((entry) => /^flate-[a-z0-9-]+$/.test(entry))
+                  .map((entry) => {
+                    const dir = path.join('results', entry);
+                    return {
+                      cluster: entry.replace(/^flate-/, ''),
+                      test: outcome(read(dir, 'test').trim()),
+                      diffOutcome: outcome(read(dir, 'diff-outcome').trim()),
+                      diff: read(dir, 'diff.txt').replace(/\s+$/, ''),
+                    };
+                  })
+              : [];
+
+            const fenceFor = (text) => {
+              const runs = text.match(/`+/g) || [];
+              const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
+              return '`'.repeat(Math.max(3, longest + 1));
+            };
+
+            const share = Math.floor(budget / Math.max(results.length, 1));
+            const sections = results.map(({ cluster, test, diffOutcome, diff }) => {
+              const failed = test !== 'success' || diffOutcome !== 'success';
+              const status = failed
+                ? `failed (test ${test}, diff ${diffOutcome}); see the [run](${runUrl})`
+                : 'passed';
+              if (!diff) {
+                const detail = diffOutcome === 'success' ? 'No rendered changes.' : 'No diff available.';
+                return `### ${cluster}\n\nflate ${status}. ${detail}`;
+              }
+              let body = diff;
+              let note = '';
+              if (body.length > share) {
+                body = body.slice(0, share);
+                note = `\n\nTruncated at ${share} characters. The full diff is in the [run summary](${runUrl}) and the \`flate-${cluster}\` artifact.`;
+              }
+              const lines = diff.split('\n').length;
+              const fence = fenceFor(body);
+              return [
+                `### ${cluster}`,
+                '',
+                `flate ${status}.`,
+                '',
+                `<details><summary>${lines} lines of rendered diff</summary>`,
+                '',
+                `${fence}diff`,
+                body,
+                fence,
+                '',
+                '</details>',
+              ].join('\n') + note;
+            });
+
+            if (sections.length === 0) {
+              sections.push(`No flate results were produced; see the [run](${runUrl}).`);
+            }
+
+            const body = [
+              marker,
+              '## Flate rendered diff',
+              '',
+              `Commit ${sha} rendered against \`main\`, CRDs included, Secrets never rendered. [Run](${runUrl}).`,
+              '',
+              sections.join('\n\n'),
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find((c) =>
+              c.user && c.user.login === 'github-actions[bot]' && c.body && c.body.startsWith(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

@@ -19,5 +19,6 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/media"
             summary: "*arr application {{ $labels.job }} reports unhealthy status"
             description: "Exportarr reports that the *arr application behind {{ $labels.job }} is not healthy."

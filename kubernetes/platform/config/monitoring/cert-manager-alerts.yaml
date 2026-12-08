@@ -16,6 +16,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days"
             description: >-
               Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
@@ -29,6 +30,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 24 hours"
             description: >-
               Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
@@ -42,6 +44,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} renewal is overdue"
             description: >-
               Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
@@ -56,6 +59,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} renewal failed"
             description: >-
               Certificate {{ $labels.name }} in namespace {{ $labels.namespace }}
@@ -69,6 +73,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "ACME certificate issuance errors detected"
             description: >-
               cert-manager is experiencing ACME client errors when requesting

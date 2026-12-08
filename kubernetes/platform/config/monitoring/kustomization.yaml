@@ -16,6 +16,7 @@ resources:
   - cert-manager-alerts.yaml
   - network-policy-alerts.yaml
   - cilium-alerts.yaml
+  - hubble-alerts.yaml
   - target-down-alerts.yaml
   - istio-servicemonitors.yaml
   - istio-alerts.yaml
@@ -47,7 +48,71 @@ resources:
   - velero-alerts.yaml
   - velero-dashboard.yaml
   - network-throughput-dashboard.yaml
-  - platform-home-dashboard.yaml
   - gateway-ingress-dashboards.yaml
   - maxmind-geoip-secret.yaml
   - grafana-dashboard-loki-logs.yaml
+configMapGenerator:
+  - name: grafana-dashboard-platform-home
+    namespace: monitoring
+    files:
+      - platform-home.json=dashboards/platform-home.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Home
+  - name: grafana-dashboard-storage
+    namespace: monitoring
+    files:
+      - storage.json=dashboards/storage.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
+  - name: grafana-dashboard-network
+    namespace: monitoring
+    files:
+      - network.json=dashboards/network.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
+  - name: grafana-dashboard-nodes
+    namespace: monitoring
+    files:
+      - nodes.json=dashboards/nodes.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
+  - name: grafana-dashboard-delivery
+    namespace: monitoring
+    files:
+      - delivery.json=dashboards/delivery.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
+  - name: grafana-dashboard-data-services
+    namespace: monitoring
+    files:
+      - data-services.json=dashboards/data-services.json
+  - name: grafana-dashboard-apps
+    namespace: monitoring
+    files:
+      - apps.json=dashboards/apps.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains

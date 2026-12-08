@@ -36,7 +36,7 @@ spec:
           kube-prometheus-stack,
         ]
     - name: ai-config
-      path: kubernetes/clusters/live/stubs/empty
+      path: kubernetes/clusters/live/config/ai
       dependsOn: [open-webui, ollama, canary-checker, kube-prometheus-stack]
   resourcesTemplate: |
     ---
@@ -58,7 +58,7 @@ spec:
       path: << inputs.path >>
       prune: true
       sourceRef:
-        kind: ${source_kind}
+        kind: OCIRepository
         name: flux-system
       postBuild:
         substituteFrom:

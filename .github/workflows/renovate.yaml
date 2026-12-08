@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get Token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         id: token
         with:
           app-id: ${{ secrets.RENOVATE_APP_ID }}
@@ -40,10 +40,10 @@ jobs:
           repositories: homelab
 
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Run Renovate
-        uses: renovatebot/github-action@v48.0.1
+        uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d  # v48.0.2
         env:
           LOG_LEVEL: ${{ inputs.logLevel }}
           RENOVATE_AUTODISCOVER: true

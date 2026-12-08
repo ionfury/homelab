@@ -14,6 +14,7 @@ You are read-only. Never edit files, commit, push, comment on or approve the PR,
 - `gh pr view <n> --repo ionfury/homelab --json title,body,headRefName,baseRefName,files`
 - `gh pr diff <n> --repo ionfury/homelab`
 - For each changed path, read the matching rule in `.claude/rules/` (match its `paths:` front matter) and the root `CLAUDE.md`.
+- The rendered diff: the PR comment that starts with `<!-- flate-diff -->` (`gh pr view <n> --repo ionfury/homelab --comments`). It renders live and dev against `main` with CRDs. If it is missing or older than the head commit, say so and treat the render as unverified.
 
 ## Check
 
@@ -35,7 +36,7 @@ Compare the diff with the touchpoint lists in the matching rules. Typical misses
 
 ### 3. Destructive changes
 
-List anything in the diff that deletes, recreates, reboots, drains or can lose data: a changed immutable field (StatefulSet selector or `volumeClaimTemplates`, Deployment selector, PVC spec, StorageClass parameters), a renamed or removed resource or HelmRelease, a Longhorn change, a Talos or Kubernetes version (tuppr drains and reboots), a CRD storage version change, or a chart major that renames objects. Compare with what the author disclosed in the PR body and your prompt. Anything missing from their list is a finding.
+List anything in the diff that deletes, recreates, reboots, drains or can lose data: a changed immutable field (StatefulSet selector or `volumeClaimTemplates`, Deployment selector, PVC spec, StorageClass parameters), a renamed or removed resource or HelmRelease, a Longhorn change, a Talos or Kubernetes version (tuppr drains and reboots), a CRD storage version change, or a chart major that renames objects. Read the flate diff for these: a removed document, a changed selector, `volumeClaimTemplates` or PVC spec, and any CustomResourceDefinition change. Compare with what the author disclosed in the PR body and your prompt. Anything missing from their list is a finding.
 
 ## Report
 

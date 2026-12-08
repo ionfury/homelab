@@ -47,7 +47,7 @@ Done when you have a table of each breaking or relevant change, what it means fo
 For every breaking change, find where this repo depends on it:
 
 - `grep -rn` for the renamed or removed values key, env var, CRD kind or `apiVersion`, flag and setting, across `kubernetes/` and `infrastructure/`.
-- Render before and after. `task k8s:validate` renders and validates everything. For a chart, `helm template` with the repo's values at the old and new version and diff the output; look for renamed resources, changed selectors, StatefulSet `volumeClaimTemplates` and other immutable fields.
+- Render before and after: `mise exec -- task k8s:flate CMD=diff ARGS='--skip-kinds Secret'` on the PR branch diffs live and dev against `origin/main`, CRDs included. Look for removed or renamed objects, changed selectors, StatefulSet `volumeClaimTemplates` and other immutable fields, and CRD schema or storage version changes. The PR's Flate comment shows the same diff after each push. `task k8s:validate` still runs the schema and policy checks.
 - Terragrunt inputs: `talos_version`, `kubernetes_version`, `cilium_version`, `flux_version`, `flux_operator_version`, `gateway_api_version` and `prometheus_version` in `kubernetes/platform/versions.env` also feed `infrastructure/units/config`. For these, run `task tg:plan-live` on the branch; it asks the owner first. Show the plan summary.
 
 Done when every breaking change maps to a file change, or to evidence that this repo does not use it.

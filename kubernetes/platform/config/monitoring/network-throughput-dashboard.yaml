@@ -8,7 +8,7 @@ metadata:
   labels:
     grafana_dashboard: "true"
   annotations:
-    grafana_folder: "Network"
+    grafana_folder: Archive
 data:
   network-throughput.json: |-
     {

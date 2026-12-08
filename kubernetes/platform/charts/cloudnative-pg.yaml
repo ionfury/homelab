@@ -19,7 +19,7 @@ monitoring:
   grafanaDashboard:
     create: true
     annotations:
-      grafana_folder: "Database"
+      grafana_folder: "Reference"
 resources:
   requests:
     cpu: 10m

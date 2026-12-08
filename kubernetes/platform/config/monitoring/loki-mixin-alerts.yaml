@@ -28,7 +28,7 @@ spec:
         - alert: LokiRequestLatency
           expr: |
             histogram_quantile(0.99,
-              sum(rate(loki_request_duration_seconds_bucket[5m])) by (le, namespace, job, route)
+              sum(rate(loki_request_duration_seconds_bucket{route!~"(?i).*tail.*|/schedulerpb.SchedulerForQuerier/QuerierLoop"}[5m])) by (le, namespace, job, route)
             ) > 1
           for: 15m
           labels:
@@ -51,21 +51,6 @@ spec:
               Loki ingester ring in {{ $labels.namespace }} has {{ $value }}
               unhealthy member(s).
 
-        - alert: LokiDistributorSpanErrors
-          expr: |
-            100 * sum(rate(loki_distributor_bytes_received_total{status_code=~"5.."}[5m])) by (namespace, job)
-            /
-            sum(rate(loki_distributor_bytes_received_total[5m])) by (namespace, job)
-            > 10
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Loki distributor is experiencing high error rate"
-            description: >-
-              Loki distributor in {{ $labels.namespace }} is experiencing
-              {{ printf "%.2f" $value }}% span errors.
-
         - alert: LokiQueryFrontendQueriesSlowOrFailing
           expr: |
             histogram_quantile(0.99,
@@ -79,18 +64,6 @@ spec:
             description: >-
               Loki queries in {{ $labels.namespace }} have p99 latency
               of {{ printf "%.2f" $value }}s.
-
-        - alert: LokiTooManyCompactorsRunning
-          expr: |
-            sum(loki_boltdb_shipper_compactor_running) by (namespace) > 1
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Too many Loki compactors running"
-            description: >-
-              {{ $value }} compactors are running in {{ $labels.namespace }}.
-              Only one compactor should be active at a time.
 
         - alert: LokiCompactorNotRunning
           expr: |
@@ -106,7 +79,7 @@ spec:
 
         - alert: LokiStreamLimitReached
           expr: |
-            sum(rate(loki_distributor_lines_received_total{status_code="429"}[5m])) by (namespace, job) > 0
+            sum(rate(loki_discarded_samples_total{reason="stream_limit"}[5m])) by (namespace, job) > 0
           for: 5m
           labels:
             severity: warning

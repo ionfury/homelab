@@ -30,6 +30,7 @@ alertmanager:
       {{ if and $a.Labels.pod (not (or $a.Labels.deployment $a.Labels.statefulset $a.Labels.daemonset)) }}{{ $matchers = printf "%s,pod=\"%s\"" $matchers $a.Labels.pod }}{{ end -}}
       {{ if $a.Labels.kubernetes_node }}{{ $matchers = printf "%s,kubernetes_node=\"%s\"" $matchers $a.Labels.kubernetes_node }}{{ end -}}
       {{ $matchers = printf "%s}" $matchers -}}
+      {{ if $a.Annotations.dashboard_url }}[📊 Dashboard]({{ $a.Annotations.dashboard_url }}) · {{ end -}}
       {{ if $a.Annotations.runbook_url }}[📖 Runbook]({{ $a.Annotations.runbook_url }}) · {{ end -}}
       [🔕 Silence](https://alertmanager.${internal_domain}/#/silences/new?filter={{ $matchers | urlquery }}){{ if $a.GeneratorURL }} · [📈 Query]({{ $a.GeneratorURL | reReplaceAll "^[^?]+" "https://prometheus.${internal_domain}/query" }}){{ end }}
       {{ end -}}
@@ -120,7 +121,7 @@ prometheus:
     walCompression: true
     enableFeatures:
       - memory-snapshot-on-shutdown
-    retention: 7d
+    retention: 30d
     retentionSize: ${prometheus_retention_size}
     queryTimeout: 5m
     resources:
@@ -219,7 +220,7 @@ grafana:
   sidecar:
     dashboards:
       annotations:
-        grafana_folder: "Kubernetes"
+        grafana_folder: "Reference"
 defaultRules:
   create: true
   disabled:
