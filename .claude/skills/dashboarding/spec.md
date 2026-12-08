@@ -1,6 +1,6 @@
 # Dashboard spec
 
-One YAML file per dashboard, `kubernetes/platform/config/monitoring/dashboards/<uid>.spec.yaml`. `build.py` turns it into Grafana JSON and `mock.sh` into an HTML mock. Keys that are not listed here are ignored by both, so a new display need means a new key in `build.py` and `kit.html` together.
+One YAML file per dashboard, `<path>/dashboards/<uid>.spec.yaml`, where `path` defaults to `kubernetes/platform/config/monitoring`. `build.py` turns it into Grafana JSON and `mock.sh` into an HTML mock. Keys that are not listed here are ignored by both, so a new display need means a new key in `build.py` and `kit.html` together.
 
 `kubernetes/platform/config/monitoring/dashboards/platform-home.spec.yaml` is the reference.
 
@@ -10,6 +10,7 @@ One YAML file per dashboard, `kubernetes/platform/config/monitoring/dashboards/<
 |---|---|
 | `uid`, `title` | Grafana uid and title. The uid is the URL; keep it stable. |
 | `configmap`, `folder` | ConfigMap name and `grafana_folder` annotation, used when wiring the kustomization. |
+| `path`, `namespace` | Where an app dashboard lives: the kustomization folder that gets the spec, the JSON and the `configMapGenerator` entry, and the ConfigMap's namespace. Default `kubernetes/platform/config/monitoring` and `monitoring`. App dashboards set the app's folder, such as `kubernetes/clusters/live/config/media` and `media`. |
 | `tags`, `time`, `refresh` | Tags, default range (`7d`, `24h`), refresh (`1m`). |
 | `links: dashboards` | Adds the dashboards dropdown. |
 | `constants` | `name: { value, label }`. Hidden constant variables, used as `$name` in queries. A value may hold `${var}` from `kubernetes/platform/versions.env`, such as `${talos_version}`; Flux substitutes it at deploy, and `mock.py` and `check-dashboard.sh` resolve it from the file. `${` anywhere else is rejected. |
