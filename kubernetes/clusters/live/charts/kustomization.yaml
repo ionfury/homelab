@@ -20,8 +20,6 @@ configMapGenerator:
       - jellyfin.yaml
       - jellyseerr.yaml
       - lldap.yaml
-      - ollama.yaml
-      - open-webui.yaml
       - prowlarr.yaml
       - qbittorrent.yaml
       - radarr.yaml

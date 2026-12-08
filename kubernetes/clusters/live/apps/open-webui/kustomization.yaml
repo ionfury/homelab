@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
+  fluxcd.controlplane.io/prune: disabled
+resources:
+  - canary.yaml
+  - open-webui-route.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml
