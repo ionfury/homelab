@@ -68,6 +68,10 @@ spec:
     - name: home-assistant
       path: kubernetes/clusters/live/apps/home-assistant
       dependsOn: [cloudnative-pg, secret-generator, external-secrets]
+    - name: ai-prereqs
+      path: kubernetes/clusters/live/apps/ai
+      dependsOn: [platform, secret-generator, external-secrets-stores]
+      base: true
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -88,11 +92,13 @@ spec:
       sourceRef:
         kind: OCIRepository
         name: flux-system
+      <<- if not (and (hasKey inputs "base") inputs.base) >>
       healthChecks:
         - apiVersion: helm.toolkit.fluxcd.io/v2
           kind: HelmRelease
           name: << inputs.name >>
           namespace: flux-system
+      <<- end >>
       postBuild:
         substituteFrom:
           - kind: ConfigMap

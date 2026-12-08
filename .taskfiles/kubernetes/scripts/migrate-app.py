@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Move a legacy live release into kubernetes/clusters/live/apps/<app>/ and prove the move is a no-op.
 
-migrate APP...   rewrite the tree for each app, then run check
-check APP...     compare the working tree against --ref (default origin/main)
+migrate APP...              rewrite the tree for each app, then run check
+check APP...                compare the working tree against --ref (default origin/main)
+migrate-base INPUT --dir D  move a cluster-config-resourceset input into apps/D/ as a base folder, then check
+check-base INPUT --dir D    compare a base folder against --ref
+
+--base INPUT     the app shares a namespace whose base folder is INPUT; only the app's Kustomization depends on it
+--absorb INPUT   move that cluster-config-resourceset input's objects into the app folder and point the input at
+                 the empty stub, so its Kustomization stays healthy and owns nothing until the legacy teardown
 """
 
 import argparse
@@ -21,6 +27,8 @@ LEGACY_RSET = f"{LIVE}/resourcesets/helm-charts.yaml"
 CHARTS_KUST = f"{LIVE}/charts/kustomization.yaml"
 CONFIG_KUST = f"{LIVE}/config/kustomization.yaml"
 APPS_RSET = f"{LIVE}/apps/apps-resourceset.yaml"
+CONFIG_RSET = f"{LIVE}/config/cluster-config-resourceset.yaml"
+STUB = f"{LIVE}/stubs/empty"
 PRUNE_KEYS = ("kustomize.toolkit.fluxcd.io/prune", "fluxcd.controlplane.io/prune")
 OWNER_LABEL_PREFIX = "resourceset.fluxcd.controlplane.io/"
 ALLOWED_KUST_KEYS = {"apiVersion", "kind", "resources", "commonAnnotations"}
@@ -175,20 +183,57 @@ def remove_legacy_input(path, app):
     path.write_text("".join(lines))
 
 
-def add_apps_input(path, app, deps):
+def add_apps_input(path, name, deps, folder=None, base=False):
     lines = path.read_text().splitlines(keepends=True)
     anchor = [i for i, line in enumerate(lines) if line.rstrip("\n") == "  resourcesTemplate: |"]
     if len(anchor) != 1:
         raise MigrationError(f"{path}: resourcesTemplate anchor not found")
-    if any(line.rstrip("\n") == f"    - name: {app}" for line in lines[: anchor[0]]):
-        raise MigrationError(f"{app}: already registered in {path}")
+    if any(line.rstrip("\n") == f"    - name: {name}" for line in lines[: anchor[0]]):
+        raise MigrationError(f"{name}: already registered in {path}")
     block = [
-        f"    - name: {app}\n",
-        f"      path: {LIVE}/apps/{app}\n",
+        f"    - name: {name}\n",
+        f"      path: {LIVE}/apps/{folder or name}\n",
         f"      dependsOn: [{', '.join(deps)}]\n",
     ]
+    if base:
+        block.append("      base: true\n")
     lines[anchor[0] : anchor[0]] = block
     path.write_text("".join(lines))
+
+
+def config_rset_input(root, name, ref=None):
+    text = git_show(root, ref, CONFIG_RSET) if ref else (root / CONFIG_RSET).read_text()
+    for item in yaml.safe_load(text)["spec"]["inputs"]:
+        if item["name"] == name:
+            return item
+    raise MigrationError(f"{name}: no input in {CONFIG_RSET}" + (f" at {ref}" if ref else ""))
+
+
+def repoint_input(path, name, new_path):
+    lines = path.read_text().splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.rstrip("\n") == f"    - name: {name}"]
+    if len(starts) != 1:
+        raise MigrationError(f"{name}: expected one input block in {path}, found {len(starts)}")
+    i = starts[0] + 1
+    while i < len(lines) and lines[i].startswith("      "):
+        if lines[i].startswith("      path: "):
+            lines[i] = f"      path: {new_path}\n"
+            path.write_text("".join(lines))
+            return
+        i += 1
+    raise MigrationError(f"{name}: no path in its input block in {path}")
+
+
+def read_kustomization(directory, label):
+    kust = yaml.safe_load((directory / "kustomization.yaml").read_text())
+    extra = set(kust) - ALLOWED_KUST_KEYS
+    if extra:
+        raise MigrationError(f"{label}: {directory}/kustomization.yaml has {sorted(extra)}; migrate by hand")
+    return list(kust.get("resources", []))
+
+
+def apps_inputs(root):
+    return {i["name"]: i for i in yaml.safe_load((root / APPS_RSET).read_text())["spec"]["inputs"]}
 
 
 def config_registered(root, app):
@@ -196,10 +241,12 @@ def config_registered(root, app):
     return app in entries
 
 
-def migrate(root, app):
+def migrate(root, app, base=None, absorb=None):
     item = legacy_input(root, app)
-    if item["namespace"] != app:
-        raise MigrationError(f"{app}: shares namespace {item['namespace']}; shared namespaces need a base folder first")
+    if item["namespace"] != app and not base:
+        raise MigrationError(f"{app}: shares namespace {item['namespace']}; pass --base with that namespace's base folder")
+    if base and base not in apps_inputs(root):
+        raise MigrationError(f"{app}: base {base} is not registered in {APPS_RSET}; migrate it with migrate-base first")
     app_dir = root / LIVE / "apps" / app
     if app_dir.exists():
         raise MigrationError(f"{app}: {app_dir} already exists")
@@ -208,15 +255,23 @@ def migrate(root, app):
     if config_dir.exists():
         if not config_registered(root, app):
             raise MigrationError(f"{app}: config/{app} exists but is not listed in {CONFIG_KUST}")
-        kust = yaml.safe_load((config_dir / "kustomization.yaml").read_text())
-        extra = set(kust) - ALLOWED_KUST_KEYS
-        if extra:
-            raise MigrationError(f"{app}: config/{app}/kustomization.yaml has {sorted(extra)}; migrate by hand")
-        resources = list(kust.get("resources", []))
+        resources = read_kustomization(config_dir, app)
         run(["git", "mv", str(config_dir.relative_to(root)), str(app_dir.relative_to(root))], root)
         remove_line(root / CONFIG_KUST, rf"\s*- {re.escape(app)}", app)
     else:
         app_dir.mkdir(parents=True)
+
+    if absorb:
+        absorbed_dir = root / config_rset_input(root, absorb)["path"]
+        absorbed = read_kustomization(absorbed_dir, absorb)
+        clash = set(absorbed) & set(resources)
+        if clash:
+            raise MigrationError(f"{app}: absorbing {absorb} would overwrite {sorted(clash)}")
+        for name in absorbed:
+            run(["git", "mv", str((absorbed_dir / name).relative_to(root)), str((app_dir / name).relative_to(root))], root)
+        run(["git", "rm", "-q", str((absorbed_dir / "kustomization.yaml").relative_to(root))], root)
+        resources += absorbed
+        repoint_input(root / CONFIG_RSET, absorb, STUB)
 
     values_path = root / LIVE / "charts" / f"{app}.yaml"
     (app_dir / "helmrepository.yaml").write_text(helmrepository_text(app, item["chart"]))
@@ -226,8 +281,66 @@ def migrate(root, app):
     run(["git", "rm", "-q", str(values_path.relative_to(root))], root)
     remove_line(root / CHARTS_KUST, rf"\s*- {re.escape(app)}\.yaml", app)
     remove_legacy_input(root / LEGACY_RSET, app)
-    add_apps_input(root / APPS_RSET, app, item.get("dependsOn") or [])
+    add_apps_input(root / APPS_RSET, app, (item.get("dependsOn") or []) + ([base] if base else []))
     run(["git", "add", "-A", str((root / LIVE).relative_to(root))], root)
+
+
+def migrate_base(root, name, folder):
+    item = config_rset_input(root, name)
+    src = root / item["path"]
+    dest = root / LIVE / "apps" / folder
+    if dest.exists():
+        raise MigrationError(f"{name}: {dest} already exists")
+    resources = read_kustomization(src, name)
+    run(["git", "mv", str(src.relative_to(root)), str(dest.relative_to(root))], root)
+    (dest / "kustomization.yaml").write_text(kustomization_text(resources))
+    remove_legacy_input(root / CONFIG_RSET, name)
+    add_apps_input(root / APPS_RSET, name, item.get("dependsOn") or [], folder=folder, base=True)
+    run(["git", "add", "-A", str((root / LIVE).relative_to(root))], root)
+
+
+def build_at_ref(root, ref, path, tmp):
+    if not git_path_exists(root, ref, path):
+        return {}
+    directory = export_dir(root, ref, path, tmp)
+    return {key(o): strip_prune(o) for o in load_docs(run(["kustomize", "build", str(directory)], root))}
+
+
+def compare_objects(old, new):
+    if old == new:
+        return []
+    missing = sorted(set(old) - set(new))
+    added = sorted(set(new) - set(old))
+    changed = sorted(k for k in set(old) & set(new) if old[k] != new[k])
+    return [f"config objects differ: missing={missing} added={added} changed={changed}"]
+
+
+def check_base(root, name, folder, ref):
+    problems = []
+    old_item = config_rset_input(root, name, ref)
+    with tempfile.TemporaryDirectory() as tmp:
+        old = build_at_ref(root, ref, old_item["path"], tmp)
+    new = {key(o): strip_prune(o) for o in load_docs(run(["kustomize", "build", f"{LIVE}/apps/{folder}"], root))}
+    problems += compare_objects(old, new)
+    inputs = apps_inputs(root)
+    if name not in inputs:
+        problems.append(f"no input in {APPS_RSET}")
+    else:
+        if inputs[name].get("path") != f"{LIVE}/apps/{folder}":
+            problems.append(f"input path {inputs[name].get('path')} != {LIVE}/apps/{folder}")
+        if inputs[name].get("base") is not True:
+            problems.append("input lacks base: true")
+        if (inputs[name].get("dependsOn") or []) != (old_item.get("dependsOn") or []):
+            problems.append(f"dependsOn {inputs[name].get('dependsOn')} != previous {old_item.get('dependsOn')}")
+    if any(i["name"] == name for i in yaml.safe_load((root / CONFIG_RSET).read_text())["spec"]["inputs"]):
+        problems.append(f"still registered in {CONFIG_RSET}")
+    stale = subprocess.run(
+        ["git", "grep", "-n", "-F", f"{old_item['path']}/", "--", ".", ":!*.md"],
+        cwd=root, capture_output=True, text=True,
+    ).stdout.strip()
+    if stale:
+        problems.append(f"stale references to {old_item['path']}:\n{stale}")
+    return problems
 
 
 def strip_prune(obj):
@@ -252,7 +365,7 @@ def key(obj):
     return (obj.get("kind"), meta.get("namespace", ""), meta.get("name"))
 
 
-def check(root, app, ref):
+def check(root, app, ref, base=None, absorb=None):
     problems = []
     old_item = legacy_input(root, app, ref)
 
@@ -260,10 +373,10 @@ def check(root, app, ref):
         rset = pathlib.Path(tmp) / "legacy.yaml"
         rset.write_text(git_show(root, ref, LEGACY_RSET))
         old_objs = {key(o): strip_prune(o) for o in load_docs(run(["flux-operator", "build", "rset", "-f", str(rset)], root))}
-        old_config = {}
-        if git_path_exists(root, ref, f"{LIVE}/config/{app}"):
-            config_dir = export_dir(root, ref, f"{LIVE}/config/{app}", tmp)
-            old_config = {key(o): strip_prune(o) for o in load_docs(run(["kustomize", "build", str(config_dir)], root))}
+        old_config = build_at_ref(root, ref, f"{LIVE}/config/{app}", tmp)
+        if absorb:
+            absorbed_path = config_rset_input(root, absorb, ref)["path"]
+            old_config.update(build_at_ref(root, ref, absorbed_path, pathlib.Path(tmp) / "absorbed"))
 
     old_values = yaml.safe_load(git_show(root, ref, f"{LIVE}/charts/{app}.yaml")) or {}
     new_objs = {key(o): strip_prune(o) for o in load_docs(run(["kustomize", "build", f"{LIVE}/apps/{app}"], root))}
@@ -287,17 +400,18 @@ def check(root, app, ref):
         if old != new:
             problems.append(f"{kind} differs from legacy render:\n  old: {old}\n  new: {new}")
 
-    if old_config != new_objs:
-        missing = sorted(set(old_config) - set(new_objs))
-        added = sorted(set(new_objs) - set(old_config))
-        changed = sorted(k for k in set(old_config) & set(new_objs) if old_config[k] != new_objs[k])
-        problems.append(f"config objects differ: missing={missing} added={added} changed={changed}")
+    problems += compare_objects(old_config, new_objs)
 
-    apps_inputs = {i["name"]: i for i in yaml.safe_load((root / APPS_RSET).read_text())["spec"]["inputs"]}
-    if app not in apps_inputs:
+    inputs = apps_inputs(root)
+    expected_deps = (old_item.get("dependsOn") or []) + ([base] if base else [])
+    if app not in inputs:
         problems.append(f"no input in {APPS_RSET}")
-    elif (apps_inputs[app].get("dependsOn") or []) != (old_item.get("dependsOn") or []):
-        problems.append(f"dependsOn {apps_inputs[app].get('dependsOn')} != legacy {old_item.get('dependsOn')}")
+    elif (inputs[app].get("dependsOn") or []) != expected_deps:
+        problems.append(f"dependsOn {inputs[app].get('dependsOn')} != expected {expected_deps}")
+    if absorb:
+        current = config_rset_input(root, absorb).get("path")
+        if current != STUB:
+            problems.append(f"{absorb} input still points at {current}, not {STUB}")
 
     if any(i["name"] == app for i in yaml.safe_load((root / LEGACY_RSET).read_text())["spec"]["inputs"]):
         problems.append(f"still registered in {LEGACY_RSET}")
@@ -319,19 +433,34 @@ def check(root, app, ref):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["migrate", "check"])
+    parser.add_argument("mode", choices=["migrate", "check", "migrate-base", "check-base"])
     parser.add_argument("apps", nargs="+")
     parser.add_argument("--root", default=".")
     parser.add_argument("--ref", default="origin/main")
+    parser.add_argument("--base")
+    parser.add_argument("--absorb")
+    parser.add_argument("--dir")
     args = parser.parse_args()
     root = pathlib.Path(args.root).resolve()
+
+    if args.mode in ("migrate-base", "check-base") and (len(args.apps) != 1 or not args.dir):
+        parser.error(f"{args.mode} takes one input name and --dir")
+    if args.absorb and len(args.apps) != 1:
+        parser.error("--absorb takes exactly one app")
 
     failed = False
     for app in args.apps:
         try:
-            if args.mode == "migrate":
-                migrate(root, app)
-            problems = check(root, app, args.ref)
+            if args.mode == "migrate-base":
+                migrate_base(root, app, args.dir)
+            elif args.mode == "migrate":
+                migrate(root, app, args.base, args.absorb)
+            if args.mode in ("migrate-base", "check-base"):
+                problems = check_base(root, app, args.dir, args.ref)
+                summary = f"base folder apps/{args.dir} objects, dependsOn and registration match {args.ref}"
+            else:
+                problems = check(root, app, args.ref, args.base, args.absorb)
+                summary = f"HelmRelease, HelmRepository, values and config objects match {args.ref}"
         except MigrationError as err:
             problems = [str(err)]
         if problems:
@@ -340,7 +469,7 @@ def main():
             for p in problems:
                 print(f"  {p}")
         else:
-            print(f"GREEN {app}: HelmRelease, HelmRepository, values and config objects match {args.ref}")
+            print(f"GREEN {app}: {summary}")
     sys.exit(1 if failed else 0)
 
 
