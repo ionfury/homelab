@@ -25,6 +25,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Coraza WAF metrics absent on external gateway"
             description: "No Istio request metrics from external gateway. The gateway may not be processing traffic."
 
@@ -40,5 +41,6 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Coraza WAF blocking >10% of external traffic"
             description: "High 403 rate may indicate attack or WAF false positives. Check waf_filter_tx_interruptions_ruleid_* metrics for triggered rules."

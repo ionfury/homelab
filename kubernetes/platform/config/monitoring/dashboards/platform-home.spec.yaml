@@ -10,6 +10,12 @@ constants:
   electricity_rate:
     value: "0.15"
     label: Electricity rate ($/kWh)
+annotations:
+  - name: OCI deploys
+    query: '{namespace="flux-system", container="manager"} |= "stored artifact with revision" | json | controllerKind="OCIRepository" | regexp "revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})"'
+    title: "Deploy {{version}}"
+    text: '<a href="https://github.com/ionfury/homelab/releases/tag/v{{version}}" target="_blank">PRs in v{{version}}</a> · <a href="https://github.com/ionfury/homelab/commit/{{sha}}" target="_blank">main@{{sha}}</a>'
+    panels: ["Platform health, 7 days"]
 panels:
   - title: Alerts firing
     type: stat
@@ -23,8 +29,8 @@ panels:
     query: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
     thresholds: [[red, 1]]
     link:
-      title: Hardware health
-      url: /d/hardware-health
+      title: Nodes
+      url: /d/nodes
   - title: Flux failing
     type: stat
     grid: [8, 0, 4, 4]
@@ -39,14 +45,14 @@ panels:
   - title: Oldest backup
     type: stat
     grid: [16, 0, 4, 4]
-    description: Hours since the oldest Velero schedule last succeeded.
-    query: max(time() - velero_backup_last_successful_timestamp) / 3600
+    description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
+    query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
     unit: "suffix: h"
     decimals: 0
-    thresholds: [[orange, 30], [red, 36]]
+    thresholds: [[red, 172]]
     link:
-      title: Backup health
-      url: /d/backup-health
+      title: Storage
+      url: /d/storage
   - title: Pods pending
     type: stat
     grid: [20, 0, 4, 4]
@@ -106,6 +112,9 @@ panels:
         unit: percent
         color: red
         axis: right
+    link:
+      title: Network
+      url: /d/network
   - title: Node CPU
     type: timeseries
     grid: [12, 18, 12, 8]
@@ -122,8 +131,8 @@ panels:
     unit: watt
     min: 0
     link:
-      title: Power accounting
-      url: /d/power-accounting
+      title: Nodes
+      url: /d/nodes
   - title: Monthly cost
     type: stat
     grid: [8, 26, 4, 4]
@@ -164,8 +173,8 @@ panels:
     unit: celsius
     thresholds: [[orange, 75], [red, 85]]
     link:
-      title: Hardware health
-      url: /d/hardware-health
+      title: Nodes
+      url: /d/nodes
   - title: Service headroom
     type: bargauge
     grid: [16, 35, 8, 5]

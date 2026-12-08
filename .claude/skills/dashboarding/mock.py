@@ -27,6 +27,17 @@ def prom(endpoint, params):
     return body["data"]["result"]
 
 
+def loki_lines(expr, start, end):
+    params = {"query": expr, "start": f"{start}000000000", "end": f"{end}000000000", "limit": 1000, "direction": "backward"}
+    url = f"{os.environ['LOKI_URL']}/loki/api/v1/query_range?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as err:
+        raise SystemExit(f"loki query failed: {expr}: {err.read().decode(errors='replace')}")
+    return [stream["stream"] for stream in body["data"]["result"] for _ in stream["values"]]
+
+
 def legend(template, labels):
     if not template:
         return ",".join(f"{k}={v}" for k, v in labels.items() if k != "__name__") or "value"
@@ -39,14 +50,37 @@ def queries(panel):
     return panel.get("queries", [])
 
 
+def platform_versions():
+    path = os.path.join(HERE, "..", "..", "..", "kubernetes", "platform", "versions.env")
+    pairs = (line.split("=", 1) for line in open(path, encoding="utf-8") if "=" in line and not line.startswith("#"))
+    return {k.strip(): v.strip() for k, v in pairs}
+
+
+def flux_substitute(value, versions):
+    def lookup(match):
+        if match.group(1) not in versions:
+            raise SystemExit(f"constant uses ${{{match.group(1)}}}, which is not in kubernetes/platform/versions.env")
+        return versions[match.group(1)]
+    return re.sub(r"\$\{(\w+)\}", lookup, value)
+
+
 def snapshot(spec, now):
     span = int(spec.get("time", "24h")[:-1]) * SECONDS[spec.get("time", "24h")[-1]]
     step = max(60, span // 168)
-    constants = {k: str(v["value"]) for k, v in (spec.get("constants") or {}).items()}
+    versions = platform_versions()
+    constants = {k: flux_substitute(str(v["value"]), versions) for k, v in (spec.get("constants") or {}).items()}
+    constants.update({k: ".*" for k in spec.get("variables") or {}})
+    constants = dict(sorted(constants.items(), key=lambda kv: -len(kv[0])))
     data = []
     for panel in spec["panels"]:
         series = []
         if "row" in panel:
+            data.append(series)
+            continue
+        if panel.get("datasource") == "loki":
+            for index, query in enumerate(queries(panel)):
+                for labels in loki_lines(query["expr"], now - span, now):
+                    series.append({"q": index, "name": "", "labels": labels, "value": 1.0})
             data.append(series)
             continue
         ranged = panel["type"] in RANGED

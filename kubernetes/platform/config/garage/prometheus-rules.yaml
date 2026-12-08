@@ -18,6 +18,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage cluster is unhealthy"
             description: >-
               Garage cluster reports unhealthy state. Not all storage nodes
@@ -29,6 +30,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage cluster cannot serve requests"
             description: >-
               Garage cluster cannot serve all requests because too many
@@ -41,6 +43,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage node disconnected from cluster layout"
             description: >-
               Node {{ $labels.id }} is in the cluster layout but not connected.
@@ -55,6 +58,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage storage node disconnected"
             description: >-
               {{ $value }} storage nodes are disconnected from the cluster.
@@ -69,6 +73,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage partitions losing quorum"
             description: >-
               {{ $value }} partitions have lost quorum. Writes to affected
@@ -82,6 +87,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage partitions degraded"
             description: >-
               Not all partitions have full replica connectivity.
@@ -92,12 +98,13 @@ spec:
         # Disk space critical
         - alert: GarageDiskSpaceCritical
           expr: |
-            (garage_local_disk_avail{role="data", job=~".*garage.*"}
-            / garage_local_disk_total{role="data", job=~".*garage.*"}) < 0.1
+            (garage_local_disk_avail{volume="data", job=~".*garage.*"}
+            / garage_local_disk_total{volume="data", job=~".*garage.*"}) < 0.1
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage data disk < 10% free on {{ $labels.instance }}"
             description: >-
               Garage data disk on {{ $labels.instance }} has only
@@ -106,15 +113,16 @@ spec:
 
         - alert: GarageDiskSpaceWarning
           expr: |
-            (garage_local_disk_avail{role="data", job=~".*garage.*"}
-            / garage_local_disk_total{role="data", job=~".*garage.*"}) < 0.2
+            (garage_local_disk_avail{volume="data", job=~".*garage.*"}
+            / garage_local_disk_total{volume="data", job=~".*garage.*"}) < 0.2
             and
-            (garage_local_disk_avail{role="data", job=~".*garage.*"}
-            / garage_local_disk_total{role="data", job=~".*garage.*"}) >= 0.1
+            (garage_local_disk_avail{volume="data", job=~".*garage.*"}
+            / garage_local_disk_total{volume="data", job=~".*garage.*"}) >= 0.1
           for: 10m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage data disk < 20% free on {{ $labels.instance }}"
             description: >-
               Garage data disk on {{ $labels.instance }} has only
@@ -123,12 +131,13 @@ spec:
         # Metadata disk
         - alert: GarageMetadataDiskSpaceCritical
           expr: |
-            (garage_local_disk_avail{role="metadata", job=~".*garage.*"}
-            / garage_local_disk_total{role="metadata", job=~".*garage.*"}) < 0.1
+            (garage_local_disk_avail{volume="metadata", job=~".*garage.*"}
+            / garage_local_disk_total{volume="metadata", job=~".*garage.*"}) < 0.1
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage metadata disk < 10% free on {{ $labels.instance }}"
             description: >-
               Garage metadata disk on {{ $labels.instance }} is nearly full.
@@ -148,6 +157,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage S3 API error rate > 5%"
             description: >-
               Garage S3 API on {{ $labels.instance }} has
@@ -165,6 +175,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage S3 API error rate > 20%"
             description: >-
               Garage S3 API on {{ $labels.instance }} has critically high
@@ -181,6 +192,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage S3 API p99 latency > 5s"
             description: >-
               S3 request latency p99 on {{ $labels.instance }} is
@@ -195,6 +207,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage blocks failing to resync"
             description: >-
               {{ $value }} blocks on {{ $labels.instance }} are failing to
@@ -208,6 +221,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage resync queue backlog > 10k blocks"
             description: >-
               Garage on {{ $labels.instance }} has {{ $value }} blocks
@@ -223,6 +237,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage RPC timeouts increasing"
             description: >-
               Garage on {{ $labels.instance }} is experiencing
@@ -236,6 +251,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage RPC errors increasing"
             description: >-
               Garage on {{ $labels.instance }} has {{ $value | humanize }}/s
@@ -251,6 +267,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage inter-node RPC p99 latency > 1s"
             description: >-
               Internal RPC latency p99 is {{ $value | humanizeDuration }}.
@@ -265,6 +282,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage merkle tree updater backlog high"
             description: >-
               Merkle tree updater on {{ $labels.instance }} has {{ $value }}
@@ -280,6 +298,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/storage"
             summary: "Garage table GC queue high"
             description: >-
               Garbage collector queue on {{ $labels.instance }} has stayed above 50000

@@ -24,6 +24,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "NVIDIA device plugin is not fully available"
             description: >-
               The NVIDIA device plugin DaemonSet in gpu-system has unavailable
@@ -40,6 +41,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "DCGM exporter is not running"
             description: >-
               The DCGM GPU metrics exporter has been unreachable for 10+ minutes.
@@ -50,11 +52,12 @@ spec:
       rules:
         - alert: GpuTemperatureHigh
           expr: |
-            DCGM_FI_DEV_GPU_TEMP > 85
+            DCGM_FI_DEV_GPU_TEMP_CELSIUS > 85
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes?var-node={{ $labels.hostname }}"
             summary: "GPU temperature critical on {{ $labels.instance }}"
             description: >-
               GPU {{ $labels.gpu }} on {{ $labels.instance }} is at {{ $value }}C
@@ -64,11 +67,12 @@ spec:
       rules:
         - alert: GpuMemoryUsageHigh
           expr: |
-            (DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)) * 100 > 90
+            (DCGM_FI_DEV_FB_USED_BYTES / (DCGM_FI_DEV_FB_USED_BYTES + DCGM_FI_DEV_FB_FREE_BYTES)) * 100 > 90
           for: 10m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes?var-node={{ $labels.hostname }}"
             summary: "GPU VRAM usage above 90% on {{ $labels.instance }}"
             description: >-
               GPU {{ $labels.gpu }} on {{ $labels.instance }} VRAM usage is at {{ $value | printf "%.0f" }}%.

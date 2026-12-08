@@ -13,7 +13,7 @@ A dashboard is a spec file. `mock.sh` renders the spec as an HTML mock filled wi
 | Build | `dashboard-builder` subagent (Sonnet) | A branch with the JSON, the kustomization entry, green checks |
 | Verify | Main session | A live render compared with the mock, and the PR |
 
-Files live in `kubernetes/platform/config/monitoring/dashboards/`: `<uid>.spec.yaml` is the source, `<uid>.json` is built from it and never edited by hand. The spec format is in `spec.md`.
+Files live in `<path>/dashboards/`, where `path` is `kubernetes/platform/config/monitoring` unless the spec names an app folder: `<uid>.spec.yaml` is the source, `<uid>.json` is built from it and never edited by hand. The spec format is in `spec.md`.
 
 ## Design
 
@@ -37,7 +37,7 @@ Write the spec. For a choice between layouts, write two or three specs with an `
 .claude/skills/dashboarding/mock.sh --context live <out.html> <spec.yaml> [<spec.yaml>...]
 ```
 
-Publish `<out.html>` with the Artifact tool and give the owner the link. Revise the spec, re-run `mock.sh` and republish the same file until the owner approves. Follow the house style in `spec.md`; the main rule is that colour marks a problem and a healthy value stays grey.
+Publish `<out.html>` with the Artifact tool and give the owner the link. Revise the spec, re-run `mock.sh` and republish the same file until the owner approves. Follow the house style in `spec.md`; the main rule is that the dashboard judges health: green is healthy, orange and red are problems, and grey is only for values with nothing to judge.
 
 Done when the owner approves one spec.
 
@@ -49,7 +49,7 @@ Done when the builder reports green and pushed. A spec problem it reports goes b
 
 ## Verify
 
-The live render stays in the main session, because it writes to live Grafana. Read the built JSON from the pushed branch (`git fetch origin dashboard/<uid>`, then `git show origin/dashboard/<uid>:kubernetes/platform/config/monitoring/dashboards/<uid>.json > <scratch>/<uid>.json`) and render it:
+The live render stays in the main session, because it writes to live Grafana. Read the built JSON from the pushed branch (`git fetch origin dashboard/<uid>`, then `git show origin/dashboard/<uid>:<path>/dashboards/<uid>.json > <scratch>/<uid>.json`) and render it:
 
 ```
 .claude/skills/dashboarding/preview.sh --context live --keep <scratch>/<uid>.json <scratch>/<uid>.png
@@ -67,9 +67,9 @@ Open a draft PR from the builder's branch with `gh pr create --repo ionfury/home
 
 ## After merge
 
-Once Flux has reconciled `monitoring-config` at the merge commit:
+Once Flux has reconciled the Kustomization that owns `<path>` at the merge commit:
 
-- `.claude/scripts/check-dashboard.sh --context live kubernetes/platform/config/monitoring/dashboards/<uid>.json` exits 0.
+- `.claude/scripts/check-dashboard.sh --context live <path>/dashboards/<uid>.json` exits 0.
 - `.claude/skills/dashboarding/preview.sh --context live --delete <scratch>/<uid>.json` removes the WIP copy and prints `deleted wip-<uid>`.
 
 Done when both pass. A WIP copy that outlives its PR is clutter on live Grafana.

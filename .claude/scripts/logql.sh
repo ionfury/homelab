@@ -56,7 +56,7 @@ Examples:
   $(basename "$0") --context live range '{namespace="monitoring"}' --start 2h --step 30s --limit 50
 
   # Kubernetes warning events
-  $(basename "$0") --context live tail '{job="integrations/kubernetes/eventhandler"} |= "Warning"' --since 1h
+  $(basename "$0") --context live tail '{job="loki.source.kubernetes_events"} |= "Warning"' --since 1h
 
   # Discover labels
   $(basename "$0") --context live labels namespace

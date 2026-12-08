@@ -3,6 +3,8 @@ ARGS=()
 PORT_FORWARD_PID=""
 PORT_FORWARD_LOG=""
 PORT_FORWARD_PORT=""
+PORT_FORWARD_PIDS=()
+PORT_FORWARD_LOGS=()
 
 take_context_flag() {
     while [[ $# -gt 0 ]]; do
@@ -26,12 +28,15 @@ require_context() {
 }
 
 stop_port_forward() {
-    if [[ -n "$PORT_FORWARD_PID" ]]; then
-        kill "$PORT_FORWARD_PID" 2>/dev/null || true
-    fi
-    if [[ -n "$PORT_FORWARD_LOG" ]]; then
-        rm -f "$PORT_FORWARD_LOG"
-    fi
+    local pid log
+    for pid in ${PORT_FORWARD_PIDS[@]+"${PORT_FORWARD_PIDS[@]}"}; do
+        kill "$pid" 2>/dev/null || true
+    done
+    for log in ${PORT_FORWARD_LOGS[@]+"${PORT_FORWARD_LOGS[@]}"}; do
+        rm -f "$log"
+    done
+    PORT_FORWARD_PIDS=()
+    PORT_FORWARD_LOGS=()
 }
 
 start_port_forward() {
@@ -41,6 +46,8 @@ start_port_forward() {
     kubectl --context "$CONTEXT" -n "$namespace" port-forward "$target" ":$remote_port" >"$PORT_FORWARD_LOG" 2>&1 &
     PORT_FORWARD_PID=$!
     disown "$PORT_FORWARD_PID"
+    PORT_FORWARD_PIDS+=("$PORT_FORWARD_PID")
+    PORT_FORWARD_LOGS+=("$PORT_FORWARD_LOG")
     trap stop_port_forward EXIT
     local _
     for _ in $(seq 1 100); do

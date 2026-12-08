@@ -1,6 +1,25 @@
 {
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "OCI deploys",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "enable": true,
+        "iconColor": "#5794f2",
+        "expr": "{namespace=\"flux-system\", container=\"manager\"} |= \"stored artifact with revision\" | json | controllerKind=\"OCIRepository\" | regexp \"revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})\"",
+        "titleFormat": "Deploy {{version}}",
+        "textFormat": "<a href=\"https://github.com/ionfury/homelab/releases/tag/v{{version}}\" target=\"_blank\">PRs in v{{version}}</a> · <a href=\"https://github.com/ionfury/homelab/commit/{{sha}}\" target=\"_blank\">main@{{sha}}</a>",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            7
+          ]
+        }
+      }
+    ]
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
@@ -50,7 +69,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -121,7 +140,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -133,8 +152,8 @@
           "unit": "short",
           "links": [
             {
-              "title": "Hardware health",
-              "url": "/d/hardware-health"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ]
         },
@@ -194,7 +213,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -265,7 +284,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -316,7 +335,7 @@
       "type": "stat",
       "id": 5,
       "title": "Oldest backup",
-      "description": "Hours since the oldest Velero schedule last succeeded.",
+      "description": "Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -336,16 +355,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "orange",
-                "value": 30
-              },
-              {
                 "color": "red",
-                "value": 36
+                "value": 172
               }
             ]
           },
@@ -353,8 +368,8 @@
           "decimals": 0,
           "links": [
             {
-              "title": "Backup health",
-              "url": "/d/backup-health"
+              "title": "Storage",
+              "url": "/d/storage"
             }
           ]
         },
@@ -382,7 +397,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(time() - velero_backup_last_successful_timestamp) / 3600",
+          "expr": "max(time() - velero_backup_last_successful_timestamp{schedule!=\"\"}) / 3600",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -414,7 +429,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -509,7 +524,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -537,7 +552,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -565,7 +580,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -593,7 +608,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -621,7 +636,7 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#2c3235",
+                      "color": "green",
                       "value": null
                     },
                     {
@@ -836,7 +851,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -930,6 +945,12 @@
             ]
           },
           "unit": "short",
+          "links": [
+            {
+              "title": "Network",
+              "url": "/d/network"
+            }
+          ],
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
@@ -1124,8 +1145,8 @@
           "min": 0,
           "links": [
             {
-              "title": "Power accounting",
-              "url": "/d/power-accounting"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ],
           "custom": {
@@ -1254,7 +1275,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -1408,7 +1429,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "green",
                 "value": null
               },
               {
@@ -1480,7 +1501,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {
@@ -1496,8 +1517,8 @@
           "unit": "celsius",
           "links": [
             {
-              "title": "Hardware health",
-              "url": "/d/hardware-health"
+              "title": "Nodes",
+              "url": "/d/nodes"
             }
           ],
           "min": 0,
@@ -1560,7 +1581,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#8e8e9e",
+                "color": "green",
                 "value": null
               },
               {

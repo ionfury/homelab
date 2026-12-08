@@ -13,3 +13,14 @@ resources:
   - jellyfin-dashboard.yaml
   - prometheus-rules.yaml
   - exportarr-alerts.yaml
+configMapGenerator:
+  - name: grafana-dashboard-media
+    namespace: media
+    files:
+      - media.json=dashboards/media.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Apps

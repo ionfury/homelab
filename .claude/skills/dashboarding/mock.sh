@@ -22,4 +22,9 @@ if [[ -z "${PROMETHEUS_URL:-}" ]]; then
     PROMETHEUS_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
 fi
 
-PROMETHEUS_URL="$PROMETHEUS_URL" python3 "$(dirname "$0")/mock.py" "$@"
+if [[ -z "${LOKI_URL:-}" ]]; then
+    start_port_forward monitoring svc/loki-headless 3100
+    LOKI_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
+fi
+
+PROMETHEUS_URL="$PROMETHEUS_URL" LOKI_URL="$LOKI_URL" python3 "$(dirname "$0")/mock.py" "$@"

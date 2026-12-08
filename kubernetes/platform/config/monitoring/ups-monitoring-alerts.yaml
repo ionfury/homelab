@@ -17,6 +17,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} is running on battery power"
             description: >-
               The UPS at {{ $labels.instance }} has switched to battery power,
@@ -28,6 +29,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} output load above 80%"
             description: >-
               UPS output load at {{ $labels.instance }} is at {{ $value }}%.
@@ -39,6 +41,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} output load critical (>95%)"
             description: >-
               UPS output load at {{ $labels.instance }} is at {{ $value }}%.
@@ -52,6 +55,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} battery capacity below 30%"
             description: >-
               Battery capacity at {{ $labels.instance }} is {{ $value }}%.
@@ -63,6 +67,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} battery replacement needed"
             description: >-
               The UPS at {{ $labels.instance }} reports that battery replacement
@@ -76,6 +81,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} temperature above 40C"
             description: >-
               Internal temperature of UPS at {{ $labels.instance }} is {{ $value }}C.
@@ -87,6 +93,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/nodes"
             summary: "UPS {{ $labels.instance }} temperature critically high (>50C)"
             description: >-
               Internal temperature of UPS at {{ $labels.instance }} is {{ $value }}C.

@@ -18,27 +18,11 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio control plane (istiod) is down"
             description: >-
               Istiod has been unavailable for 5+ minutes. New workloads cannot receive
               configuration or certificates. Existing workloads continue but cannot be updated.
-
-        # High XDS push error rate
-        - alert: IstiodXdsPushErrorsHigh
-          expr: |
-            (
-              sum(rate(pilot_xds_pushes{type="cds"}[5m])) > 0
-              and
-              sum(rate(pilot_xds_push_context_errors[5m])) / sum(rate(pilot_xds_pushes{type="cds"}[5m])) > 0.05
-            )
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Istiod XDS push error rate > 5%"
-            description: >-
-              {{ $value | humanizePercentage }} of XDS configuration pushes are failing.
-              Check istiod logs for invalid configuration or connectivity issues.
 
         # XDS config rejections (proxies rejecting config)
         - alert: IstiodXdsRejects
@@ -51,6 +35,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Proxies rejecting Istio configuration"
             description: >-
               Envoy proxies are rejecting XDS configuration pushes. This indicates
@@ -64,6 +49,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio config convergence p99 > 30s"
             description: >-
               Configuration changes are taking {{ $value | humanizeDuration }} (p99)
@@ -76,6 +62,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istiod internal XDS errors"
             description: >-
               Istiod is experiencing internal errors processing XDS requests.
@@ -85,12 +72,12 @@ spec:
         - alert: IstiodListenerConflicts
           expr: |
             pilot_conflict_inbound_listener > 0
-            or pilot_conflict_outbound_listener_http_over_current_tcp > 0
             or pilot_conflict_outbound_listener_tcp_over_current_tcp > 0
           for: 5m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio listener conflicts detected"
             description: >-
               Port conflicts between services detected. This happens when multiple
@@ -103,6 +90,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio SDS certificate fetch errors"
             description: >-
               Istiod is failing to fetch SDS certificates. This breaks mTLS
@@ -115,6 +103,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istiod managing > 500 XDS clients"
             description: >-
               Istiod is managing {{ $value }} XDS clients. Istio benchmarks recommend
@@ -130,6 +119,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio ztunnel pods unavailable"
             description: >-
               {{ $value }} ztunnel pods are unavailable. In Ambient mode, ztunnel
@@ -144,6 +134,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Ztunnel not running on all nodes"
             description: >-
               Ztunnel DaemonSet has {{ $value }} pods not ready. Some nodes may
@@ -158,6 +149,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "istio-csr certificate authority is down"
             description: >-
               istio-csr has been unavailable for 5+ minutes. This prevents certificate
@@ -166,11 +158,12 @@ spec:
         # Certificate request failures
         - alert: IstioCSRCertificateRequestFailures
           expr: |
-            sum(rate(certmanager_certificate_ready_status{condition="False",name=~"istio.*"}[5m])) > 0
+            max(certmanager_certificate_ready_status{condition="False", name=~"istio.*"}) == 1
           for: 5m
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio certificate requests failing"
             description: >-
               istio-csr is failing to issue certificates. This breaks mTLS between
@@ -186,37 +179,16 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "Istio component certificate expiring in < 48 hours"
             description: >-
               Certificate {{ $labels.name }} expires in {{ $value | humanizeDuration }}.
               Renewal should have occurred at 72h remaining. cert-manager or istio-csr
               may be failing to rotate the certificate.
 
-        # istio-csr CA authentication failure — any rejection rate above a small baseline
-        # is a signal that one or more mesh components hold a frozen or expired
-        # audience:istio-ca projected service account token (kubernetes/kubernetes#138689).
-        # A kubelet bug in v1.36.x freezes these tokens across control-plane restarts; the
-        # affected pod cannot obtain a new SPIFFE cert and istio-csr rejects its CSR
-        # continuously at ~10/min per affected pod. Even a single pod in this state produces
-        # a sustained stream of auth failures pointing directly at the root cause.
-        #
-        # grpc_server_handled_total is exposed by istio-csr's gRPC interceptor and labeled
-        # by grpc_service and grpc_code. Unauthenticated is the canonical gRPC status code
-        # returned when JWT validation fails ("service account token has expired").
-        #
-        # Two severity tiers:
-        #   warning  — any non-zero rejection rate (catches single-pod cases early)
-        #   critical — sustained > 0.05/s (roughly one pod failing continuously, ~3/min)
-        #
-        # Runbook: enumerate audience:istio-ca pods, then cycle them.
-        #   kubectl get pods -A -o json | jq -r '.items[] |
-        #     select(.spec.volumes[]?.projected.sources[]?.serviceAccountToken.audience? == "istio-ca") |
-        #     "\(.metadata.creationTimestamp)  \(.metadata.namespace)/\(.metadata.name)"' | sort
-        #   kubectl rollout restart ds/ztunnel -n istio-system
-        #   kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
         - alert: IstioCsrAuthFailure
           expr: |
-            sum(rate(grpc_server_handled_total{
+            sum(rate(cert_manager_istio_csr_grpc_server_handled_total{
               namespace="cert-manager",
               grpc_service=~".*IstioCertificateService.*",
               grpc_code="Unauthenticated"
@@ -225,6 +197,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "istio-csr is rejecting certificate requests (token auth failure)"
             description: >-
               istio-csr is rejecting {{ $value | humanize }} token authentication
@@ -241,7 +214,7 @@ spec:
 
         - alert: IstioCsrAuthFailureCritical
           expr: |
-            sum(rate(grpc_server_handled_total{
+            sum(rate(cert_manager_istio_csr_grpc_server_handled_total{
               namespace="cert-manager",
               grpc_service=~".*IstioCertificateService.*",
               grpc_code="Unauthenticated"
@@ -250,6 +223,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "istio-csr sustained auth rejection rate — mesh mTLS at risk"
             description: >-
               istio-csr is sustaining {{ $value | humanize }} token authentication
@@ -264,12 +238,9 @@ spec:
               Then: kubectl rollout restart ds/ztunnel -n istio-system
               And: kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
 
-        # istio-csr token rejection rate — retained as warning alias for pre-existing
-        # alert name (referenced in runbooks/dashboards). Prefer IstioCsrAuthFailure above
-        # which fires earlier (3m vs 5m) and includes a full runbook.
         - alert: IstioCsrTokenRejectionHigh
           expr: |
-            sum(rate(grpc_server_handled_total{
+            sum(rate(cert_manager_istio_csr_grpc_server_handled_total{
               namespace="cert-manager",
               grpc_service=~".*IstioCertificateService.*",
               grpc_code="Unauthenticated"
@@ -278,6 +249,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "istio-csr rejecting workload tokens at high rate"
             description: >-
               istio-csr is rejecting {{ $value | humanize }} token authentication
@@ -288,11 +260,12 @@ spec:
     - name: istio-gateway
       rules:
         - alert: ExternalGatewayRateLimiting
-          expr: increase(envoy_http_external_gateway_per_ip_local_rate_limit_rate_limited[5m]) > 0
+          expr: sum(increase(envoy_external_gateway_per_ip_http_local_rate_limit_rate_limited{namespace="istio-gateway"}[5m])) > 0
           for: 5m
           labels:
             severity: warning
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network"
             summary: "External gateway is rate limiting requests"
             description: >-
               The external gateway local rate limiter has throttled {{ $value | humanize }}

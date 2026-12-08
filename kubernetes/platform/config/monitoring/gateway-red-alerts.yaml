@@ -277,6 +277,7 @@ spec:
             app: '{{ $labels.destination_workload }}'
             gateway: '{{ $labels.source_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "{{ $labels.destination_workload }} 5xx error budget burning fast via {{ $labels.source_workload }}"
             description: >-
               {{ $labels.destination_workload }} is returning 5xx errors at {{ $value | humanizePercentage }}
@@ -298,6 +299,7 @@ spec:
             app: '{{ $labels.destination_workload }}'
             gateway: '{{ $labels.source_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "{{ $labels.destination_workload }} 5xx error budget burning slow via {{ $labels.source_workload }}"
             description: >-
               {{ $labels.destination_workload }} is returning 5xx errors at {{ $value | humanizePercentage }}
@@ -329,6 +331,7 @@ spec:
             app: '{{ $labels.destination_workload }}'
             gateway: '{{ $labels.source_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "{{ $labels.destination_workload }} latency budget burning fast via {{ $labels.source_workload }}"
             description: >-
               {{ $labels.destination_workload }} has {{ $value | humanizePercentage }} of requests
@@ -350,6 +353,7 @@ spec:
             app: '{{ $labels.destination_workload }}'
             gateway: '{{ $labels.source_workload }}'
           annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/network?var-gateway={{ $labels.source_workload }}&var-app={{ $labels.destination_workload }}"
             summary: "{{ $labels.destination_workload }} latency budget burning slow via {{ $labels.source_workload }}"
             description: >-
               {{ $labels.destination_workload }} has {{ $value | humanizePercentage }} of requests

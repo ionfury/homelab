@@ -12,34 +12,59 @@ spec:
     - name: cnpg.rules
       rules:
         - alert: CNPGClusterNotHealthy
-          expr: cnpg_pg_replication_streaming == 0
+          expr: |
+            label_replace(max by (job) (cnpg_pg_replication_streaming_replicas and on (pod) cnpg_pg_replication_in_recovery == 0), "cluster", "$1", "job", "database/(.*)")
+            < on (cluster)
+            (count by (cluster) (label_replace(kube_pod_info{namespace="database", pod=~".+-[0-9]+"}, "cluster", "$1", "pod", "(.+)-[0-9]+")) - 1)
           for: 5m
           labels:
             severity: critical
           annotations:
-            summary: "CNPG cluster {{ $labels.cluster }} replication not healthy"
+            summary: "CNPG cluster {{ $labels.cluster }} has only {{ $value }} streaming replicas"
+            description: >-
+              The primary of {{ $labels.cluster }} streams to fewer replicas than
+              the cluster has instance pods, so a failover could lose data.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
         - alert: CNPGClusterHighConnections
-          expr: (cnpg_pg_stat_activity_count / on(cluster) cnpg_pg_settings_setting{name="max_connections"}) > 0.8
+          expr: |
+            label_replace(max by (job) (sum by (job, pod) (cnpg_backends_total) / on (job, pod) max by (job, pod) (cnpg_pg_settings_setting{name="max_connections"})), "cluster", "$1", "job", "database/(.*)") > 0.8
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: "CNPG cluster {{ $labels.cluster }} connection usage > 80%"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
         - alert: CNPGInstanceNotReady
-          expr: cnpg_pg_replication_in_recovery == 1 and cnpg_pg_replication_is_wal_receiver_up == 0
+          expr: |
+            label_replace(cnpg_pg_replication_in_recovery == 1 and on (pod) cnpg_pg_replication_is_wal_receiver_up == 0, "cluster", "$1", "job", "database/(.*)")
           for: 5m
           labels:
             severity: critical
           annotations:
             summary: "CNPG replica {{ $labels.pod }} WAL receiver down"
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
-        # WAL Archiving Lag - pending files above healthy threshold
+        - alert: CNPGReplicationLagHigh
+          expr: |
+            label_replace(max by (job, application_name) (cnpg_pg_stat_replication_replay_lag_seconds), "cluster", "$1", "job", "database/(.*)") > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CNPG replica {{ $labels.application_name }} is {{ $value | humanizeDuration }} behind its primary"
+            description: >-
+              Replay on {{ $labels.application_name }} trails the primary of
+              {{ $labels.cluster }} by more than 5 minutes. A failover now would
+              lose the unreplayed transactions or wait for replay to finish.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
+
         - alert: CNPGWALArchivingLagHigh
-          expr: >-
-            cnpg_collector_pg_wal_archive_status{value="ready"} > 10
-            and cnpg_collector_pg_wal_archive_status{value="ready"} <= 100
+          expr: |
+            label_replace(max by (job) (cnpg_collector_pg_wal_archive_status{value="ready"}), "cluster", "$1", "job", "database/(.*)") > 10
+            and
+            label_replace(max by (job) (cnpg_collector_pg_wal_archive_status{value="ready"}), "cluster", "$1", "job", "database/(.*)") <= 100
           for: 5m
           labels:
             severity: warning
@@ -48,10 +73,11 @@ spec:
             description: >-
               {{ $value }} WAL files pending archival for cluster {{ $labels.cluster }}.
               WAL archive lag degrades RPO. Check Garage connectivity and barman health.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
-        # WAL Archiving Stalled - critical backlog
         - alert: CNPGWALArchivingStalled
-          expr: cnpg_collector_pg_wal_archive_status{value="ready"} > 100
+          expr: |
+            label_replace(max by (job) (cnpg_collector_pg_wal_archive_status{value="ready"}), "cluster", "$1", "job", "database/(.*)") > 100
           for: 5m
           labels:
             severity: critical
@@ -61,12 +87,13 @@ spec:
               {{ $value }} WAL files pending archival for cluster {{ $labels.cluster }}.
               Archiving appears stalled. RPO is severely degraded. Check Garage health
               and barman object store connectivity immediately.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
-        # Base Backup Staleness - no successful backup within 48h
         - alert: CNPGBackupStale
           expr: |
-            (time() - cnpg_collector_last_available_backup_timestamp) > 172800
-            and cnpg_collector_last_available_backup_timestamp > 0
+            label_replace(time() - max by (job) (cnpg_collector_last_available_backup_timestamp), "cluster", "$1", "job", "database/(.*)") > 172800
+            and
+            label_replace(max by (job) (cnpg_collector_last_available_backup_timestamp), "cluster", "$1", "job", "database/(.*)") > 0
           for: 10m
           labels:
             severity: critical
@@ -76,12 +103,13 @@ spec:
               Last available backup for cluster {{ $labels.cluster }} is
               {{ $value | humanizeDuration }} old (threshold: 48h). Check
               ScheduledBackup resource and barman object store connectivity.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
 
-        # Backup Failed - most recent attempt was a failure
         - alert: CNPGBackupFailed
           expr: |
-            cnpg_collector_last_failed_backup_timestamp
-            > cnpg_collector_last_available_backup_timestamp
+            label_replace(max by (job) (cnpg_collector_last_failed_backup_timestamp), "cluster", "$1", "job", "database/(.*)")
+            > on (cluster)
+            label_replace(max by (job) (cnpg_collector_last_available_backup_timestamp), "cluster", "$1", "job", "database/(.*)")
           for: 5m
           labels:
             severity: warning
@@ -91,3 +119,4 @@ spec:
               The most recent backup attempt for cluster {{ $labels.cluster }} failed.
               A failed backup is more recent than the last successful one.
               Check CNPG operator logs and barman backup connectivity to Garage.
+            dashboard_url: "https://grafana.${internal_domain}/d/data-services?var-cluster={{ $labels.cluster }}"
