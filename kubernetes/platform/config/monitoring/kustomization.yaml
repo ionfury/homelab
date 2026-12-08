@@ -106,6 +106,12 @@ configMapGenerator:
     namespace: monitoring
     files:
       - data-services.json=dashboards/data-services.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
   - name: grafana-dashboard-apps
     namespace: monitoring
     files:
