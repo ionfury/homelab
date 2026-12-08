@@ -67,6 +67,10 @@ spec:
       namespace: kromgo
       path: kubernetes/platform/config/kromgo
       dependsOn: []  # ConfigMap must deploy BEFORE HelmRelease (no CRD dependency)
+    - name: tempo-config
+      namespace: monitoring
+      path: kubernetes/platform/config/tempo
+      dependsOn: [garage-config, canary-checker, kube-prometheus-stack]
     - name: canary-checker-config
       namespace: monitoring
       path: kubernetes/platform/config/canary-checker

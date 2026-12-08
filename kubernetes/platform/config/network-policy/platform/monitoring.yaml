@@ -6,10 +6,9 @@ metadata:
   name: monitoring-default
   namespace: monitoring
 spec:
-  description: "Allow monitoring stack: Prometheus scraping, Grafana UI, Alertmanager webhooks, Loki ingestion"
+  description: "Allow monitoring stack: Prometheus scraping, Grafana UI, Alertmanager webhooks, Loki ingestion, gateway trace ingestion"
   endpointSelector: { }
   ingress:
-    # Allow traffic from gateways (Grafana, Prometheus, Alertmanager UIs)
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: istio-gateway
@@ -21,14 +20,19 @@ spec:
               protocol: TCP
             - port: "9093"
               protocol: TCP
-    # Allow log shipping from all namespaces to Loki
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: istio-gateway
+      toPorts:
+        - ports:
+            - port: "4317"
+              protocol: TCP
     - fromEntities:
         - cluster
       toPorts:
         - ports:
             - port: "3100"
               protocol: TCP
-    # Allow Prometheus scraping from itself
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: monitoring
@@ -45,14 +49,12 @@ spec:
               protocol: TCP
             - port: "8080"
               protocol: TCP
-    # Allow HBONE mesh traffic (Istio ambient mode)
     - fromEntities:
         - cluster
       toPorts:
         - ports:
             - port: "15008"
               protocol: TCP
-    # Allow webhooks from K8s API server (PrometheusRule, AlertmanagerConfig admission)
     - fromEntities:
         - kube-apiserver
       toPorts:
@@ -60,7 +62,6 @@ spec:
             - port: "10250"
               protocol: TCP
   egress:
-    # Allow Kubernetes API access (6443 for node IPs, 443 for ClusterIP service)
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -69,10 +70,8 @@ spec:
               protocol: TCP
             - port: "443"
               protocol: TCP
-    # Allow Prometheus to scrape all cluster pods
     - toEntities:
         - cluster
-    # Allow external HTTPS connections (Alertmanager webhooks, Grafana external datasources)
     - toEntities:
         - world
       toPorts:

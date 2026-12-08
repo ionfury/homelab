@@ -4,14 +4,10 @@ fullnameOverride: alloy
 controller:
   type: daemonset
   priorityClassName: platform
-  # Shared scratch volume holding the MaxMind GeoLite2 City DB. Per-pod (DaemonSet)
-  # so every node's Alloy has a local copy for access-log geo enrichment.
   volumes:
     extra:
       - name: geoip
         emptyDir: { }
-  # Blocking one-shot download so the mmdb exists before Alloy starts and its
-  # stage.geoip references a present file (FREQUENCY=0 = run once and exit).
   initContainers:
     - name: geoipupdate-init
       # renovate: datasource=docker depName=ghcr.io/maxmind/geoipupdate
@@ -35,8 +31,6 @@ controller:
           memory: 32Mi
         limits:
           memory: 64Mi
-  # Sidecar refreshing the DB daily (FREQUENCY in hours). GeoLite2 updates a few
-  # times per week; a long-lived Alloy pod would otherwise drift stale.
   extraContainers:
     - name: geoipupdate
       image: ghcr.io/maxmind/geoipupdate:v8.0.0
@@ -60,16 +54,20 @@ controller:
         limits:
           memory: 64Mi
 alloy:
+  extraPorts:
+    - name: grpc-otlp
+      port: 4317
+      targetPort: 4317
+      protocol: TCP
+      appProtocol: grpc
   mounts:
     varlog: true
-    # Read-only view of the geoip DB maintained by the geoipupdate containers.
     extra:
       - name: geoip
         mountPath: /geoip
         readOnly: true
   configMap:
     content: |
-      // Discover pods on this node only (prevents FD exhaustion from cluster-wide scrape)
       discovery.kubernetes "pod" {
         role = "pod"
         selectors {
@@ -78,7 +76,6 @@ alloy:
         }
       }
 
-      // Extract Kubernetes metadata as labels
       discovery.relabel "pod_logs" {
         targets = discovery.kubernetes.pod.targets
 
@@ -102,8 +99,6 @@ alloy:
           source_labels = ["__meta_kubernetes_pod_node_name"]
           target_label  = "node"
         }
-        // Expose the Gateway API gateway name (external / internal) as a label so
-        // geoip enrichment below can scope itself to external ingress access logs.
         rule {
           source_labels = ["__meta_kubernetes_pod_label_gateway_networking_k8s_io_gateway_name"]
           target_label  = "gateway"
@@ -115,25 +110,17 @@ alloy:
         }
       }
 
-      // Collect container logs from discovered pods
       loki.source.kubernetes "pod_logs" {
         targets    = discovery.relabel.pod_logs.output
         forward_to = [loki.process.pod_logs.receiver]
       }
 
-      // Drop Loki's own logs to prevent feedback loops
       loki.process "pod_logs" {
         stage.match {
           selector = "{app=\"loki\"}"
           action   = "drop"
         }
 
-        // Geo-enrich external ingress access logs. Scoped by the gateway label so
-        // only the external gateway's Envoy JSON access logs pay the parse cost.
-        // The client IP comes from x_forwarded_for (real IP now that the gateway
-        // Service uses externalTrafficPolicy: Local). geoip fields are attached as
-        // structured metadata (geoip_lat/geoip_lon/geoip_country_code) — not stream
-        // labels — so unbounded lat/lon values never inflate Loki's index.
         stage.match {
           selector = "{namespace=\"istio-gateway\", gateway=\"external\"}"
 
@@ -156,8 +143,6 @@ alloy:
             db      = "/geoip/GeoLite2-City.mmdb"
             db_type = "city"
           }
-          // Private/LAN IPs don't resolve, leaving geoip fields empty — those lines
-          // simply carry no coordinates and are ignored by the map.
           stage.structured_metadata {
             values = {
               geoip_country_code = "",
@@ -171,13 +156,10 @@ alloy:
         forward_to = [loki.process.drop_old_entries.receiver]
       }
 
-      // Collect Kubernetes events (new capability beyond Promtail)
       loki.source.kubernetes_events "events" {
         forward_to = [loki.process.drop_old_entries.receiver]
       }
 
-      // Drop entries older than 7 days to prevent Loki 400 rejections after mass pod recycles
-      // (e.g., Helm upgrades that leave stale tail positions replayed on Alloy resync)
       loki.process "drop_old_entries" {
         stage.drop {
           older_than          = "168h"
@@ -186,10 +168,33 @@ alloy:
         forward_to = [loki.write.default.receiver]
       }
 
-      // Ship to Loki
       loki.write "default" {
         endpoint {
           url = "http://loki-headless.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+
+      otelcol.receiver.otlp "gateways" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+        }
+        output {
+          traces = [otelcol.processor.batch.traces.input]
+        }
+      }
+
+      otelcol.processor.batch "traces" {
+        output {
+          traces = [otelcol.exporter.otlp.tempo.input]
+        }
+      }
+
+      otelcol.exporter.otlp "tempo" {
+        client {
+          endpoint = "tempo.monitoring.svc.cluster.local:4317"
+          tls {
+            insecure = true
+          }
         }
       }
 serviceMonitor:

@@ -13,3 +13,4 @@ resources:
   - external-gateway-ratelimit.yaml
   - external-gateway-security-headers.yaml
   - platform-auth-policy.yaml
+  - tracing-telemetry.yaml
