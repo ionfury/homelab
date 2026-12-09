@@ -6,6 +6,7 @@ tags: [domain, database, cnpg, pgbouncer, dragonfly]
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 variables:
   cluster:
     label: Postgres cluster

@@ -6,6 +6,7 @@ tags: [domain, delivery, flux, canary-checker, external-secrets]
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 variables:
   resource:
     label: Flux resource

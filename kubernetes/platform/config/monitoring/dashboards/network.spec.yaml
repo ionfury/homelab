@@ -6,6 +6,7 @@ tags: [domain, network, istio, cilium, cert-manager]
 time: 24h
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 variables:
   gateway:
     label: Gateway
