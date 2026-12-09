@@ -37,7 +37,9 @@
       "icon": "external link",
       "includeVars": false,
       "keepTime": true,
-      "tags": [],
+      "tags": [
+        "domain"
+      ],
       "targetBlank": false,
       "title": "Dashboards",
       "type": "dashboards",
