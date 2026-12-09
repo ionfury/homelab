@@ -6,6 +6,7 @@ tags: [home, platform]
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 constants:
   electricity_rate:
     value: "0.15"

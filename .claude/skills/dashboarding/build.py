@@ -374,7 +374,8 @@ def build(spec):
     if spec.get("links") == "dashboards":
         links.append({
             "asDropdown": True, "icon": "external link", "includeVars": False, "keepTime": True,
-            "tags": [], "targetBlank": False, "title": "Dashboards", "type": "dashboards", "url": "",
+            "tags": spec.get("link_tags", []), "targetBlank": False, "title": "Dashboards",
+            "type": "dashboards", "url": "",
         })
     constants = [
         {

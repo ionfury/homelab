@@ -13,6 +13,7 @@ One YAML file per dashboard, `<path>/dashboards/<uid>.spec.yaml`, where `path` d
 | `path`, `namespace` | Where an app dashboard lives: the kustomization folder that gets the spec, the JSON and the `configMapGenerator` entry, and the ConfigMap's namespace. Default `kubernetes/platform/config/monitoring` and `monitoring`. App dashboards set the app's folder, such as `kubernetes/clusters/live/config/media` and `media`. |
 | `tags`, `time`, `refresh` | Tags, default range (`7d`, `24h`), refresh (`1m`). |
 | `links: dashboards` | Adds the dashboards dropdown. |
+| `link_tags` | List of tags. The dropdown lists only dashboards that carry all of them, such as `[domain]` for the domain dashboards. Default: every dashboard. |
 | `constants` | `name: { value, label }`. Hidden constant variables, used as `$name` in queries. A value may hold `${var}` from `kubernetes/platform/versions.env`, such as `${talos_version}`; Flux substitutes it at deploy, and `mock.py` and `check-dashboard.sh` resolve it from the file. `${` anywhere else is rejected. |
 | `variables` | `name: { query, label }`. Query variables with an All option (`.*`), used as `$name` in queries so alerts can deep-link with `?var-name=`. `query` is a Grafana Prometheus variable query such as `label_values(metric, label)`. The mock renders every variable as All. |
 | `brief` | List of questions the dashboard answers. Shown in the mock only. |
