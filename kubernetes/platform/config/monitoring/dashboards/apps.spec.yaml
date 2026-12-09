@@ -6,6 +6,7 @@ tags: [domain, apps]
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 constants:
   platform:
     value: "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy"

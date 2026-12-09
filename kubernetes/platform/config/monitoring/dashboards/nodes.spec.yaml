@@ -11,6 +11,7 @@ tags:
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 constants:
   talos_target:
     value: ${talos_version}
