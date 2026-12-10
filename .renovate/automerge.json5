@@ -70,6 +70,19 @@
       ],
       "automerge": false
     },
+    // Istio supports one minor version of skew between istiod and CNI/ztunnel during an
+    // upgrade (istio.io/latest/docs/ambient/upgrade/helm/). #2247 automerged 1.30 -> 1.32.
+    // Patches still automerge; minors wait for review so they can be stepped one at a time.
+    {
+      "description": "Never automerge Istio minor updates — skew across more than one minor is unsupported",
+      "matchDepNames": [
+        "base"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false
+    },
     // Never automerge major updates - breaking changes need review
     {
       "description": "Never automerge major updates",
