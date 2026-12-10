@@ -11,6 +11,9 @@ constants:
   electricity_rate:
     value: "0.15"
     label: Electricity rate ($/kWh)
+  platform:
+    value: "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy"
+    label: Platform namespaces, not apps
 annotations:
   - name: OCI deploys
     query: '{namespace="flux-system", container="manager"} |= "stored artifact with revision" | json | controllerKind="OCIRepository" | regexp "revision .(?P<version>[0-9.]+)@.*origin revision .main@sha1:(?P<sha>[0-9a-f]{8})"'
@@ -26,7 +29,7 @@ panels:
     thresholds: [[orange, 1], [red, 5]]
   - title: Nodes not ready
     type: stat
-    grid: [4, 0, 4, 4]
+    grid: [4, 0, 3, 4]
     query: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
     thresholds: [[red, 1]]
     link:
@@ -34,18 +37,33 @@ panels:
       url: /d/nodes
   - title: Flux failing
     type: stat
-    grid: [8, 0, 4, 4]
+    grid: [7, 0, 3, 4]
     description: HelmReleases and Kustomizations not ready for 30 minutes, from the Flux alerts.
     query: count(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing"}) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
+    link:
+      title: Delivery
+      url: /d/delivery
   - title: Canaries failing
     type: stat
-    grid: [12, 0, 4, 4]
+    grid: [10, 0, 3, 4]
     query: sum(canary_check) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
+    link:
+      title: Delivery
+      url: /d/delivery
+  - title: Apps with errors
+    type: stat
+    grid: [13, 0, 4, 4]
+    description: Apps where over 1% of gateway responses were 5xx in the last hour. The Apps dashboard names them.
+    query: count(100 * sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", response_code=~"5.."}[1h])) / sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform"}[1h])) > 1) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
+    link:
+      title: Apps
+      url: /d/apps
   - title: Oldest backup
     type: stat
-    grid: [16, 0, 4, 4]
+    grid: [17, 0, 4, 4]
     description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
     query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
     unit: "suffix: h"
@@ -56,9 +74,12 @@ panels:
       url: /d/storage
   - title: Pods pending
     type: stat
-    grid: [20, 0, 4, 4]
+    grid: [21, 0, 3, 4]
     query: count(kube_pod_status_phase{phase="Pending"} == 1) or vector(0)
     thresholds: [[orange, 1], [red, 10]]
+    link:
+      title: Pods
+      url: /d/k8s_views_pods
   - title: Platform health, 7 days
     type: state-timeline
     grid: [0, 4, 24, 6]
@@ -98,6 +119,9 @@ panels:
     unit: percent
     decimals: 1
     thresholds: [[orange, 85], [red, 95]]
+    link:
+      title: Storage
+      url: /d/storage
   - row: Last 7 days
     y: 17
   - title: Gateway traffic
@@ -124,6 +148,9 @@ panels:
     unit: percent
     min: 0
     max: 100
+    link:
+      title: Nodes
+      url: /d/nodes
   - title: Power draw
     type: timeseries
     grid: [0, 26, 8, 8]
@@ -141,12 +168,18 @@ panels:
     query: upsAdvanceOutputPower / 1000 * 730 * $electricity_rate
     unit: currencyUSD
     decimals: 0
+    link:
+      title: Nodes
+      url: /d/nodes
   - title: UPS load
     type: stat
     grid: [8, 30, 4, 4]
     query: upsAdvanceOutputLoad
     unit: percent
     thresholds: [[orange, 70], [red, 90]]
+    link:
+      title: Nodes
+      url: /d/nodes
   - title: Node memory
     type: timeseries
     grid: [12, 26, 12, 8]
@@ -155,6 +188,9 @@ panels:
     unit: percent
     min: 0
     max: 100
+    link:
+      title: Nodes
+      url: /d/nodes
   - row: Capacity
     y: 34
   - title: Longhorn pools
@@ -166,6 +202,9 @@ panels:
     unit: percent
     decimals: 1
     thresholds: [[orange, 70], [red, 85]]
+    link:
+      title: Storage
+      url: /d/storage
   - title: Hottest component per node
     type: bargauge
     grid: [8, 35, 8, 5]
@@ -189,6 +228,9 @@ panels:
         legend: CNPG peak connections
       - expr: 100 * max(dragonfly_memory_used_bytes) / max(dragonfly_memory_max_bytes)
         legend: Dragonfly memory
+    link:
+      title: Data services
+      url: /d/data-services
   - type: stat
     grid: [0, 40, 24, 2]
     size: 16
@@ -198,3 +240,6 @@ panels:
         legend: Talos {{version_id}}
       - expr: max by (git_version) (kubernetes_build_info{service="kubernetes"})
         legend: Kubernetes {{git_version}}
+    link:
+      title: Nodes
+      url: /d/nodes
