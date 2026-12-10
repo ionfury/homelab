@@ -36,3 +36,18 @@ spec:
             description: >-
               Kustomization {{ $labels.exported_namespace }}/{{ $labels.name }} has been in a non-ready
               state for more than 30 minutes. Check Flux logs and events for reconciliation errors.
+
+        - alert: FluxSourceFailing
+          expr: |
+            flux_resource_info{kind=~"GitRepository|OCIRepository|HelmRepository|HelmChart|Bucket", ready="False", suspended!="True"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/delivery?var-resource={{ $labels.name }}"
+            summary: "{{ $labels.kind }} {{ $labels.name }} failing in {{ $labels.exported_namespace }}"
+            description: >-
+              {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has failed to fetch
+              for more than 30 minutes (reason: {{ $labels.reason }}). Releases that use it keep running
+              their current version but cannot upgrade or reinstall until the source recovers. Matches
+              ready="False" only: OCI HelmRepositories have no Ready condition.

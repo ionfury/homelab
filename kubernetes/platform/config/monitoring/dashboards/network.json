@@ -42,7 +42,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 0
       },
@@ -113,8 +113,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 3,
         "y": 0
       },
       "fieldConfig": {
@@ -185,8 +185,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 6,
         "y": 0
       },
       "fieldConfig": {
@@ -256,8 +256,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 9,
         "y": 0
       },
       "fieldConfig": {
@@ -328,8 +328,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 12,
         "y": 0
       },
       "fieldConfig": {
@@ -400,8 +400,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 15,
         "y": 0
       },
       "fieldConfig": {
@@ -462,8 +462,152 @@
       ]
     },
     {
-      "type": "row",
+      "type": "stat",
       "id": 7,
+      "title": "DNS failures, 1h",
+      "description": "Share of CoreDNS answers that were SERVFAIL over the last hour. NXDOMAIN is left out; search-domain lookups produce it all day. DNS responses below shows the mix.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum(rate(coredns_dns_responses_total{rcode=\"SERVFAIL\"}[1h])) or vector(0)) / sum(rate(coredns_dns_responses_total[1h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 8,
+      "title": "Public DNS sync",
+      "description": "Minutes since external-dns last synced public records. It syncs every minute; a stale sync leaves records pointing at an old address while internal checks still pass.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "unit": "suffix: m",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(time() - max(external_dns_controller_last_sync_timestamp_seconds)) / 60",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 9,
       "title": "Gateways",
       "collapsed": false,
       "gridPos": {
@@ -476,7 +620,7 @@
     },
     {
       "type": "timeseries",
-      "id": 8,
+      "id": 10,
       "title": "Requests by app",
       "description": "Gateway requests per second to the eight busiest apps now.",
       "datasource": {
@@ -550,7 +694,7 @@
     },
     {
       "type": "geomap",
-      "id": 9,
+      "id": 11,
       "title": "External clients",
       "description": "Where external gateway clients connect from, from the GeoLite2 city of each access log line. The heat layer shows density and each marker is a client. Clients on private addresses, such as in-cluster callers, have no location and are left out.",
       "datasource": {
@@ -688,7 +832,7 @@
     },
     {
       "type": "bargauge",
-      "id": 10,
+      "id": 12,
       "title": "p95 latency by app, 1h",
       "description": "Gateway-measured p95 per destination over the last hour. Latency SLOs differ per app; GatewayLatencyBudgetBurning alerts judge them.",
       "datasource": {
@@ -755,7 +899,7 @@
     },
     {
       "type": "bargauge",
-      "id": 11,
+      "id": 13,
       "title": "5xx by app, 24h",
       "description": "Share of each app's gateway responses that were 5xx over 24 hours. Only apps with errors are listed.",
       "datasource": {
@@ -830,7 +974,7 @@
     },
     {
       "type": "timeseries",
-      "id": 12,
+      "id": 14,
       "title": "Upstream failures",
       "description": "Gateway requests Envoy flagged as failed, by response flag. UH no healthy upstream, UC/UF connection failure, NR no route, DC/DR downstream reset.",
       "datasource": {
@@ -898,7 +1042,7 @@
     },
     {
       "type": "row",
-      "id": 13,
+      "id": 15,
       "title": "Mesh",
       "collapsed": false,
       "gridPos": {
@@ -911,7 +1055,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 14,
+      "id": 16,
       "title": "Mesh health, 24h",
       "description": "Each row is green when healthy and turns orange or red at the threshold its alert uses.",
       "datasource": {
@@ -1249,7 +1393,7 @@
     },
     {
       "type": "row",
-      "id": 15,
+      "id": 17,
       "title": "Blocked",
       "collapsed": false,
       "gridPos": {
@@ -1262,7 +1406,7 @@
     },
     {
       "type": "timeseries",
-      "id": 16,
+      "id": 18,
       "title": "Policy drops by source namespace",
       "description": "Packets denied by network policy, by the namespace that sent them. An empty namespace is a node or an outside peer. Inspect with hubble observe --verdict DROPPED.",
       "datasource": {
@@ -1336,7 +1480,7 @@
     },
     {
       "type": "timeseries",
-      "id": 17,
+      "id": 19,
       "title": "Gateway rejects",
       "description": "Requests and connections the gateways turned away. WAF is external 403s from Coraza; auth is ext-authz denials; unknown SNI and TLS error come from the gateways' Envoy listener stats.",
       "datasource": {
@@ -1446,7 +1590,7 @@
     },
     {
       "type": "row",
-      "id": 18,
+      "id": 20,
       "title": "Certificates and links",
       "collapsed": false,
       "gridPos": {
@@ -1459,7 +1603,7 @@
     },
     {
       "type": "bargauge",
-      "id": 19,
+      "id": 21,
       "title": "Days until expiry",
       "description": "Days until each cert-manager certificate expires. istiod rotates itself daily and is excluded, as in CertificateExpiringSoon14d.",
       "datasource": {
@@ -1540,7 +1684,7 @@
     },
     {
       "type": "timeseries",
-      "id": 20,
+      "id": 22,
       "title": "Link utilization",
       "description": "Use of each node's bond0 as a share of its link speed, taking the busier of receive and transmit.",
       "datasource": {
@@ -1610,6 +1754,236 @@
           "expr": "max by (instance) (100 * rate(node_network_transmit_bytes_total{device=\"bond0\", instance=~\"$node\"}[$__rate_interval]) / on (instance, device) node_network_speed_bytes{device=\"bond0\"} or 100 * rate(node_network_receive_bytes_total{device=\"bond0\", instance=~\"$node\"}[$__rate_interval]) / on (instance, device) node_network_speed_bytes{device=\"bond0\"})",
           "legendFormat": "{{instance}}",
           "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 23,
+      "title": "DNS",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "id": 24,
+      "title": "DNS responses",
+      "description": "CoreDNS answers per second by response code. A rise in SERVFAIL is an upstream resolver or a broken zone; NOERROR and NXDOMAIN are normal.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794f2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (rcode) (rate(coredns_dns_responses_total[$__rate_interval]))",
+          "legendFormat": "{{rcode}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 25,
+      "title": "DNS latency p99",
+      "description": "99th percentile time CoreDNS takes to answer, cache hits included.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794f2"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794f2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p99",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 26,
+      "title": "Public DNS errors",
+      "description": "external-dns errors per hour reading sources from the cluster and writing records to the DNS provider.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 51
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794f2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "suffix: /h",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(external_dns_source_errors_total[$__rate_interval])) * 3600",
+          "legendFormat": "Source",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(external_dns_registry_errors_total[$__rate_interval])) * 3600",
+          "legendFormat": "Provider",
+          "refId": "B"
         }
       ]
     }

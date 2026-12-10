@@ -10,7 +10,7 @@ link_tags: [domain]
 variables:
   resource:
     label: Flux resource
-    query: label_values(flux_resource_info{kind=~"HelmRelease|Kustomization"}, name)
+    query: label_values(flux_resource_info{kind=~"HelmRelease|Kustomization|GitRepository|OCIRepository|HelmRepository|HelmChart|Bucket"}, name)
   canary:
     label: Canary
     query: label_values(canary_check, canary_name)
@@ -24,7 +24,7 @@ annotations:
     text: '<a href="https://github.com/ionfury/homelab/releases/tag/v{{version}}" target="_blank">PRs in v{{version}}</a> · <a href="https://github.com/ionfury/homelab/commit/{{sha}}" target="_blank">main@{{sha}}</a>'
     panels: ["Flux failures, 7 days", "Canary failures, 7 days", "Reconcile errors"]
 brief:
-  - Is everything Flux manages reconciled? Failing HelmReleases and Kustomizations by name, why, and for how long.
+  - Is everything Flux manages reconciled? Failing HelmReleases, Kustomizations and sources by name, why, and for how long.
   - Did a recent merge break something? Flux and canary failures over 7 days against OCI deploy markers.
   - Are canaries passing, and what is each check's availability over 30 days?
   - Are secrets syncing from SSM?
@@ -33,7 +33,7 @@ panels:
     type: stat
     text: name
     size: 22
-    grid: [0, 0, 6, 3]
+    grid: [0, 0, 5, 3]
     description: Release of the platform OCI artifact live has pulled. Compare it with the latest release on GitHub.
     query: label_replace(flux_resource_info{kind="OCIRepository", name="flux-system"}, "version", "$1", "revision", "([0-9.]+)@.*")
     legend: v{{version}}
@@ -42,21 +42,27 @@ panels:
       url: https://github.com/ionfury/homelab/releases
   - title: Kustomizations behind
     type: stat
-    grid: [6, 0, 6, 3]
+    grid: [5, 0, 5, 3]
     description: Kustomizations not yet applied at the revision live has pulled. Orange for a few minutes during each deploy; if it stays orange, a rollout is stuck before the 30-minute alerts fire.
     query: count(count by (name) (flux_resource_info{kind="Kustomization", suspended="False"}) unless count by (name) (flux_resource_info{kind="Kustomization"} and on (revision) flux_resource_info{kind="OCIRepository", name="flux-system"})) or vector(0)
     thresholds: [[orange, 1]]
   - title: HelmReleases failing
     type: stat
-    grid: [12, 0, 6, 3]
+    grid: [10, 0, 5, 3]
     description: HelmReleases not ready for 30 minutes, from FluxHelmReleaseFailing. Failing now below names them.
     query: count(ALERTS{alertstate="firing", alertname="FluxHelmReleaseFailing"}) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
   - title: Kustomizations failing
     type: stat
-    grid: [18, 0, 6, 3]
+    grid: [15, 0, 5, 3]
     description: Kustomizations not ready for 30 minutes, from FluxKustomizationFailing. Failing now below names them.
     query: count(ALERTS{alertstate="firing", alertname="FluxKustomizationFailing"}) or vector(0)
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Sources failing
+    type: stat
+    grid: [20, 0, 4, 3]
+    description: Chart repositories, charts and Git or OCI sources failing to fetch for 30 minutes, from FluxSourceFailing. A HelmRelease that is not changing stays ready while its source is down, so only this catches a retired chart repository before the next upgrade needs it. Failing now below names them.
+    query: count(ALERTS{alertstate="firing", alertname="FluxSourceFailing"}) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
   - title: Suspended
     type: stat
@@ -90,8 +96,8 @@ panels:
   - title: Failing now
     type: table
     grid: [0, 7, 12, 8]
-    description: HelmReleases and Kustomizations not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.
-    query: ((time() - ALERTS_FOR_STATE{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}, "alertstate", "Failing", "alertstate", "firing"), "alertstate", "Pending", "alertstate", "pending"))
+    description: HelmReleases, Kustomizations and sources not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.
+    query: ((time() - ALERTS_FOR_STATE{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing", name=~"$resource"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing", name=~"$resource"}, "alertstate", "Failing", "alertstate", "firing"), "alertstate", "Pending", "alertstate", "pending"))
     unit: "suffix: h"
     decimals: 1
     columns:
@@ -110,8 +116,8 @@ panels:
   - title: Flux failures, 7 days
     type: state-timeline
     grid: [12, 7, 12, 8]
-    description: HelmReleases and Kustomizations whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.
-    query: max by (name) (2 * max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval]) or max_over_time(ALERTS{alertstate="pending", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing", name=~"$resource"}[7d] @ end()))
+    description: HelmReleases, Kustomizations and sources whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.
+    query: max by (name) (2 * max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing", name=~"$resource"}[$__rate_interval]) or max_over_time(ALERTS{alertstate="pending", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing", name=~"$resource"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing", name=~"$resource"}[7d] @ end()))
     legend: "{{name}}"
     thresholds: [[orange, 1], [red, 2]]
   - title: Reconcile errors

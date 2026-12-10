@@ -15,9 +15,9 @@
         "filter": {
           "exclude": false,
           "ids": [
-            11,
-            14,
-            12
+            12,
+            15,
+            13
           ]
         }
       }
@@ -63,7 +63,7 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 0
       },
@@ -135,8 +135,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 6,
-        "x": 6,
+        "w": 5,
+        "x": 5,
         "y": 0
       },
       "fieldConfig": {
@@ -202,8 +202,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 6,
-        "x": 12,
+        "w": 5,
+        "x": 10,
         "y": 0
       },
       "fieldConfig": {
@@ -273,8 +273,8 @@
       },
       "gridPos": {
         "h": 3,
-        "w": 6,
-        "x": 18,
+        "w": 5,
+        "x": 15,
         "y": 0
       },
       "fieldConfig": {
@@ -336,6 +336,77 @@
     {
       "type": "stat",
       "id": 5,
+      "title": "Sources failing",
+      "description": "Chart repositories, charts and Git or OCI sources failing to fetch for 30 minutes, from FluxSourceFailing. A HelmRelease that is not changing stays ready while its source is down, so only this catches a retired chart repository before the next upgrade needs it. Failing now below names them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", alertname=\"FluxSourceFailing\"}) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 6,
       "title": "Suspended",
       "description": "Flux resources suspended by hand. A suspended resource stops converging on main and no alert covers it.",
       "datasource": {
@@ -402,7 +473,7 @@
     },
     {
       "type": "stat",
-      "id": 6,
+      "id": 7,
       "title": "Canaries failing",
       "description": "Checks failing for 5 minutes, from CanaryCheckFailure. Canary failures below names them.",
       "datasource": {
@@ -469,7 +540,7 @@
     },
     {
       "type": "stat",
-      "id": 7,
+      "id": 8,
       "title": "Lowest 30d availability",
       "description": "Availability of the least available canary over 30 days. 30-day availability below names it.",
       "datasource": {
@@ -541,7 +612,7 @@
     },
     {
       "type": "stat",
-      "id": 8,
+      "id": 9,
       "title": "Secrets not syncing",
       "description": "ExternalSecrets not ready for 15 minutes and unhealthy ClusterSecretStores, from the External Secrets alerts.",
       "datasource": {
@@ -608,7 +679,7 @@
     },
     {
       "type": "row",
-      "id": 9,
+      "id": 10,
       "title": "Flux",
       "collapsed": false,
       "gridPos": {
@@ -621,9 +692,9 @@
     },
     {
       "type": "table",
-      "id": 10,
+      "id": 11,
       "title": "Failing now",
-      "description": "HelmReleases and Kustomizations not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.",
+      "description": "HelmReleases, Kustomizations and sources not ready. Pending is under 30 minutes; Failing has fired the alert. For is hours since the resource went not ready.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -709,7 +780,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "((time() - ALERTS_FOR_STATE{alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing\", name=~\"$resource\"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing\", name=~\"$resource\"}, \"alertstate\", \"Failing\", \"alertstate\", \"firing\"), \"alertstate\", \"Pending\", \"alertstate\", \"pending\"))",
+          "expr": "((time() - ALERTS_FOR_STATE{alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing\", name=~\"$resource\"}) / 3600) * on (alertname, kind, name) group_left (alertstate) max by (alertname, kind, name, alertstate) (label_replace(label_replace(ALERTS{alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing\", name=~\"$resource\"}, \"alertstate\", \"Failing\", \"alertstate\", \"firing\"), \"alertstate\", \"Pending\", \"alertstate\", \"pending\"))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -748,9 +819,9 @@
     },
     {
       "type": "state-timeline",
-      "id": 11,
+      "id": 12,
       "title": "Flux failures, 7 days",
-      "description": "HelmReleases and Kustomizations whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.",
+      "description": "HelmReleases, Kustomizations and sources whose alert fired in the last 7 days. Orange while not ready, red once the alert fires at 30 minutes. Short not-ready spells during upgrades are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -812,7 +883,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (name) (2 * max_over_time(ALERTS{alertstate=\"firing\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing\", name=~\"$resource\"}[$__rate_interval]) or max_over_time(ALERTS{alertstate=\"pending\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing\", name=~\"$resource\"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate=\"firing\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing\", name=~\"$resource\"}[7d] @ end()))",
+          "expr": "max by (name) (2 * max_over_time(ALERTS{alertstate=\"firing\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing\", name=~\"$resource\"}[$__rate_interval]) or max_over_time(ALERTS{alertstate=\"pending\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing\", name=~\"$resource\"}[$__rate_interval])) and on (name) max by (name) (max_over_time(ALERTS{alertstate=\"firing\", alertname=~\"FluxHelmReleaseFailing|FluxKustomizationFailing|FluxSourceFailing\", name=~\"$resource\"}[7d] @ end()))",
           "legendFormat": "{{name}}",
           "refId": "A"
         }
@@ -820,7 +891,7 @@
     },
     {
       "type": "timeseries",
-      "id": 12,
+      "id": 13,
       "title": "Reconcile errors",
       "description": "Reconcile errors per hour by Flux controller. Steady source errors are often a chart repository being slow; a jump after a deploy marker is the merge.",
       "datasource": {
@@ -895,7 +966,7 @@
     },
     {
       "type": "row",
-      "id": 13,
+      "id": 14,
       "title": "Canaries",
       "collapsed": false,
       "gridPos": {
@@ -908,7 +979,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 14,
+      "id": 15,
       "title": "Canary failures, 7 days",
       "description": "Checks that failed at least once in the last 7 days. Red while failing.",
       "datasource": {
@@ -976,7 +1047,7 @@
     },
     {
       "type": "bargauge",
-      "id": 15,
+      "id": 16,
       "title": "30-day availability",
       "description": "The ten least available checks over 30 days. CanaryCheckHighFailureRate fires above 20% failures in an hour.",
       "datasource": {
@@ -1057,7 +1128,7 @@
     },
     {
       "type": "row",
-      "id": 16,
+      "id": 17,
       "title": "Secrets",
       "collapsed": false,
       "gridPos": {
@@ -1070,7 +1141,7 @@
     },
     {
       "type": "table",
-      "id": 17,
+      "id": 18,
       "title": "ExternalSecrets",
       "description": "Every ExternalSecret and whether its last sync from SSM succeeded.",
       "datasource": {
@@ -1190,7 +1261,7 @@
     },
     {
       "type": "stat",
-      "id": 18,
+      "id": 19,
       "title": "Secret store",
       "description": "ClusterSecretStore readiness. ClusterSecretStoreUnhealthy fires after 5 minutes not ready.",
       "datasource": {
@@ -1270,7 +1341,7 @@
     },
     {
       "type": "stat",
-      "id": 19,
+      "id": 20,
       "title": "SSM failed calls, 24h",
       "description": "Parameter Store calls that did not succeed in the last day.",
       "datasource": {
@@ -1342,7 +1413,7 @@
     },
     {
       "type": "timeseries",
-      "id": 20,
+      "id": 21,
       "title": "SSM calls",
       "description": "Parameter Store calls per hour by result.",
       "datasource": {
@@ -1464,10 +1535,10 @@
         },
         "query": {
           "qryType": 1,
-          "query": "label_values(flux_resource_info{kind=~\"HelmRelease|Kustomization\"}, name)",
+          "query": "label_values(flux_resource_info{kind=~\"HelmRelease|Kustomization|GitRepository|OCIRepository|HelmRepository|HelmChart|Bucket\"}, name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
-        "definition": "label_values(flux_resource_info{kind=~\"HelmRelease|Kustomization\"}, name)",
+        "definition": "label_values(flux_resource_info{kind=~\"HelmRelease|Kustomization|GitRepository|OCIRepository|HelmRepository|HelmChart|Bucket\"}, name)",
         "refresh": 2,
         "sort": 1,
         "hide": 0,

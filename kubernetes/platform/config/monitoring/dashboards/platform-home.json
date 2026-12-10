@@ -15,7 +15,7 @@
         "filter": {
           "exclude": false,
           "ids": [
-            7
+            9
           ]
         }
       }
@@ -58,7 +58,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 0
       },
@@ -121,6 +121,77 @@
     {
       "type": "stat",
       "id": 2,
+      "title": "Targets down",
+      "description": "Scrape jobs Prometheus cannot reach, from TargetDown (over 10% of a job's targets down for 10 minutes) and CriticalScrapeTargetDown. Alerts firing reads 0 for anything Prometheus cannot see, so this says whether to trust it. Prometheus's Targets page names them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", alertname=~\"TargetDown|CriticalScrapeTargetDown\"}) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 3,
       "title": "Nodes not ready",
       "description": "",
       "datasource": {
@@ -129,8 +200,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 6,
         "y": 0
       },
       "fieldConfig": {
@@ -193,7 +264,7 @@
     },
     {
       "type": "stat",
-      "id": 3,
+      "id": 4,
       "title": "Flux failing",
       "description": "HelmReleases and Kustomizations not ready for 30 minutes, from the Flux alerts.",
       "datasource": {
@@ -202,8 +273,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 9,
         "y": 0
       },
       "fieldConfig": {
@@ -228,7 +299,13 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "links": [
+            {
+              "title": "Delivery",
+              "url": "/d/delivery"
+            }
+          ]
         },
         "overrides": []
       },
@@ -264,7 +341,7 @@
     },
     {
       "type": "stat",
-      "id": 4,
+      "id": 5,
       "title": "Canaries failing",
       "description": "",
       "datasource": {
@@ -273,7 +350,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 12,
         "y": 0
       },
@@ -299,7 +376,13 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "links": [
+            {
+              "title": "Delivery",
+              "url": "/d/delivery"
+            }
+          ]
         },
         "overrides": []
       },
@@ -335,7 +418,84 @@
     },
     {
       "type": "stat",
-      "id": 5,
+      "id": 6,
+      "title": "Apps with errors",
+      "description": "Apps where over 1% of gateway responses were 5xx in the last hour. The Apps dashboard names them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 15,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "short",
+          "links": [
+            {
+              "title": "Apps",
+              "url": "/d/apps"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(100 * sum by (destination_service_namespace) (rate(istio_requests_total{reporter=\"source\", source_workload=~\"(internal|external)-istio.*\", destination_service_namespace!~\"$platform\", response_code=~\"5..\"}[1h])) / sum by (destination_service_namespace) (rate(istio_requests_total{reporter=\"source\", source_workload=~\"(internal|external)-istio.*\", destination_service_namespace!~\"$platform\"}[1h])) > 1) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 7,
       "title": "Oldest backup",
       "description": "Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.",
       "datasource": {
@@ -344,8 +504,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 0
       },
       "fieldConfig": {
@@ -409,7 +569,7 @@
     },
     {
       "type": "stat",
-      "id": 6,
+      "id": 8,
       "title": "Pods pending",
       "description": "",
       "datasource": {
@@ -418,8 +578,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 0
       },
       "fieldConfig": {
@@ -444,7 +604,13 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "links": [
+            {
+              "title": "Pods",
+              "url": "/d/k8s_views_pods"
+            }
+          ]
         },
         "overrides": []
       },
@@ -480,7 +646,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 7,
+      "id": 9,
       "title": "Platform health, 7 days",
       "description": "",
       "datasource": {
@@ -717,7 +883,7 @@
     },
     {
       "type": "table",
-      "id": 8,
+      "id": 10,
       "title": "Firing alerts",
       "description": "",
       "datasource": {
@@ -831,7 +997,7 @@
     },
     {
       "type": "bargauge",
-      "id": 9,
+      "id": 11,
       "title": "Fullest volumes",
       "description": "",
       "datasource": {
@@ -868,6 +1034,12 @@
           },
           "unit": "percent",
           "decimals": 1,
+          "links": [
+            {
+              "title": "Storage",
+              "url": "/d/storage"
+            }
+          ],
           "min": 0,
           "max": 100
         },
@@ -906,7 +1078,7 @@
     },
     {
       "type": "row",
-      "id": 10,
+      "id": 12,
       "title": "Last 7 days",
       "collapsed": false,
       "gridPos": {
@@ -919,7 +1091,7 @@
     },
     {
       "type": "timeseries",
-      "id": 11,
+      "id": 13,
       "title": "Gateway traffic",
       "description": "",
       "datasource": {
@@ -1045,7 +1217,7 @@
     },
     {
       "type": "timeseries",
-      "id": 12,
+      "id": 14,
       "title": "Node CPU",
       "description": "",
       "datasource": {
@@ -1075,6 +1247,12 @@
           "unit": "percent",
           "min": 0,
           "max": 100,
+          "links": [
+            {
+              "title": "Nodes",
+              "url": "/d/nodes"
+            }
+          ],
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
@@ -1115,7 +1293,7 @@
     },
     {
       "type": "timeseries",
-      "id": 13,
+      "id": 15,
       "title": "Power draw",
       "description": "",
       "datasource": {
@@ -1191,7 +1369,7 @@
     },
     {
       "type": "stat",
-      "id": 14,
+      "id": 16,
       "title": "Monthly cost",
       "description": "UPS output power for a 730-hour month at the electricity_rate constant.",
       "datasource": {
@@ -1219,7 +1397,13 @@
             ]
           },
           "unit": "currencyUSD",
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Nodes",
+              "url": "/d/nodes"
+            }
+          ]
         },
         "overrides": []
       },
@@ -1255,7 +1439,7 @@
     },
     {
       "type": "stat",
-      "id": 15,
+      "id": 17,
       "title": "UPS load",
       "description": "",
       "datasource": {
@@ -1290,7 +1474,13 @@
               }
             ]
           },
-          "unit": "percent"
+          "unit": "percent",
+          "links": [
+            {
+              "title": "Nodes",
+              "url": "/d/nodes"
+            }
+          ]
         },
         "overrides": []
       },
@@ -1326,7 +1516,7 @@
     },
     {
       "type": "timeseries",
-      "id": 16,
+      "id": 18,
       "title": "Node memory",
       "description": "",
       "datasource": {
@@ -1356,6 +1546,12 @@
           "unit": "percent",
           "min": 0,
           "max": 100,
+          "links": [
+            {
+              "title": "Nodes",
+              "url": "/d/nodes"
+            }
+          ],
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
@@ -1396,7 +1592,7 @@
     },
     {
       "type": "row",
-      "id": 17,
+      "id": 19,
       "title": "Capacity",
       "collapsed": false,
       "gridPos": {
@@ -1409,7 +1605,7 @@
     },
     {
       "type": "stat",
-      "id": 18,
+      "id": 20,
       "title": "Longhorn pools",
       "description": "",
       "datasource": {
@@ -1417,7 +1613,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 5,
+        "h": 7,
         "w": 8,
         "x": 0,
         "y": 35
@@ -1445,7 +1641,13 @@
             ]
           },
           "unit": "percent",
-          "decimals": 1
+          "decimals": 1,
+          "links": [
+            {
+              "title": "Storage",
+              "url": "/d/storage"
+            }
+          ]
         },
         "overrides": []
       },
@@ -1481,7 +1683,7 @@
     },
     {
       "type": "bargauge",
-      "id": 19,
+      "id": 21,
       "title": "Hottest component per node",
       "description": "",
       "datasource": {
@@ -1489,7 +1691,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 5,
+        "h": 7,
         "w": 8,
         "x": 8,
         "y": 35
@@ -1561,15 +1763,15 @@
     },
     {
       "type": "bargauge",
-      "id": 20,
+      "id": 22,
       "title": "Service headroom",
-      "description": "",
+      "description": "How close shared capacity is to its limit. CPU and memory requested are pod requests against what the nodes can allocate; KubeCPUOvercommit and KubeMemoryOvercommit fire sooner, once requests no longer fit after losing the largest node.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 5,
+        "h": 7,
         "w": 8,
         "x": 16,
         "y": 35
@@ -1598,6 +1800,12 @@
           },
           "unit": "percent",
           "decimals": 1,
+          "links": [
+            {
+              "title": "Data services",
+              "url": "/d/data-services"
+            }
+          ],
           "min": 0,
           "max": 100
         },
@@ -1653,12 +1861,34 @@
           "refId": "C",
           "instant": true,
           "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(namespace_cpu:kube_pod_container_resource_requests:sum) / sum(kube_node_status_allocatable{resource=\"cpu\"})",
+          "legendFormat": "CPU requested",
+          "refId": "D",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum(namespace_memory:kube_pod_container_resource_requests:sum) / sum(kube_node_status_allocatable{resource=\"memory\"})",
+          "legendFormat": "Memory requested",
+          "refId": "E",
+          "instant": true,
+          "range": false
         }
       ]
     },
     {
       "type": "stat",
-      "id": 21,
+      "id": 23,
       "title": "",
       "description": "",
       "datasource": {
@@ -1669,7 +1899,7 @@
         "h": 2,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 42
       },
       "fieldConfig": {
         "defaults": {
@@ -1685,7 +1915,13 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "short",
+          "links": [
+            {
+              "title": "Nodes",
+              "url": "/d/nodes"
+            }
+          ]
         },
         "overrides": []
       },
@@ -1747,6 +1983,17 @@
         "current": {
           "text": "0.15",
           "value": "0.15"
+        }
+      },
+      {
+        "name": "platform",
+        "type": "constant",
+        "hide": 2,
+        "label": "Platform namespaces, not apps",
+        "query": "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy",
+        "current": {
+          "text": "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy",
+          "value": "kube-.*|default|flux-system|monitoring|longhorn-system|cert-manager|system|system-upgrade|garage|garage-system|cache|dragonfly-system|external-secrets|external-dns|velero|cnpg-system|database|gpu-system|spegel|istio-system|istio-gateway|kromgo|oauth2-proxy"
         }
       }
     ]
