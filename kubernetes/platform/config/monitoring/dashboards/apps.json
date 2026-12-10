@@ -39,7 +39,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 0
       },
@@ -110,8 +110,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
+        "w": 5,
+        "x": 5,
         "y": 0
       },
       "fieldConfig": {
@@ -181,8 +181,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
+        "w": 5,
+        "x": 10,
         "y": 0
       },
       "fieldConfig": {
@@ -244,6 +244,77 @@
     {
       "type": "stat",
       "id": 4,
+      "title": "Jobs failed",
+      "description": "App Jobs and CronJob runs that failed, from KubeJobFailed. Scheduled maintenance fails quietly otherwise. App health below names the app.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 15,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", alertname=\"KubeJobFailed\", namespace!~\"$platform\"}) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 5,
       "title": "App alerts",
       "description": "Warning and critical alerts firing in app namespaces. Platform Home lists every firing alert.",
       "datasource": {
@@ -252,8 +323,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
+        "w": 4,
+        "x": 20,
         "y": 0
       },
       "fieldConfig": {
@@ -314,7 +385,7 @@
     },
     {
       "type": "table",
-      "id": 5,
+      "id": 6,
       "title": "App health",
       "description": "One row per app namespace. Gateway columns cover the last hour and are blank for apps with no route; restarts cover 24 hours. OOMKilled counts containers whose last exit was an out-of-memory kill; memory of limit is the container closest to its memory limit. Network has traffic trends, Storage the volumes.",
       "datasource": {
@@ -612,6 +683,44 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Jobs failed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Canaries failing"
             },
             "properties": [
@@ -876,7 +985,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (namespace) (label_replace(canary_check{canary_namespace!~\"$platform\", canary_namespace=~\"$app\"}, \"namespace\", \"$1\", \"canary_namespace\", \"(.*)\"))",
+          "expr": "count by (namespace) (ALERTS{alertstate=\"firing\", alertname=\"KubeJobFailed\", namespace!~\"$platform\", namespace=~\"$app\"}) or 0 * count by (namespace) (kube_pod_info{namespace!~\"$platform\", namespace=~\"$app\"})",
           "legendFormat": "",
           "refId": "H",
           "instant": true,
@@ -888,7 +997,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (namespace) (100 * sum by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", namespace!~\"$platform\", namespace=~\"$app\"}) / sum by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\", namespace!~\"$platform\", namespace=~\"$app\"}))",
+          "expr": "sum by (namespace) (label_replace(canary_check{canary_namespace!~\"$platform\", canary_namespace=~\"$app\"}, \"namespace\", \"$1\", \"canary_namespace\", \"(.*)\"))",
           "legendFormat": "",
           "refId": "I",
           "instant": true,
@@ -900,7 +1009,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (namespace) (100 * (1 - kubelet_volume_stats_available_bytes{namespace!~\"$platform\", namespace=~\"$app\"} / kubelet_volume_stats_capacity_bytes{namespace!~\"$platform\", namespace=~\"$app\"}))",
+          "expr": "max by (namespace) (100 * sum by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", namespace!~\"$platform\", namespace=~\"$app\"}) / sum by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\", namespace!~\"$platform\", namespace=~\"$app\"}))",
           "legendFormat": "",
           "refId": "J",
           "instant": true,
@@ -912,9 +1021,21 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (namespace) (ALERTS{alertstate=\"firing\", severity=~\"warning|critical\", namespace!~\"$platform\", namespace=~\"$app\"}) or 0 * count by (namespace) (kube_pod_info{namespace!~\"$platform\", namespace=~\"$app\"})",
+          "expr": "max by (namespace) (100 * (1 - kubelet_volume_stats_available_bytes{namespace!~\"$platform\", namespace=~\"$app\"} / kubelet_volume_stats_capacity_bytes{namespace!~\"$platform\", namespace=~\"$app\"}))",
           "legendFormat": "",
           "refId": "K",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (namespace) (ALERTS{alertstate=\"firing\", severity=~\"warning|critical\", namespace!~\"$platform\", namespace=~\"$app\"}) or 0 * count by (namespace) (kube_pod_info{namespace!~\"$platform\", namespace=~\"$app\"})",
+          "legendFormat": "",
+          "refId": "L",
           "instant": true,
           "range": false,
           "format": "table"
@@ -943,7 +1064,8 @@
               "Value #H": true,
               "Value #I": true,
               "Value #J": true,
-              "Value #K": true
+              "Value #K": true,
+              "Value #L": true
             },
             "indexByName": {
               "namespace": 0,
@@ -957,7 +1079,8 @@
               "Value #H": 8,
               "Value #I": 9,
               "Value #J": 10,
-              "Value #K": 11
+              "Value #K": 11,
+              "Value #L": 12
             },
             "renameByName": {
               "namespace": "App",
@@ -968,10 +1091,11 @@
               "Value #E": "Restarts 24h",
               "Value #F": "OOMKilled",
               "Value #G": "Not ready",
-              "Value #H": "Canaries failing",
-              "Value #I": "Memory of limit",
-              "Value #J": "Fullest volume",
-              "Value #K": "Alerts"
+              "Value #H": "Jobs failed",
+              "Value #I": "Canaries failing",
+              "Value #J": "Memory of limit",
+              "Value #K": "Fullest volume",
+              "Value #L": "Alerts"
             }
           }
         },
@@ -989,7 +1113,7 @@
     },
     {
       "type": "row",
-      "id": 6,
+      "id": 7,
       "title": "Last 7 days",
       "collapsed": false,
       "gridPos": {
@@ -1002,7 +1126,7 @@
     },
     {
       "type": "timeseries",
-      "id": 7,
+      "id": 8,
       "title": "Restarts by app",
       "description": "Container restarts per hour, for apps that restarted in the range.",
       "datasource": {
@@ -1077,7 +1201,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 8,
+      "id": 9,
       "title": "Pods not ready by app",
       "description": "App pods not Ready over the range, for apps that had any. Dark is healthy.",
       "datasource": {

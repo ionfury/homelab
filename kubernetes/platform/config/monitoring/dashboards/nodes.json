@@ -42,7 +42,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 0
       },
@@ -101,6 +101,140 @@
     {
       "type": "stat",
       "id": 2,
+      "title": "Node pressure",
+      "description": "Kubernetes memory, disk and PID pressure conditions set on a node. The kubelet starts evicting pods under pressure, well before a node goes not ready.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(kube_node_status_condition{condition=~\"MemoryPressure|DiskPressure|PIDPressure\", status=\"true\"} == 1) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 3,
+      "title": "Clock drift",
+      "description": "Nodes whose clock is not synchronised or drifting, from NodeClockNotSynchronising and NodeClockSkewDetected. Certificates, etcd and Talos all rely on the clock.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(count by (instance) (ALERTS{alertstate=\"firing\", alertname=~\"NodeClockNotSynchronising|NodeClockSkewDetected\"})) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 4,
       "title": "Disks failing",
       "description": "Disks failing SMART or with entries in the SMART error log, as DiskSmartPreFailure and DiskSmartErrorLog see them.",
       "datasource": {
@@ -109,8 +243,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 9,
         "y": 0
       },
       "fieldConfig": {
@@ -167,7 +301,7 @@
     },
     {
       "type": "stat",
-      "id": 3,
+      "id": 5,
       "title": "Lowest SSD life",
       "description": "Life left on the most worn physical SSD. DiskWearLevelHigh fires under 20%.",
       "datasource": {
@@ -176,8 +310,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 12,
         "y": 0
       },
       "fieldConfig": {
@@ -239,7 +373,7 @@
     },
     {
       "type": "stat",
-      "id": 4,
+      "id": 6,
       "title": "UPS runtime",
       "description": "Minutes the UPS battery would carry the current load.",
       "datasource": {
@@ -248,8 +382,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 15,
         "y": 0
       },
       "fieldConfig": {
@@ -311,7 +445,7 @@
     },
     {
       "type": "stat",
-      "id": 5,
+      "id": 7,
       "title": "Nodes cordoned",
       "description": "NodeCordonedTooLong fires after 2 hours.",
       "datasource": {
@@ -320,8 +454,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 0
       },
       "fieldConfig": {
@@ -378,7 +512,7 @@
     },
     {
       "type": "stat",
-      "id": 6,
+      "id": 8,
       "title": "Upgrades running",
       "description": "tuppr Talos and Kubernetes upgrades past Pending and not yet Completed. TalosUpgradeStuck fires after an hour in one phase.",
       "datasource": {
@@ -387,8 +521,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 0
       },
       "fieldConfig": {
@@ -445,7 +579,7 @@
     },
     {
       "type": "row",
-      "id": 7,
+      "id": 9,
       "title": "Node hardware",
       "collapsed": false,
       "gridPos": {
@@ -458,7 +592,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 8,
+      "id": 10,
       "title": "Sensor health, 7 days",
       "description": "Worst IPMI sensor state per node. Orange is warning, red is critical.",
       "datasource": {
@@ -536,7 +670,7 @@
     },
     {
       "type": "bargauge",
-      "id": 9,
+      "id": 11,
       "title": "Slowest fan",
       "description": "Slowest spinning fan per node. FanSpeedCritical fires under 500 RPM.",
       "datasource": {
@@ -611,7 +745,7 @@
     },
     {
       "type": "bargauge",
-      "id": 10,
+      "id": 12,
       "title": "Fullest filesystem",
       "description": "Fullest node filesystem. NodeFilesystemSpaceFillingUp fires under 15% free, NodeFilesystemAlmostOutOfSpace under 5%.",
       "datasource": {
@@ -692,7 +826,7 @@
     },
     {
       "type": "table",
-      "id": 11,
+      "id": 13,
       "title": "Versions",
       "description": "Talos and Kubernetes version per node from tuppr, against the targets in versions.env. Behind means the node has not reached the version Renovate last merged.",
       "datasource": {
@@ -812,7 +946,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 12,
+      "id": 14,
       "title": "Upgrades and cordons",
       "description": "Orange while a tuppr upgrade is past Pending, or a node is cordoned.",
       "datasource": {
@@ -967,8 +1101,8 @@
     },
     {
       "type": "row",
-      "id": 13,
-      "title": "Disks",
+      "id": 15,
+      "title": "Control plane",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -979,8 +1113,395 @@
       "panels": []
     },
     {
+      "type": "stat",
+      "id": 16,
+      "title": "API server 5xx, 1h",
+      "description": "Share of API server requests answered with a 5xx in the last hour. Flux, controllers and kubectl all go through it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum(rate(apiserver_request_total{code=~\"5..\"}[1h])) or vector(0)) / sum(rate(apiserver_request_total[1h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "id": 17,
+      "title": "Leader changes, 24h",
+      "description": "Times etcd elected a new leader in the last 24 hours. A few during node upgrades and reboots are expected; etcdHighNumberOfLeaderChanges fires at 4 in 15 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 4
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(increase(etcd_server_leader_changes_seen_total[24h]))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
       "type": "bargauge",
-      "id": 14,
+      "id": 18,
+      "title": "etcd database",
+      "description": "Database size against the backend quota per etcd member. etcd turns read-only at the quota; etcdDatabaseQuotaLowSpace fires at 95%.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 4,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
+          },
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "valueMode": "color",
+        "namePlacement": "left",
+        "showUnfilled": true,
+        "sizing": "manual",
+        "minVizHeight": 16,
+        "maxVizHeight": 24,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (100 * etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes)",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 19,
+      "title": "etcd WAL fsync p99",
+      "description": "99th percentile time for etcd to sync its write-ahead log to disk, per member. Slow disks show here first; etcdHighFsyncDurations fires at 0.5 s and is critical at 1 s.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 7,
+        "x": 10,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.5
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 20,
+      "title": "API server latency p99",
+      "description": "99th percentile API server response time for reads and writes, watches and long-running requests excluded.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 7,
+        "x": 17,
+        "y": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794f2",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{verb=~\"GET|LIST\"}[$__rate_interval])))",
+          "legendFormat": "Read",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(apiserver_request_duration_seconds_bucket{verb=~\"POST|PUT|PATCH|DELETE\"}[$__rate_interval])))",
+          "legendFormat": "Write",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "id": 21,
+      "title": "Disks",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "panels": []
+    },
+    {
+      "type": "bargauge",
+      "id": 22,
       "title": "SSD life remaining",
       "description": "Vendor life-left attribute per physical SSD, lowest first. DiskWearLevelHigh fires under 20%.",
       "datasource": {
@@ -991,7 +1512,7 @@
         "h": 9,
         "w": 8,
         "x": 0,
-        "y": 20
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -1061,7 +1582,7 @@
     },
     {
       "type": "bargauge",
-      "id": 15,
+      "id": 23,
       "title": "Pre-failure sectors",
       "description": "Reallocated, pending and uncorrectable sectors per physical ATA disk, highest first. Any rise is an early sign of a failing disk.",
       "datasource": {
@@ -1072,7 +1593,7 @@
         "h": 9,
         "w": 8,
         "x": 8,
-        "y": 20
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -1136,7 +1657,7 @@
     },
     {
       "type": "bargauge",
-      "id": 16,
+      "id": 24,
       "title": "Hottest disks",
       "description": "Current temperature of the hottest physical disks. DiskTemperatureHigh fires at 55 °C.",
       "datasource": {
@@ -1147,7 +1668,7 @@
         "h": 9,
         "w": 8,
         "x": 16,
-        "y": 20
+        "y": 29
       },
       "fieldConfig": {
         "defaults": {
@@ -1211,7 +1732,7 @@
     },
     {
       "type": "table",
-      "id": 17,
+      "id": 25,
       "title": "Physical disks",
       "description": "Every physical disk smartctl sees, by node, with its SMART verdict. Longhorn iSCSI virtual disks are left out.",
       "datasource": {
@@ -1222,7 +1743,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 38
       },
       "fieldConfig": {
         "defaults": {
@@ -1334,20 +1855,20 @@
     },
     {
       "type": "row",
-      "id": 18,
+      "id": 26,
       "title": "UPS",
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 48
       },
       "panels": []
     },
     {
       "type": "timeseries",
-      "id": 19,
+      "id": 27,
       "title": "Runtime and charge",
       "description": "Battery runtime at the current load and battery charge. UpsBatteryLow fires under 30% charge.",
       "datasource": {
@@ -1358,7 +1879,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 49
       },
       "fieldConfig": {
         "defaults": {
@@ -1468,7 +1989,7 @@
     },
     {
       "type": "timeseries",
-      "id": 20,
+      "id": 28,
       "title": "Grid input",
       "description": "Mains voltage and frequency at the UPS input. Sags and swings here come before a switch to battery.",
       "datasource": {
@@ -1479,7 +2000,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 49
       },
       "fieldConfig": {
         "defaults": {
@@ -1588,7 +2109,7 @@
     },
     {
       "type": "state-timeline",
-      "id": 21,
+      "id": 29,
       "title": "On battery",
       "description": "Red while the UPS runs on battery. UpsOnBattery fires after 1 minute.",
       "datasource": {
@@ -1599,7 +2120,7 @@
         "h": 3,
         "w": 20,
         "x": 0,
-        "y": 48
+        "y": 57
       },
       "fieldConfig": {
         "defaults": {
@@ -1656,7 +2177,7 @@
     },
     {
       "type": "stat",
-      "id": 22,
+      "id": 30,
       "title": "Battery replace",
       "description": "1 when the UPS asks for a new battery. UpsBatteryReplacementNeeded fires on it.",
       "datasource": {
@@ -1667,7 +2188,7 @@
         "h": 3,
         "w": 4,
         "x": 20,
-        "y": 48
+        "y": 57
       },
       "fieldConfig": {
         "defaults": {
@@ -1724,20 +2245,20 @@
     },
     {
       "type": "row",
-      "id": 23,
+      "id": 31,
       "title": "GPU",
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 51
+        "y": 60
       },
       "panels": []
     },
     {
       "type": "timeseries",
-      "id": 24,
+      "id": 32,
       "title": "GPU utilisation",
       "description": "Compute, video encoder and decoder busy, and VRAM in use. GpuMemoryUsageHigh fires at 90% VRAM.",
       "datasource": {
@@ -1748,7 +2269,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 52
+        "y": 61
       },
       "fieldConfig": {
         "defaults": {
@@ -1840,7 +2361,7 @@
     },
     {
       "type": "timeseries",
-      "id": 25,
+      "id": 33,
       "title": "GPU temperature and power",
       "description": "GpuTemperatureHigh fires at 85 °C.",
       "datasource": {
@@ -1851,7 +2372,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 52
+        "y": 61
       },
       "fieldConfig": {
         "defaults": {
@@ -1947,7 +2468,7 @@
     },
     {
       "type": "table",
-      "id": 26,
+      "id": 34,
       "title": "GPU workloads",
       "description": "Pods requesting a GPU time slice.",
       "datasource": {
@@ -1958,7 +2479,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 52
+        "y": 61
       },
       "fieldConfig": {
         "defaults": {

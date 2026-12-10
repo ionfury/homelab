@@ -23,13 +23,19 @@ annotations:
 panels:
   - title: Alerts firing
     type: stat
-    grid: [0, 0, 4, 4]
+    grid: [0, 0, 3, 4]
     description: Warning and critical alerts firing now. The table below names them.
     query: count(ALERTS{alertstate="firing", severity=~"warning|critical"}) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
+  - title: Targets down
+    type: stat
+    grid: [3, 0, 3, 4]
+    description: Scrape jobs Prometheus cannot reach, from TargetDown (over 10% of a job's targets down for 10 minutes) and CriticalScrapeTargetDown. Alerts firing reads 0 for anything Prometheus cannot see, so this says whether to trust it. Prometheus's Targets page names them.
+    query: count(ALERTS{alertstate="firing", alertname=~"TargetDown|CriticalScrapeTargetDown"}) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
   - title: Nodes not ready
     type: stat
-    grid: [4, 0, 3, 4]
+    grid: [6, 0, 3, 4]
     query: count(kube_node_status_condition{condition="Ready", status="true"} == 0) or vector(0)
     thresholds: [[red, 1]]
     link:
@@ -37,7 +43,7 @@ panels:
       url: /d/nodes
   - title: Flux failing
     type: stat
-    grid: [7, 0, 3, 4]
+    grid: [9, 0, 3, 4]
     description: HelmReleases and Kustomizations not ready for 30 minutes, from the Flux alerts.
     query: count(ALERTS{alertstate="firing", alertname=~"FluxHelmReleaseFailing|FluxKustomizationFailing"}) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
@@ -46,7 +52,7 @@ panels:
       url: /d/delivery
   - title: Canaries failing
     type: stat
-    grid: [10, 0, 3, 4]
+    grid: [12, 0, 3, 4]
     query: sum(canary_check) or vector(0)
     thresholds: [[orange, 1], [red, 5]]
     link:
@@ -54,7 +60,7 @@ panels:
       url: /d/delivery
   - title: Apps with errors
     type: stat
-    grid: [13, 0, 4, 4]
+    grid: [15, 0, 3, 4]
     description: Apps where over 1% of gateway responses were 5xx in the last hour. The Apps dashboard names them.
     query: count(100 * sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", response_code=~"5.."}[1h])) / sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform"}[1h])) > 1) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
@@ -63,7 +69,7 @@ panels:
       url: /d/apps
   - title: Oldest backup
     type: stat
-    grid: [17, 0, 4, 4]
+    grid: [18, 0, 3, 4]
     description: Hours since the oldest Velero schedule last succeeded. Schedules run weekly; VeleroBackupStale fires at 172 hours.
     query: max(time() - velero_backup_last_successful_timestamp{schedule!=""}) / 3600
     unit: "suffix: h"
@@ -196,7 +202,7 @@ panels:
   - title: Longhorn pools
     type: stat
     text: value_and_name
-    grid: [0, 35, 8, 5]
+    grid: [0, 35, 8, 7]
     query: 100 * longhorn:pool_usage_ratio:sum
     legend: "{{pool}}"
     unit: percent
@@ -207,7 +213,7 @@ panels:
       url: /d/storage
   - title: Hottest component per node
     type: bargauge
-    grid: [8, 35, 8, 5]
+    grid: [8, 35, 8, 7]
     query: label_replace(max by (instance) (ipmi_temperature_celsius{name=~"CPU.*Temp|System Temp|MB Temp"}), "node", "$1", "instance", "(node[0-9]+)-ipmi.*")
     legend: "{{node}}"
     unit: celsius
@@ -217,7 +223,8 @@ panels:
       url: /d/nodes
   - title: Service headroom
     type: bargauge
-    grid: [16, 35, 8, 5]
+    description: How close shared capacity is to its limit. CPU and memory requested are pod requests against what the nodes can allocate; KubeCPUOvercommit and KubeMemoryOvercommit fire sooner, once requests no longer fit after losing the largest node.
+    grid: [16, 35, 8, 7]
     unit: percent
     decimals: 1
     thresholds: [[orange, 70], [red, 90]]
@@ -228,11 +235,15 @@ panels:
         legend: CNPG peak connections
       - expr: 100 * max(dragonfly_memory_used_bytes) / max(dragonfly_memory_max_bytes)
         legend: Dragonfly memory
+      - expr: 100 * sum(namespace_cpu:kube_pod_container_resource_requests:sum) / sum(kube_node_status_allocatable{resource="cpu"})
+        legend: CPU requested
+      - expr: 100 * sum(namespace_memory:kube_pod_container_resource_requests:sum) / sum(kube_node_status_allocatable{resource="memory"})
+        legend: Memory requested
     link:
       title: Data services
       url: /d/data-services
   - type: stat
-    grid: [0, 40, 24, 2]
+    grid: [0, 42, 24, 2]
     size: 16
     text: name
     queries:

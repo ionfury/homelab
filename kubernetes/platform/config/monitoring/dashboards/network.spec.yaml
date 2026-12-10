@@ -26,16 +26,17 @@ brief:
   - What is being blocked, and is it right? WAF, auth, rate-limit and scanner rejects at the gateway, and network-policy drops by namespace.
   - Are certificates about to expire?
   - Is any node's link anywhere near saturated?
+  - Is DNS answering? CoreDNS failures and latency inside the cluster, and whether external-dns keeps public records in sync.
 panels:
   - title: Network alerts
     type: stat
-    grid: [0, 0, 4, 4]
+    grid: [0, 0, 3, 4]
     description: Gateway, Istio, Cilium, Hubble, certificate, WAF and network-policy alerts firing now.
     query: count(ALERTS{alertstate="firing", alertname=~"Gateway.*|Istio.*|Istiod.*|Ztunnel.*|Cilium.*|Hubble.*|Certificate.*|CorazaWAF.*|NetworkPolicy.*|ExternalGateway.*"}) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
   - title: Gateway 5xx, 1h
     type: stat
-    grid: [4, 0, 4, 4]
+    grid: [3, 0, 3, 4]
     description: Share of gateway responses that were 5xx over the last hour. 5xx by app below names them.
     query: 100 * (sum(rate(istio_requests_total{reporter="source", response_code=~"5.."}[1h])) or vector(0)) / sum(rate(istio_requests_total{reporter="source"}[1h]))
     unit: percent
@@ -43,13 +44,13 @@ panels:
     thresholds: [[orange, 1], [red, 5]]
   - title: Mesh pods not ready
     type: stat
-    grid: [8, 0, 4, 4]
+    grid: [6, 0, 3, 4]
     description: Missing replicas of ztunnel, Cilium, istiod, the Cilium operator, both gateways and cert-manager. Mesh health below shows which and when.
     query: (sum(kube_daemonset_status_desired_number_scheduled{daemonset=~"ztunnel|cilium"} - kube_daemonset_status_number_ready{daemonset=~"ztunnel|cilium"}) or vector(0)) + (sum(kube_deployment_spec_replicas{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"} - kube_deployment_status_replicas_available{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"}) or vector(0))
     thresholds: [[orange, 1], [red, 3]]
   - title: Policy drops
     type: stat
-    grid: [12, 0, 4, 4]
+    grid: [9, 0, 3, 4]
     description: Packets per second denied by network policy, from Hubble. HubblePolicyDropsSustained fires above 5/s from one namespace for 15 minutes.
     query: sum(rate(hubble_drop_total{reason="POLICY_DENIED"}[5m])) or vector(0)
     unit: "suffix: p/s"
@@ -57,7 +58,7 @@ panels:
     thresholds: [[orange, 5], [red, 50]]
   - title: Soonest certificate
     type: stat
-    grid: [16, 0, 4, 4]
+    grid: [12, 0, 3, 4]
     description: Days until the next cert-manager certificate expires, excluding the self-rotating istiod certificate. CertificateExpiringSoon14d fires under 14 days.
     query: min(certmanager_certificate_expiration_timestamp_seconds{name!="istiod"} - time()) / 86400
     unit: "suffix: d"
@@ -66,12 +67,28 @@ panels:
     thresholds: [[orange, 1], [green, 14]]
   - title: Busiest link
     type: stat
-    grid: [20, 0, 4, 4]
+    grid: [15, 0, 3, 4]
     description: Highest receive or transmit use of any node's bond0, as a share of its link speed, over the last 5 minutes.
     query: max(100 * rate(node_network_transmit_bytes_total{device="bond0"}[5m]) / on (instance, device) node_network_speed_bytes{device="bond0"} or 100 * rate(node_network_receive_bytes_total{device="bond0"}[5m]) / on (instance, device) node_network_speed_bytes{device="bond0"})
     unit: percent
     decimals: 1
     thresholds: [[orange, 70], [red, 90]]
+  - title: DNS failures, 1h
+    type: stat
+    grid: [18, 0, 3, 4]
+    description: Share of CoreDNS answers that were SERVFAIL over the last hour. NXDOMAIN is left out; search-domain lookups produce it all day. DNS responses below shows the mix.
+    query: 100 * (sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[1h])) or vector(0)) / sum(rate(coredns_dns_responses_total[1h]))
+    unit: percent
+    decimals: 2
+    thresholds: [[orange, 1], [red, 5]]
+  - title: Public DNS sync
+    type: stat
+    grid: [21, 0, 3, 4]
+    description: Minutes since external-dns last synced public records. It syncs every minute; a stale sync leaves records pointing at an old address while internal checks still pass.
+    query: (time() - max(external_dns_controller_last_sync_timestamp_seconds)) / 60
+    unit: "suffix: m"
+    decimals: 0
+    thresholds: [[orange, 15], [red, 60]]
   - row: Gateways
     y: 4
   - title: Requests by app
@@ -209,3 +226,32 @@ panels:
     link:
       title: UniFi-Poller USW Insights
       url: /d/FsfxpWaZz
+  - row: DNS
+    y: 50
+  - title: DNS responses
+    type: timeseries
+    grid: [0, 51, 12, 8]
+    description: CoreDNS answers per second by response code. A rise in SERVFAIL is an upstream resolver or a broken zone; NOERROR and NXDOMAIN are normal.
+    query: sum by (rcode) (rate(coredns_dns_responses_total[$__rate_interval]))
+    legend: "{{rcode}}"
+    unit: reqps
+    min: 0
+  - title: DNS latency p99
+    type: timeseries
+    grid: [12, 51, 6, 8]
+    description: 99th percentile time CoreDNS takes to answer, cache hits included.
+    query: histogram_quantile(0.99, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket[$__rate_interval])))
+    legend: p99
+    unit: s
+    min: 0
+  - title: Public DNS errors
+    type: timeseries
+    grid: [18, 51, 6, 8]
+    description: external-dns errors per hour reading sources from the cluster and writing records to the DNS provider.
+    queries:
+      - expr: sum(rate(external_dns_source_errors_total[$__rate_interval])) * 3600
+        legend: Source
+      - expr: sum(rate(external_dns_registry_errors_total[$__rate_interval])) * 3600
+        legend: Provider
+    unit: "suffix: /h"
+    min: 0

@@ -18,30 +18,36 @@ variables:
 brief:
   - Which app is unhealthy, and why? One row per app with every signal side by side.
   - Is any app broken for its users? Gateway requests, 5xx share and p95 latency over the last hour.
-  - Is any app unstable, and why? Container restarts and out-of-memory kills, memory against its limit, pods not ready, failing canaries and firing alerts.
+  - Is any app unstable, and why? Container restarts and out-of-memory kills, memory against its limit, pods not ready, failed jobs, failing canaries and firing alerts.
   - Is any app running out of space? Its fullest volume, with Storage for the detail.
 panels:
   - title: Apps serving 5xx
     type: stat
-    grid: [0, 0, 6, 4]
+    grid: [0, 0, 5, 4]
     description: Apps where over 1% of gateway responses were 5xx in the last hour. App health below names them.
     query: count(100 * sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform", response_code=~"5.."}[1h])) / sum by (destination_service_namespace) (rate(istio_requests_total{reporter="source", source_workload=~"(internal|external)-istio.*", destination_service_namespace!~"$platform"}[1h])) > 1) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
   - title: Apps restarting
     type: stat
-    grid: [6, 0, 6, 4]
+    grid: [5, 0, 5, 4]
     description: Apps with a container restart in the last 24 hours.
     query: count(sum by (namespace) (increase(kube_pod_container_status_restarts_total{namespace!~"$platform"}[24h])) >= 1) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
   - title: App pods not ready
     type: stat
-    grid: [12, 0, 6, 4]
+    grid: [10, 0, 5, 4]
     description: App pods that are not Ready, leaving out completed job pods.
     query: count(kube_pod_status_ready{condition="false", namespace!~"$platform"} == 1 unless on (namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
+  - title: Jobs failed
+    type: stat
+    grid: [15, 0, 5, 4]
+    description: App Jobs and CronJob runs that failed, from KubeJobFailed. Scheduled maintenance fails quietly otherwise. App health below names the app.
+    query: count(ALERTS{alertstate="firing", alertname="KubeJobFailed", namespace!~"$platform"}) or vector(0)
+    thresholds: [[orange, 1], [red, 3]]
   - title: App alerts
     type: stat
-    grid: [18, 0, 6, 4]
+    grid: [20, 0, 4, 4]
     description: Warning and critical alerts firing in app namespaces. Platform Home lists every firing alert.
     query: count(ALERTS{alertstate="firing", severity=~"warning|critical", namespace!~"$platform"}) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
@@ -81,6 +87,10 @@ panels:
         column: Not ready
         decimals: 0
         thresholds: [[red, 1]]
+      - expr: count by (namespace) (ALERTS{alertstate="firing", alertname="KubeJobFailed", namespace!~"$platform", namespace=~"$app"}) or 0 * count by (namespace) (kube_pod_info{namespace!~"$platform", namespace=~"$app"})
+        column: Jobs failed
+        decimals: 0
+        thresholds: [[orange, 1]]
       - expr: sum by (namespace) (label_replace(canary_check{canary_namespace!~"$platform", canary_namespace=~"$app"}, "namespace", "$1", "canary_namespace", "(.*)"))
         column: Canaries failing
         decimals: 0
