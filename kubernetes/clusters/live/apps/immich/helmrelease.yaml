@@ -42,7 +42,7 @@ spec:
           main:
             image:
               # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
-              tag: v3.4.2
+              tag: v3.4.3
             env:
               IMMICH_HOST: "0.0.0.0"
               DB_HOSTNAME: immich-database-rw.database.svc.cluster.local
