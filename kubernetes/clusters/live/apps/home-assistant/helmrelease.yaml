@@ -61,7 +61,7 @@ spec:
             image:
               repository: alpine
               # renovate: datasource=docker depName=alpine
-              tag: "3.25.0"
+              tag: "3.25.1"
             command:
               - sh
               - -c
