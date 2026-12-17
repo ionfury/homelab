@@ -4,10 +4,11 @@ configmap: grafana-dashboard-media
 folder: Apps
 path: kubernetes/clusters/live/config/media
 namespace: media
-tags: [app, media, arr, jellyfin]
+tags: [domain, app, media, arr, jellyfin]
 time: 7d
 refresh: 1m
 links: dashboards
+link_tags: [domain]
 brief:
   - Is the media stack moving files? Blocked imports, imports per day, queues, missing items, app health and indexers.
   - Is Jellyfin healthy and used? Who is watching what now, on which device and whether it transcodes; hours watched per user, client and title over 30 days; sessions played; library counts; pending restart.
