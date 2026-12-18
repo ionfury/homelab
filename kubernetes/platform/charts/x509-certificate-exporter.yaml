@@ -8,3 +8,5 @@ prometheusServiceMonitor:
 secretsExporter:
   excludeLabels:
     - controller.cert-manager.io/fao=true
+prometheusRules:
+  create: false

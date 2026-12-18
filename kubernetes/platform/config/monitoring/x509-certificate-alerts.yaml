@@ -1,0 +1,60 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: x509-certificate-alerts
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: x509-certificate.rules
+      rules:
+        - alert: X509ExporterReadErrors
+          expr: delta(x509_read_errors[15m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Increasing read errors for x509-certificate-exporter
+            description: "x509-certificate-exporter has had errors reading certificates or querying the Kubernetes API for 15m."
+        - alert: CertificateError
+          expr: x509_cert_error > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Certificate cannot be decoded
+            description: "Certificate {{ $labels.secret_namespace }}/{{ $labels.secret_name }}{{ $labels.filepath }} could not be decoded."
+        - alert: CertificateRenewal
+          expr: (x509_cert_not_after{secret_namespace!="database"} - time()) < (28 * 86400)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Certificate should be renewed
+            description: "Certificate {{ $labels.subject_CN }} in {{ $labels.secret_namespace }}/{{ $labels.secret_name }}{{ $labels.filepath }} expires in {{ $value | humanizeDuration }}."
+        - alert: CertificateExpiration
+          expr: (x509_cert_not_after{secret_namespace!="database"} - time()) < (14 * 86400)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Certificate is about to expire
+            description: "Certificate {{ $labels.subject_CN }} in {{ $labels.secret_namespace }}/{{ $labels.secret_name }}{{ $labels.filepath }} expires in {{ $value | humanizeDuration }}."
+        - alert: CertificateRenewal
+          expr: (x509_cert_not_after{secret_namespace="database"} - time()) < (5 * 86400)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: CloudNativePG has not renewed a certificate
+            description: "Certificate {{ $labels.subject_CN }} in {{ $labels.secret_namespace }}/{{ $labels.secret_name }}{{ $labels.filepath }} expires in {{ $value | humanizeDuration }}."
+        - alert: CertificateExpiration
+          expr: (x509_cert_not_after{secret_namespace="database"} - time()) < (2 * 86400)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: CloudNativePG certificate is about to expire
+            description: "Certificate {{ $labels.subject_CN }} in {{ $labels.secret_namespace }}/{{ $labels.secret_name }}{{ $labels.filepath }} expires in {{ $value | humanizeDuration }}."
