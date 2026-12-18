@@ -57,27 +57,6 @@ spec:
         version: "${app_template_version}"
         url: oci://ghcr.io/bjw-s-labs/helm
       dependsOn: [tdarr, nvidia-device-plugin]
-    - name: recyclarr
-      namespace: media
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [sonarr, radarr, sonarr4k, radarr4k]
-    - name: exportarr
-      namespace: media
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [sonarr, radarr, sonarr4k, radarr4k, bazarr, sabnzbd]
-    - name: houndarr
-      namespace: media
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: []
     - name: external-dns
       namespace: external-dns
       chart:
