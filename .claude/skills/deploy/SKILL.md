@@ -31,7 +31,7 @@ Invoke the `deploying` skill and follow it from step 1 with this target.
 
 ## Review
 
-Launch the `pr-reviewer` agent on the PR before you report when the deploy is non-trivial. Non-trivial means any of: a database, SSO, S3 or cache touchpoint, a change to a shared file (`charts/authelia.yaml`, `config/database/`, `kubernetes/platform/`), a new platform release, or any delete, recreate, reboot or drain path. Pass it the PR number and the destructive paths you found. Fix what it confirms, push, and include its findings and what you did about each in the report.
+Launch the `pr-reviewer` agent on the PR before you report when the deploy is non-trivial. Non-trivial means any of: a database, SSO, S3 or cache touchpoint, a change to a shared file (`apps/authelia/helmrelease.yaml`, `config/database/`, `kubernetes/platform/`), a new platform release, or any delete, recreate, reboot or drain path. Pass it the PR number and the destructive paths you found. Fix what it confirms, push, and include its findings and what you did about each in the report.
 
 ## Hand off
 

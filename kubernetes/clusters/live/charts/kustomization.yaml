@@ -9,7 +9,6 @@ configMapGenerator:
     namespace: flux-system
     behavior: create
     files:
-      - authelia.yaml
       - bazarr.yaml
       - exportarr.yaml
       - external-dns.yaml
@@ -19,7 +18,6 @@ configMapGenerator:
       - jfa-go.yaml
       - jellyfin.yaml
       - jellyseerr.yaml
-      - lldap.yaml
       - prowlarr.yaml
       - qbittorrent.yaml
       - radarr.yaml
