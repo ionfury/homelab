@@ -8,18 +8,19 @@ usage() {
 Usage: $(basename "$0") --context <cluster> <dashboard.json>
 
 Runs every query in a Grafana dashboard JSON against the cluster: Prometheus targets
-against Prometheus, Loki targets over the last 24h against Loki.
+against Prometheus, Loki and Tempo targets over the last 24h against Loki and Tempo.
 Red when a query errors, names a metric Prometheus has not seen in 24h (even behind
 "or vector(0)"), or the dashboard breaks
-a house rule (id not null, datasource uid not prometheus or loki, an unescaped \${ that Flux rewrites).
-An empty result whose metrics exist, or a Loki query with no lines, is reported but stays
-green; the condition may simply be absent.
+a house rule (id not null, datasource uid not prometheus, loki or tempo, an unescaped \${ that Flux
+rewrites). An empty result whose metrics exist, or a Loki or Tempo query that matches nothing, is
+reported but stays green; the condition may simply be absent.
 
 Exit 0 green, 1 red, 2 could not reach the cluster.
 
 Environment:
   PROMETHEUS_URL  Use this URL instead of opening a port-forward with --context
   LOKI_URL        Likewise for Loki, needed only when a panel queries Loki
+  TEMPO_URL       Likewise for Tempo, needed only when a panel queries Tempo
 EOF
     exit 2
 }
@@ -38,11 +39,33 @@ if [[ -z "${LOKI_URL:-}" ]] && grep -q '"type": "loki"' "$1"; then
     LOKI_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
 fi
 
-VERSIONS_ENV="$(dirname "$0")/../../kubernetes/platform/versions.env" PROMETHEUS_URL="$PROMETHEUS_URL" LOKI_URL="${LOKI_URL:-}" python3 - "$1" <<'PY'
+if [[ -z "${TEMPO_URL:-}" ]] && grep -q '"type": "tempo"' "$1"; then
+    start_port_forward monitoring svc/tempo 3200
+    TEMPO_URL="http://127.0.0.1:$PORT_FORWARD_PORT"
+fi
+
+VERSIONS_ENV="$(dirname "$0")/../../kubernetes/platform/versions.env" PROMETHEUS_URL="$PROMETHEUS_URL" LOKI_URL="${LOKI_URL:-}" TEMPO_URL="${TEMPO_URL:-}" python3 - "$1" <<'PY'
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 base = os.environ["PROMETHEUS_URL"]
 loki = os.environ["LOKI_URL"]
+tempo = os.environ["TEMPO_URL"]
+
+def tempo_matches(target):
+    now = int(time.time())
+    if target.get("metricsQueryType"):
+        path, params = "/api/metrics/query", {"q": target["query"], "start": now - 86400, "end": now}
+    else:
+        path, params = "/api/search", {"q": target["query"], "start": now - 86400, "end": now, "limit": target.get("limit", 20), "spss": 1}
+    try:
+        with urllib.request.urlopen(f"{tempo}{path}?" + urllib.parse.urlencode(params), timeout=120) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as err:
+        return 0, err.read().decode(errors="replace").strip()
+    except OSError as err:
+        print(f"Error: Tempo unreachable: {err}", file=sys.stderr)
+        sys.exit(2)
+    return len(body.get("series", body.get("traces", []))), None
 
 def loki_lines(expr):
     now = int(time.time())
@@ -130,8 +153,19 @@ for panel in dash.get("panels", []):
             else:
                 print(f"empty  {label}: no log lines in 24h")
             continue
+        if uid == "tempo":
+            checked += 1
+            label = f"{title} {target.get('refId')}"
+            matches, error = tempo_matches({**target, "query": resolve(target.get("query", ""), constants)})
+            if error:
+                red.append(f"{label}: {error}")
+            elif matches:
+                print(f"ok     {label}: {matches} {'series' if target.get('metricsQueryType') else 'traces'} in 24h")
+            else:
+                print(f"empty  {label}: nothing matched in 24h")
+            continue
         if uid != "prometheus":
-            red.append(f"{title} {target.get('refId')}: datasource uid {uid!r}, want 'prometheus' or 'loki'")
+            red.append(f"{title} {target.get('refId')}: datasource uid {uid!r}, want 'prometheus', 'loki' or 'tempo'")
             continue
         expr = resolve(target.get("expr", ""), constants)
         checked += 1

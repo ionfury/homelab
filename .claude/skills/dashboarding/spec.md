@@ -31,7 +31,7 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `type` | `stat`, `timeseries`, `bargauge`, `table`, `state-timeline`, `geomap`. |
 | `grid` | `[x, y, w, h]` on the 24-column grid; `build.py` rejects overlaps and overflow. |
 | `query` + `legend` | One query, or `queries:` a list of `{ expr, legend, unit, color, axis: right, thresholds, base }`. |
-| `unit`, `decimals`, `min`, `max` | Grafana units: `percent`, `reqps`, `watt`, `celsius`, `currencyUSD`, `ms`, `s`, `short`, `suffix: h`. |
+| `unit`, `decimals`, `min`, `max`, `noValue` | `max: auto` lets a bar gauge scale to its largest value. `noValue` is shown when a query returns nothing, such as `"0"` for a TraceQL count with no matches. Grafana units: `percent`, `reqps`, `watt`, `celsius`, `currencyUSD`, `ms`, `s`, `short`, `suffix: h`. |
 | `thresholds` | `[[colour, from], ...]` above the base. |
 | `base` | Colour below the first threshold. Defaults to green when the panel or query has thresholds, and to the house neutral for the type when it has none. An inverted scale sets `base: red` and ends its thresholds on green. |
 | `link` | `{ title, url }` drill-down to another dashboard (`/d/<uid>`). |
@@ -40,11 +40,25 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `columns`, `colors` | Table only: `{ label: Header }` in order, and `{ label: { value: colour } }`. `Value` as a label shows the query's value in the panel's unit. |
 | `mappings` | `{ value: text }`. Shows text in place of a value, such as `{0: Ready, 1: Not ready}`. |
 | `join` | Table only: one row per value of this label. Each of `queries:` is a column after the `columns` labels, with `column` (header), `unit`, `decimals`, `thresholds` and `base`. Every query must aggregate `by (<join>)`. |
-| `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; omitted means Prometheus. Only geomap uses it so far. |
+| `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; `tempo` to run them as TraceQL against Tempo; omitted means Prometheus. |
+| `range` | A shorter window for this panel than the dashboard's, such as `1h`. Grafana's time badge is hidden, so say the window in the title. Use it for TraceQL tiles, where the window cannot go in the query. |
+| `rename` | `[regex, replacement]`, or a list of them applied in turn, on series names, such as `['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']` to cut a span name to its service. |
+| `limit` | Tempo tables only: how many traces to fetch. Tempo returns matches, not the top ones, so a sorted table needs a limit above the matches it expects. Default 20. |
+| `sort` | Table only: the field to sort on, descending. |
+| `rewrite` | Table only: `{ field: [regex, replacement] }`. Rewrites a column's values for display, such as a URL to its path. |
 | `coords` | Geomap only: `[latitude, longitude]` label names, such as the geoip structured metadata Alloy adds to access logs. Each log line becomes a point on a heat layer and a marker. |
 | `lookup` | Geomap only, instead of `coords`: the label holding an ISO 3166 country code. Each series becomes a circle at that country's centroid from Grafana's `countries` gazetteer, sized by value. |
 
 Stat, bar gauge, table and geomap queries run instant; timeseries and state-timeline run over the range. Use `$__rate_interval` in `rate()`.
+
+## Tempo panels
+
+- Metrics: stat and bar gauge run TraceQL metrics instant over the panel's range, and timeseries runs them over the dashboard range. Tempo returns durations in seconds, so use `unit: s` and set thresholds in seconds.
+- Tempo names every series after its labels and sets the frame's refId to that name, so `legend`, and per-query `color` and `unit`, do not reach Grafana. A `by (name)` series is the span name, a quantile without `by` is its quantile such as `0.95`, and a count without `by` is `count_over_time`. Use `rename` to label them, and make queries that would share a name into one query with `by`.
+- Tables use `tableType: spans`. Grafana matches columns by display name: `Start time`, `Trace Name`, `Duration` (ns), `Span ID` (it links to the trace) and each attribute the query filters on or selects, by its key. Use those in `columns`, `sort`, `rewrite` and `colors`.
+- Envoy records `http.status_code` as a string. Match it with `=~"5.."`. It shows as a column when the query filters on it; naming it in `select()` returned nil.
+- `topk` works in instant queries only. In a range query it is applied per step, so every series still comes back.
+- Variables work in TraceQL as `$name`, such as `name=~"$app[.:].*"`.
 
 ## House style
 

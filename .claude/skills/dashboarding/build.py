@@ -7,6 +7,7 @@ import yaml
 
 DS = {"type": "prometheus", "uid": "prometheus"}
 LOKI = {"type": "loki", "uid": "loki"}
+TEMPO = {"type": "tempo", "uid": "tempo"}
 OK = {
     "stat": "text",
     "bargauge": "#8e8e9e",
@@ -32,8 +33,13 @@ def queries(panel):
     return panel.get("queries", [])
 
 
+def renames(panel):
+    rename = panel.get("rename", [])
+    return [rename] if rename and isinstance(rename[0], str) else rename
+
+
 def datasource(panel):
-    return LOKI if panel.get("datasource") == "loki" else DS
+    return {"loki": LOKI, "tempo": TEMPO}.get(panel.get("datasource"), DS)
 
 
 def targets(panel):
@@ -41,6 +47,14 @@ def targets(panel):
     for index, query in enumerate(queries(panel)):
         if panel.get("datasource") == "loki":
             out.append({"datasource": LOKI, "expr": query["expr"], "queryType": "range", "editorMode": "code", "refId": chr(65 + index)})
+            continue
+        if panel.get("datasource") == "tempo":
+            target = {"datasource": TEMPO, "queryType": "traceql", "query": query["expr"], "refId": chr(65 + index)}
+            if panel["type"] == "table":
+                target.update(tableType="spans", limit=panel.get("limit", 20), spss=1)
+            else:
+                target["metricsQueryType"] = "instant" if panel["type"] in INSTANT else "range"
+            out.append(target)
             continue
         target = {
             "datasource": DS,
@@ -132,6 +146,8 @@ def timeseries(panel, fc):
 def bargauge(panel, fc):
     fc.setdefault("min", 0)
     fc.setdefault("max", 100)
+    if fc["max"] == "auto":
+        del fc["max"]
     return {
         "displayMode": "basic",
         "orientation": "horizontal",
@@ -268,6 +284,13 @@ def table_extras(panel):
         transformations.insert(0, {"id": "joinByField", "options": {"byField": panel["join"], "mode": "outer"}})
         transformations.append({"id": "sortBy", "options": {"sort": [{"field": columns[panel["join"]]}]}})
     overrides = joined_overrides(panel) if joined else []
+    for column, (pattern, replacement) in panel.get("rewrite", {}).items():
+        overrides.append({
+            "matcher": {"id": "byName", "options": columns.get(column, column)},
+            "properties": [{"id": "mappings", "value": [{"type": "regex", "options": {"pattern": pattern, "result": {"text": replacement}}}]}],
+        })
+    if "sort" in panel:
+        transformations.append({"id": "sortBy", "options": {"sort": [{"field": columns.get(panel["sort"], panel["sort"]), "desc": True}]}})
     for column, colours in panel.get("colors", {}).items():
         options = {value: {"color": colour, "text": value} for value, colour in colours.items()}
         overrides.append({
@@ -305,10 +328,15 @@ def build_panel(panel, panel_id):
         "options": options,
         "targets": targets(panel),
     }
+    if "range" in panel:
+        result["timeFrom"] = panel["range"]
+        result["hideTimeOverride"] = True
     if panel["type"] == "table":
         transformations, extra = table_extras(panel)
         result["transformations"] = transformations
         result["fieldConfig"]["overrides"] += extra
+    for pattern, replacement in renames(panel):
+        result.setdefault("transformations", []).append({"id": "renameByRegex", "options": {"regex": pattern, "renamePattern": replacement}})
     if panel["type"] == "geomap" and "coords" in panel:
         result["transformations"] = [
             {"id": "extractFields", "options": {"source": "labels", "keepLabels": True}},
