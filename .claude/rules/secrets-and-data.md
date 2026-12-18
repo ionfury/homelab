@@ -6,14 +6,14 @@ paths:
   - "kubernetes/**/*-cluster.yaml"
   - "kubernetes/**/garage*.yaml"
   - "kubernetes/platform/config/garage/**"
-  - "kubernetes/clusters/live/config/authelia-prereqs/**"
+  - "kubernetes/clusters/live/apps/authelia-prereqs/**"
   - "infrastructure/units/*-secrets/**"
   - "infrastructure/modules/app-secrets/**"
 ---
 
 # Secrets, databases and object storage
 
-`kubernetes/clusters/live/config/authelia-prereqs/` uses all three secret mechanisms and is the exemplar. Replica type and source allowlists are checked by `task k8s:validate`.
+`kubernetes/clusters/live/apps/authelia-prereqs/` uses all three secret mechanisms and is the exemplar. Replica type and source allowlists are checked by `task k8s:validate`.
 
 ## Secrets
 

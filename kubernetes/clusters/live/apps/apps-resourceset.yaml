@@ -78,6 +78,10 @@ spec:
     - name: open-webui
       path: kubernetes/clusters/live/apps/open-webui
       dependsOn: [ollama, cloudnative-pg, secret-generator, ai-prereqs]
+    - name: authelia-prereqs
+      path: kubernetes/clusters/live/apps/authelia-prereqs
+      dependsOn: [platform, external-secrets-stores]
+      base: true
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
