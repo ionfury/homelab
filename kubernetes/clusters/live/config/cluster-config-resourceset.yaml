@@ -14,7 +14,7 @@ spec:
       path: kubernetes/clusters/live/stubs/empty
       dependsOn: [authelia, lldap, canary-checker, kube-prometheus-stack]
     - name: media-config
-      path: kubernetes/clusters/live/config/media
+      path: kubernetes/clusters/live/stubs/empty
       dependsOn:
         [
           bazarr,
@@ -39,8 +39,6 @@ spec:
     metadata:
       name: << inputs.name >>
       namespace: flux-system
-      annotations:
-        fluxcd.controlplane.io/prune: disabled
     spec:
       <<- if inputs.dependsOn >>
       dependsOn:

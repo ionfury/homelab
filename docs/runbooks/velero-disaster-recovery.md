@@ -81,7 +81,7 @@ kubectl --context <cluster> -n velero get restores
 
 The gate exits 0 when all Restore CRs reach a terminal phase (Completed/Failed/PartiallyFailed).
 
-Once the gate completes, proceed. Flux reconciliation of `garage-config`, `database-config`, and `cluster-resources` was not blocked during this period — those Kustomizations will have already converged on empty/unrestored state. After restores finish, force a reconciliation to pick up the restored data:
+Once the gate completes, proceed. Flux reconciliation of `garage-config`, `database-config`, and the app Kustomizations under `cluster-apps` was not blocked during this period — those Kustomizations will have already converged on empty/unrestored state. After restores finish, force a reconciliation to pick up the restored data:
 
 ```bash
 flux --context <cluster> reconcile kustomization garage-config --with-source

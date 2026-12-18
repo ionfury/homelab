@@ -2,7 +2,7 @@ uid: media
 title: Media
 configmap: grafana-dashboard-media
 folder: Apps
-path: kubernetes/clusters/live/config/media
+path: kubernetes/clusters/live/apps/media
 namespace: media
 tags: [domain, app, media, arr, jellyfin]
 time: 7d
