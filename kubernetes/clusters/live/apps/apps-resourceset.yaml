@@ -92,6 +92,18 @@ spec:
       path: kubernetes/clusters/live/apps/media
       dependsOn: [platform, secret-generator, external-secrets-stores]
       base: true
+    - name: flaresolverr
+      path: kubernetes/clusters/live/apps/flaresolverr
+      dependsOn: [media-prereqs]
+    - name: prowlarr
+      path: kubernetes/clusters/live/apps/prowlarr
+      dependsOn: [secret-generator, media-prereqs]
+    - name: sabnzbd
+      path: kubernetes/clusters/live/apps/sabnzbd
+      dependsOn: [media-prereqs]
+    - name: qbittorrent
+      path: kubernetes/clusters/live/apps/qbittorrent
+      dependsOn: [secret-generator, media-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1

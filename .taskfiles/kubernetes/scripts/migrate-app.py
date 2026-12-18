@@ -241,7 +241,21 @@ def config_registered(root, app):
     return app in entries
 
 
-def migrate(root, app, base=None, absorb=None):
+def take_files(root, app_dir, absorb, files, resources, app):
+    absorbed_dir = root / config_rset_input(root, absorb)["path"]
+    kust_path = absorbed_dir / "kustomization.yaml"
+    listed = yaml.safe_load(kust_path.read_text()).get("resources", [])
+    for name in files:
+        if name not in listed:
+            raise MigrationError(f"{app}: {name} is not a resource of {absorb} ({absorbed_dir})")
+        if name in resources:
+            raise MigrationError(f"{app}: taking {name} from {absorb} would overwrite the app's own file")
+        run(["git", "mv", str((absorbed_dir / name).relative_to(root)), str((app_dir / name).relative_to(root))], root)
+        remove_line(kust_path, rf"\s*- {re.escape(name)}", app)
+    return resources + list(files)
+
+
+def migrate(root, app, base=None, absorb=None, take=None):
     item = legacy_input(root, app)
     if item["namespace"] != app and not base:
         raise MigrationError(f"{app}: shares namespace {item['namespace']}; pass --base with that namespace's base folder")
@@ -262,7 +276,9 @@ def migrate(root, app, base=None, absorb=None):
     else:
         app_dir.mkdir(parents=True)
 
-    if absorb:
+    if absorb and take:
+        resources = take_files(root, app_dir, absorb, take, resources, app)
+    elif absorb:
         absorbed_dir = root / config_rset_input(root, absorb)["path"]
         absorbed = read_kustomization(absorbed_dir, absorb)
         clash = set(absorbed) & set(resources)
@@ -366,7 +382,7 @@ def key(obj):
     return (obj.get("kind"), meta.get("namespace", ""), meta.get("name"))
 
 
-def check(root, app, ref, base=None, absorb=None):
+def check(root, app, ref, base=None, absorb=None, take=None):
     problems = []
     old_item = legacy_input(root, app, ref)
 
@@ -375,7 +391,11 @@ def check(root, app, ref, base=None, absorb=None):
         rset.write_text(git_show(root, ref, LEGACY_RSET))
         old_objs = {key(o): strip_prune(o) for o in load_docs(run(["flux-operator", "build", "rset", "-f", str(rset)], root))}
         old_config = build_at_ref(root, ref, f"{LIVE}/config/{app}", tmp)
-        if absorb:
+        if absorb and take:
+            absorbed_path = config_rset_input(root, absorb, ref)["path"]
+            for name in take:
+                old_config.update({key(o): strip_prune(o) for o in load_docs(git_show(root, ref, f"{absorbed_path}/{name}"))})
+        elif absorb:
             absorbed_path = config_rset_input(root, absorb, ref)["path"]
             old_config.update(build_at_ref(root, ref, absorbed_path, pathlib.Path(tmp) / "absorbed"))
 
@@ -409,7 +429,13 @@ def check(root, app, ref, base=None, absorb=None):
         problems.append(f"no input in {APPS_RSET}")
     elif (inputs[app].get("dependsOn") or []) != expected_deps:
         problems.append(f"dependsOn {inputs[app].get('dependsOn')} != expected {expected_deps}")
-    if absorb:
+    if absorb and take:
+        remaining_path = root / config_rset_input(root, absorb)["path"]
+        remaining = {key(o) for o in load_docs(run(["kustomize", "build", str(remaining_path)], root))}
+        left_behind = sorted(set(old_config) & remaining)
+        if left_behind:
+            problems.append(f"{absorb} still renders taken objects {left_behind}")
+    elif absorb:
         current = config_rset_input(root, absorb).get("path")
         if current != STUB:
             problems.append(f"{absorb} input still points at {current}, not {STUB}")
@@ -440,6 +466,7 @@ def main():
     parser.add_argument("--ref", default="origin/main")
     parser.add_argument("--base")
     parser.add_argument("--absorb")
+    parser.add_argument("--take", type=lambda s: [f for f in s.split(",") if f])
     parser.add_argument("--dir")
     args = parser.parse_args()
     root = pathlib.Path(args.root).resolve()
@@ -455,12 +482,12 @@ def main():
             if args.mode == "migrate-base":
                 migrate_base(root, app, args.dir)
             elif args.mode == "migrate":
-                migrate(root, app, args.base, args.absorb)
+                migrate(root, app, args.base, args.absorb, args.take)
             if args.mode in ("migrate-base", "check-base"):
                 problems = check_base(root, app, args.dir, args.ref)
                 summary = f"base folder apps/{args.dir} objects, dependsOn and registration match {args.ref}"
             else:
-                problems = check(root, app, args.ref, args.base, args.absorb)
+                problems = check(root, app, args.ref, args.base, args.absorb, args.take)
                 summary = f"HelmRelease, HelmRepository, values and config objects match {args.ref}"
         except MigrationError as err:
             problems = [str(err)]
