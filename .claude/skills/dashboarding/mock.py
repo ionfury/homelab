@@ -38,6 +38,80 @@ def loki_lines(expr, start, end):
     return [stream["stream"] for stream in body["data"]["result"] for _ in stream["values"]]
 
 
+def tempo(path, params):
+    url = f"{os.environ['TEMPO_URL']}{path}?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as err:
+        raise SystemExit(f"tempo query failed: {params.get('q')}: {err.read().decode(errors='replace')}")
+
+
+def tempo_labels(series):
+    return {l["key"]: next(iter(l["value"].values()), "") for l in series.get("labels", [])}
+
+
+def renamed(panel, name):
+    if "rename" not in panel:
+        return name
+    pattern, replacement = panel["rename"]
+    return re.sub(pattern, re.sub(r"\$(\d)", r"\\\1", replacement), name)
+
+
+def tempo_cell(field, value):
+    if field == "time":
+        return time.strftime("%H:%M", time.localtime(value / 1e9))
+    if field == "duration":
+        seconds = value / 1e9
+        return f"{seconds:.1f} s" if seconds >= 1 else f"{seconds * 1000:.0f} ms"
+    return value
+
+
+def tempo_rows(panel, expr, start, end):
+    body = tempo("/api/search", {"q": expr, "start": start, "end": end, "limit": panel.get("limit", 20), "spss": 1})
+    rows = []
+    for trace in body.get("traces", []):
+        span = trace["spanSets"][0]["spans"][0]
+        raw = {"traceName": trace.get("rootTraceName", ""), "spanID": span["spanID"],
+               "time": int(span["startTimeUnixNano"]), "duration": int(span.get("durationNanos", 0))}
+        for attribute in span.get("attributes", []):
+            value = next(iter(attribute["value"].values()), "")
+            if value != "nil":
+                raw[attribute["key"]] = value
+        rows.append(raw)
+    if "sort" in panel:
+        rows.sort(key=lambda r: r.get(panel["sort"], 0), reverse=True)
+    out = []
+    for raw in rows:
+        labels = {k: tempo_cell(k, v) for k, v in raw.items()}
+        for column, (pattern, replacement) in panel.get("rewrite", {}).items():
+            if column in labels:
+                labels[column] = re.sub(pattern, re.sub(r"\$(\d)", r"\\\1", replacement), str(labels[column]))
+        out.append({"q": 0, "name": "", "labels": labels, "value": 0})
+    return out
+
+
+def tempo_series(panel, index, query, start, end, step, ranged):
+    if ranged:
+        body = tempo("/api/metrics/query_range", {"q": query["expr"], "start": start, "end": end, "step": f"{step}s"})
+    else:
+        body = tempo("/api/metrics/query", {"q": query["expr"], "start": start, "end": end})
+    out = []
+    for series in body.get("series", []):
+        labels = tempo_labels(series)
+        name = renamed(panel, labels["name"]) if "name" in labels else legend(query.get("legend"), labels)
+        if ranged:
+            values = [None] * ((end - start) // step + 1)
+            for point in series.get("samples", []):
+                slot = round((int(point["timestampMs"]) / 1000 - start) / step)
+                if 0 <= slot < len(values):
+                    values[slot] = point.get("value", 0)
+            out.append({"q": index, "name": name, "labels": labels, "v": values})
+        else:
+            out.append({"q": index, "name": name, "labels": labels, "value": series.get("value", 0)})
+    return out
+
+
 def legend(template, labels):
     if not template:
         return ",".join(f"{k}={v}" for k, v in labels.items() if k != "__name__") or "value"
@@ -84,6 +158,20 @@ def snapshot(spec, now):
             data.append(series)
             continue
         ranged = panel["type"] in RANGED
+        if panel.get("datasource") == "tempo":
+            window = panel.get("range", spec.get("time", "24h"))
+            begin = now - int(window[:-1]) * SECONDS[window[-1]]
+            for index, query in enumerate(queries(panel)):
+                expr = query["expr"]
+                for name, value in constants.items():
+                    expr = expr.replace(f"${name}", value)
+                query = {**query, "expr": expr}
+                if panel["type"] == "table":
+                    series += tempo_rows(panel, expr, begin, now)
+                else:
+                    series += tempo_series(panel, index, query, now - span, now, step, True) if ranged else tempo_series(panel, index, query, begin, now, step, False)
+            data.append(series)
+            continue
         for index, query in enumerate(queries(panel)):
             expr = query["expr"].replace("$__rate_interval", f"{step}s" if ranged else "5m")
             for name, value in constants.items():
