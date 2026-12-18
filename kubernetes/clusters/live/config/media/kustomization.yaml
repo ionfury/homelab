@@ -11,6 +11,7 @@ resources:
   - media-auth-policy.yaml
   - jellyfin-dashboard.yaml
   - prometheus-rules.yaml
+  - exportarr-alerts.yaml
 configMapGenerator:
   - name: grafana-dashboard-media
     namespace: media
