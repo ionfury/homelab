@@ -33,3 +33,11 @@ spec:
               protocol: TCP
             - port: "19132"
               protocol: UDP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "3478"
+              protocol: UDP
+            - port: "19302"
+              protocol: UDP
