@@ -36,7 +36,7 @@ spec:
           kube-prometheus-stack,
         ]
     - name: ai-config
-      path: kubernetes/clusters/live/config/ai
+      path: kubernetes/clusters/live/stubs/empty
       dependsOn: [open-webui, ollama, canary-checker, kube-prometheus-stack]
   resourcesTemplate: |
     ---
