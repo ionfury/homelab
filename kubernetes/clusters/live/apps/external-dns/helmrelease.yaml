@@ -1,0 +1,83 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: external-secrets
+    - name: kube-prometheus-stack-crds
+  chart:
+    spec:
+      chart: external-dns
+      version: "${external_dns_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: external-dns
+  targetNamespace: external-dns
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  valuesFrom: []
+  values:
+    # https://github.com/kubernetes-sigs/external-dns/blob/master/charts/external-dns/values.yaml
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/kubernetes-sigs/external-dns/master/charts/external-dns/values.schema.json
+    provider:
+      name: cloudflare
+
+    sources:
+      - gateway-httproute
+
+    domainFilters:
+      - ${external_domain}
+
+    policy: sync
+
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      fsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 65534
+      seccompProfile:
+        type: RuntimeDefault
+
+    env:
+      - name: CF_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-api-token
+            key: token
+
+    serviceMonitor:
+      enabled: true
+      interval: 1m
+
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi

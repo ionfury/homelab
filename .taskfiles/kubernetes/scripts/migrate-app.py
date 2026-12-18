@@ -51,7 +51,7 @@ def load_docs(text):
 
 def legacy_input(root, app, ref=None):
     text = git_show(root, ref, LEGACY_RSET) if ref else (root / LEGACY_RSET).read_text()
-    for item in yaml.safe_load(text)["spec"]["inputs"]:
+    for item in (yaml.safe_load(text)["spec"].get("inputs") or []):
         if item["name"] == app:
             return item
     raise MigrationError(f"{app}: no input in {LEGACY_RSET}" + (f" at {ref}" if ref else ""))
@@ -203,7 +203,7 @@ def add_apps_input(path, name, deps, folder=None, base=False):
 
 def config_rset_input(root, name, ref=None):
     text = git_show(root, ref, CONFIG_RSET) if ref else (root / CONFIG_RSET).read_text()
-    for item in yaml.safe_load(text)["spec"]["inputs"]:
+    for item in (yaml.safe_load(text)["spec"].get("inputs") or []):
         if item["name"] == name:
             return item
     raise MigrationError(f"{name}: no input in {CONFIG_RSET}" + (f" at {ref}" if ref else ""))
@@ -233,7 +233,7 @@ def read_kustomization(directory, label):
 
 
 def apps_inputs(root):
-    return {i["name"]: i for i in yaml.safe_load((root / APPS_RSET).read_text())["spec"]["inputs"]}
+    return {i["name"]: i for i in (yaml.safe_load((root / APPS_RSET).read_text())["spec"].get("inputs") or [])}
 
 
 def config_registered(root, app):
@@ -349,7 +349,7 @@ def check_base(root, name, folder, ref):
             problems.append("input lacks base: true")
         if (inputs[name].get("dependsOn") or []) != (old_item.get("dependsOn") or []):
             problems.append(f"dependsOn {inputs[name].get('dependsOn')} != previous {old_item.get('dependsOn')}")
-    if any(i["name"] == name for i in yaml.safe_load((root / CONFIG_RSET).read_text())["spec"]["inputs"]):
+    if any(i["name"] == name for i in (yaml.safe_load((root / CONFIG_RSET).read_text())["spec"].get("inputs") or [])):
         problems.append(f"still registered in {CONFIG_RSET}")
     stale = subprocess.run(
         ["git", "grep", "-n", "-F", f"{old_item['path']}/", "--", ".", ":!*.md"],
@@ -440,11 +440,11 @@ def check(root, app, ref, base=None, absorb=None, take=None):
         if current != STUB:
             problems.append(f"{absorb} input still points at {current}, not {STUB}")
 
-    if any(i["name"] == app for i in yaml.safe_load((root / LEGACY_RSET).read_text())["spec"]["inputs"]):
+    if any(i["name"] == app for i in (yaml.safe_load((root / LEGACY_RSET).read_text())["spec"].get("inputs") or [])):
         problems.append(f"still registered in {LEGACY_RSET}")
     if (root / LIVE / "charts" / f"{app}.yaml").exists():
         problems.append(f"charts/{app}.yaml still exists")
-    if f"{app}.yaml" in yaml.safe_load((root / CHARTS_KUST).read_text())["configMapGenerator"][0]["files"]:
+    if f"{app}.yaml" in (yaml.safe_load((root / CHARTS_KUST).read_text())["configMapGenerator"][0].get("files") or []):
         problems.append("still listed in the cluster-values generator")
     if config_registered(root, app):
         problems.append(f"still listed in {CONFIG_KUST}")

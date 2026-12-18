@@ -8,5 +8,4 @@ configMapGenerator:
   - name: cluster-values
     namespace: flux-system
     behavior: create
-    files:
-      - external-dns.yaml
+    files: []
