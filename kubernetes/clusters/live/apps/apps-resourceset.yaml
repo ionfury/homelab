@@ -119,6 +119,15 @@ spec:
     - name: bazarr
       path: kubernetes/clusters/live/apps/bazarr
       dependsOn: [secret-generator, media-prereqs]
+    - name: recyclarr
+      path: kubernetes/clusters/live/apps/recyclarr
+      dependsOn: [sonarr, radarr, sonarr4k, radarr4k, media-prereqs]
+    - name: houndarr
+      path: kubernetes/clusters/live/apps/houndarr
+      dependsOn: [media-prereqs]
+    - name: exportarr
+      path: kubernetes/clusters/live/apps/exportarr
+      dependsOn: [sonarr, radarr, sonarr4k, radarr4k, bazarr, sabnzbd, media-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1

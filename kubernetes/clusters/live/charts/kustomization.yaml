@@ -9,13 +9,10 @@ configMapGenerator:
     namespace: flux-system
     behavior: create
     files:
-      - exportarr.yaml
       - external-dns.yaml
-      - houndarr.yaml
       - jellyfin-exporter.yaml
       - jfa-go.yaml
       - jellyfin.yaml
       - jellyseerr.yaml
-      - recyclarr.yaml
       - tdarr-node.yaml
       - tdarr.yaml
