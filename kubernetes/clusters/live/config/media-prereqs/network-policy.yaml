@@ -44,7 +44,7 @@ metadata:
   name: media-sabnzbd-egress
   namespace: media
 spec:
-  description: "SABnzbd NNTPS egress to Usenet provider on port 563"
+  description: "SABnzbd NNTPS egress to Usenet provider on port 563 and SSDP announcements to 239.255.255.250:1900"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: sabnzbd
@@ -55,3 +55,9 @@ spec:
         - ports:
             - port: "563"
               protocol: TCP
+    - toCIDR:
+        - 239.255.255.250/32
+      toPorts:
+        - ports:
+            - port: "1900"
+              protocol: UDP
