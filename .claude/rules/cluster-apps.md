@@ -32,16 +32,11 @@ Replicas and their source allowlists are checked by `task k8s:validate`.
 - Memory limits are generous; no CPU limits unless a workload abuses CPU (#201).
 - Check the probe path and Host header against the app's docs (#270, #384, #695, #2120).
 
-## Legacy layout
+## Shared namespaces
 
-Apps not yet migrated use `charts/<app>.yaml` plus an entry in `resourcesets/helm-charts.yaml` plus `config/<app>/`. A legacy Helm release has four touchpoints: `versions.env`, `resourcesets/helm-charts.yaml`, `charts/<app>.yaml`, and the `cluster-values` configMapGenerator in `charts/kustomization.yaml` (#887, #278 missed the generator). A `values key not found` error means the file is missing from that generator.
+`ai`, `authelia` and `media` hold several releases. Their namespace and shared objects (secrets, PVCs, policies, shared rules and dashboards) live in a base folder registered with `base: true` in `apps/apps-resourceset.yaml`: `apps/ai/` (input `ai-prereqs`), `apps/authelia-prereqs/` and `apps/media/` (input `media-prereqs`). Each release in the namespace has its own `apps/<app>/` and its input `dependsOn` the base. A base input has no HelmRelease health check.
 
-Migrating an app into `apps/<app>/`:
-
-1. Every legacy object is already prune-disabled (#2159). Ownership transfer between Flux owners races with garbage collection, so never remove that protection before the move converges.
-2. `task k8s:migrate-app APPS='<app> ...'` moves own-namespace apps and fails unless the new HelmRelease, HelmRepository, values and config objects render identically to `origin/main`. `MODE=check` re-runs only the comparison. Shared namespaces (`ai`, `authelia`, `media`) need a base folder first and are not handled yet.
-3. The new HelmRelease must declare `valuesFrom: []`, and the app's `kustomization.yaml` must carry both prune annotations. Server-side apply leaves fields owned by flux-operator on the live object otherwise, and the release fails with `key not found` once the values key is removed (#1428).
-4. After the merge deploys, `.claude/scripts/check-app-migration.sh --context live --since <merge time> <app>...` must be green before the next migration merges.
+Migrated HelmReleases declare `valuesFrom: []` on purpose: it took ownership of the field from flux-operator when the legacy `cluster-values` ConfigMap went away (#1428). Leave it in place.
 
 ## Cluster config
 

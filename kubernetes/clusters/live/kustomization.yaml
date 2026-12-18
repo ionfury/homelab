@@ -5,8 +5,6 @@ kind: Kustomization
 resources:
   - platform.yaml
   - config.yaml
-  - helm-charts.yaml
-  - chart-values.yaml
   - apps.yaml
 configMapGenerator:
   - name: cluster-vars

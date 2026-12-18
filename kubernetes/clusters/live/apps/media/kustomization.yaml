@@ -19,3 +19,16 @@ resources:
   - recyclarr-config.yaml
   - db-credentials.yaml
   - jellyseerr-oidc-client-secret.yaml
+  - media-alerts.yaml
+  - media-auth-policy.yaml
+configMapGenerator:
+  - name: grafana-dashboard-media
+    namespace: media
+    files:
+      - media.json=dashboards/media.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Apps
