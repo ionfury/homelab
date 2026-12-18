@@ -104,6 +104,21 @@ spec:
     - name: qbittorrent
       path: kubernetes/clusters/live/apps/qbittorrent
       dependsOn: [secret-generator, media-prereqs]
+    - name: sonarr
+      path: kubernetes/clusters/live/apps/sonarr
+      dependsOn: [secret-generator, media-prereqs]
+    - name: sonarr4k
+      path: kubernetes/clusters/live/apps/sonarr4k
+      dependsOn: [secret-generator, media-prereqs]
+    - name: radarr
+      path: kubernetes/clusters/live/apps/radarr
+      dependsOn: [secret-generator, media-prereqs]
+    - name: radarr4k
+      path: kubernetes/clusters/live/apps/radarr4k
+      dependsOn: [secret-generator, media-prereqs]
+    - name: bazarr
+      path: kubernetes/clusters/live/apps/bazarr
+      dependsOn: [secret-generator, media-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1
