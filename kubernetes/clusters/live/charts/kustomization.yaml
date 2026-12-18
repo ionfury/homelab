@@ -10,5 +10,3 @@ configMapGenerator:
     behavior: create
     files:
       - external-dns.yaml
-      - tdarr-node.yaml
-      - tdarr.yaml

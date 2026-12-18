@@ -15,20 +15,6 @@ spec:
       name: platform
       namespace: flux-system
   inputs:
-    - name: tdarr
-      namespace: media
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [secret-generator]
-    - name: tdarr-node
-      namespace: media
-      chart:
-        name: app-template
-        version: "${app_template_version}"
-        url: oci://ghcr.io/bjw-s-labs/helm
-      dependsOn: [tdarr, nvidia-device-plugin]
     - name: external-dns
       namespace: external-dns
       chart:
