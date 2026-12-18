@@ -10,9 +10,6 @@ metadata:
     fluxcd.controlplane.io/reconcileTimeout: "3m"
 spec:
   inputs:
-    - name: authelia-prereqs
-      path: kubernetes/clusters/live/config/authelia-prereqs
-      dependsOn: [platform, external-secrets-stores]
     - name: authelia-config
       path: kubernetes/clusters/live/config/authelia
       dependsOn: [authelia, lldap, canary-checker, kube-prometheus-stack]

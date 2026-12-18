@@ -13,7 +13,7 @@ Copy the pattern from `kubernetes/clusters/live/apps/paperless/`. A new app chan
 - One input in `apps/apps-resourceset.yaml` with `dependsOn`.
 - The version in `kubernetes/clusters/live/versions.env`, with a Renovate annotation.
 - Database: `<app>-db-credentials.yaml` plus `config/database/{role-secrets,databases,cluster-roles-patch}.yaml`.
-- SSO: `<app>-oidc-client-secret-replica.yaml`, `config/authelia-prereqs/`, and the client in `charts/authelia.yaml`. `task k8s:validate` checks the registration.
+- SSO: `<app>-oidc-client-secret-replica.yaml`, `apps/authelia-prereqs/`, and the client in `charts/authelia.yaml`. `task k8s:validate` checks the registration.
 - S3: `GarageBucket`, `GarageKey` and a `GarageReferenceGrant` in `kubernetes/platform/config/garage/`.
 - Cache: the dragonfly password replica.
 
