@@ -124,6 +124,16 @@ def tempo_series(panel, index, query, start, end, step, ranged):
     return out
 
 
+def loki_instant(expr, at):
+    params = {"query": expr, "time": f"{at}000000000"}
+    url = f"{os.environ['LOKI_URL']}/loki/api/v1/query?" + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as err:
+        raise SystemExit(f"loki query failed: {expr}: {err.read().decode(errors='replace')}")
+    return body["data"]["result"]
+
 def legend(template, labels):
     if not template:
         return ",".join(f"{k}={v}" for k, v in labels.items() if k != "__name__") or "value"
@@ -164,6 +174,15 @@ def snapshot(spec, now):
             data.append(series)
             continue
         if panel.get("datasource") == "loki":
+            if panel["type"] == "table":
+                for index, query in enumerate(queries(panel)):
+                    expr = query["expr"].replace("$__range", spec.get("time", "24h"))
+                    for name, value in constants.items():
+                        expr = expr.replace(f"${name}", value)
+                    for r in loki_instant(expr, now):
+                        series.append({"q": index, "name": "", "labels": r["metric"], "value": float(r["value"][1])})
+                data.append(series)
+                continue
             for index, query in enumerate(queries(panel)):
                 for labels in loki_lines(query["expr"], now - span, now):
                     series.append({"q": index, "name": "", "labels": labels, "value": 1.0})

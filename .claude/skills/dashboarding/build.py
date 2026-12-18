@@ -46,7 +46,7 @@ def targets(panel):
     out = []
     for index, query in enumerate(queries(panel)):
         if panel.get("datasource") == "loki":
-            out.append({"datasource": LOKI, "expr": query["expr"], "queryType": "range", "editorMode": "code", "refId": chr(65 + index)})
+            out.append({"datasource": LOKI, "expr": query["expr"], "queryType": "instant" if panel["type"] == "table" else "range", "editorMode": "code", "refId": chr(65 + index)})
             continue
         if panel.get("datasource") == "tempo":
             target = {"datasource": TEMPO, "queryType": "traceql", "query": query["expr"], "refId": chr(65 + index)}
@@ -269,6 +269,10 @@ def joined_overrides(panel):
     return out
 
 
+def columns_value(panel):
+    return panel.get("columns", {}).get("Value", "Value")
+
+
 def table_extras(panel):
     joined = "join" in panel
     columns = joined_columns(panel) if joined else panel.get("columns", {})
@@ -333,6 +337,11 @@ def build_panel(panel, panel_id):
         result["hideTimeOverride"] = True
     if panel["type"] == "table":
         transformations, extra = table_extras(panel)
+        if panel.get("datasource") == "loki":
+            transformations = [{"id": "labelsToFields", "options": {"mode": "columns"}}, {"id": "merge", "options": {}}] + transformations
+            transformations[-1]["options"]["renameByName"] = {**transformations[-1]["options"]["renameByName"], "Value #A": columns_value(panel)}
+            transformations[-1]["options"]["includeByName"]["Value #A"] = True
+            transformations[-1]["options"]["indexByName"]["Value #A"] = len(panel.get("columns", {}))
         result["transformations"] = transformations
         result["fieldConfig"]["overrides"] += extra
     for pattern, replacement in renames(panel):

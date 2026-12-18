@@ -40,7 +40,7 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `columns`, `colors` | Table only: `{ label: Header }` in order, and `{ label: { value: colour } }`. `Value` as a label shows the query's value in the panel's unit. |
 | `mappings` | `{ value: text }`. Shows text in place of a value, such as `{0: Ready, 1: Not ready}`. |
 | `join` | Table only: one row per value of this label. Each of `queries:` is a column after the `columns` labels, with `column` (header), `unit`, `decimals`, `thresholds` and `base`. Every query must aggregate `by (<join>)`. |
-| `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; `tempo` to run them as TraceQL against Tempo; omitted means Prometheus. |
+| `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; `tempo` to run them as TraceQL against Tempo; omitted means Prometheus. A Loki table takes an instant metric query; `$__range` is the dashboard range. |
 | `range` | A shorter window for this panel than the dashboard's, such as `1h`. Grafana's time badge is hidden, so say the window in the title. Use it for TraceQL tiles, where the window cannot go in the query. |
 | `rename` | `[regex, replacement]`, or a list of them applied in turn, on series names, such as `['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']` to cut a span name to its service. |
 | `limit` | Tempo tables only: how many traces to fetch. Tempo returns matches, not the top ones, so a sorted table needs a limit above the matches it expects. Default 20. |
