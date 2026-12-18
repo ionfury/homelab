@@ -23,15 +23,24 @@ def generated_client_secrets(cluster_manifests):
     return secrets
 
 
-def check_cluster(cluster, cluster_manifests, values_path):
+def authelia_values(cluster_dir):
+    source = "apps/authelia/helmrelease.yaml"
+    release = os.path.join(cluster_dir, source)
+    if not os.path.exists(release):
+        return None, source
+    document = (load_file(release) or [{}])[0]
+    return ((document.get("spec") or {}).get("values") or {}), source
+
+
+def check_cluster(cluster, cluster_manifests, cluster_dir):
     errors = []
     secrets = generated_client_secrets(cluster_manifests)
-    if not os.path.exists(values_path):
+    values, source = authelia_values(cluster_dir)
+    if values is None:
         if secrets:
-            errors.append(f"{cluster}: {len(secrets)} OIDC client secrets exist but charts/authelia.yaml does not")
+            errors.append(f"{cluster}: {len(secrets)} OIDC client secrets exist but {source} does not")
         return errors
 
-    values = (load_file(values_path) or [{}])[0]
     mounted = set(((values.get("secret") or {}).get("additionalSecrets") or {}).keys())
     oidc = ((values.get("configMap") or {}).get("identity_providers") or {}).get("oidc") or {}
     clients = oidc.get("clients") or []
@@ -72,7 +81,7 @@ def check_cluster(cluster, cluster_manifests, values_path):
     for secret in sorted(secrets):
         if secret not in mounted:
             errors.append(
-                f"{cluster}: Secret authelia/{secret} is not listed in secret.additionalSecrets in charts/authelia.yaml (#1651)"
+                f"{cluster}: Secret authelia/{secret} is not listed in secret.additionalSecrets in {source} (#1651)"
             )
         if secret not in referenced:
             errors.append(f"{cluster}: Secret authelia/{secret} has no OIDC client whose client_secret.path reads it")
@@ -91,8 +100,7 @@ def main():
     checked = 0
     for cluster_manifests in sorted(glob.glob(os.path.join(manifests_root, "*"))):
         cluster = os.path.basename(cluster_manifests)
-        values_path = os.path.join(clusters_root, cluster, "charts", "authelia.yaml")
-        errors.extend(check_cluster(cluster, cluster_manifests, values_path))
+        errors.extend(check_cluster(cluster, cluster_manifests, os.path.join(clusters_root, cluster)))
         checked += 1
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)

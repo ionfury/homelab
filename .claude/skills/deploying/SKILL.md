@@ -36,7 +36,7 @@ Optional touchpoints are not optional when the app uses the feature:
 | The app uses | Also change |
 |---|---|
 | Postgres | `config/database/{role-secrets,databases,cluster-roles-patch}.yaml` and a db-credentials replica |
-| SSO | `config/authelia-prereqs/` and the client block plus `additionalSecrets` mount in `charts/authelia.yaml` |
+| SSO | `apps/authelia-prereqs/` and the client block plus `additionalSecrets` mount in `apps/authelia/helmrelease.yaml` |
 | S3 | `GarageBucket`, `GarageKey`, and the grant in `kubernetes/platform/config/garage/` |
 | Cache | the dragonfly password replica and the allowlist on its source |
 | Any of the above | the matching `access.network-policy.homelab/*` label on `namespace.yaml` |
@@ -88,7 +88,7 @@ Done when the HelmRelease is Ready and the canary is green. Nothing less is done
 
 Before rating risk, list every path that deletes, recreates, restarts or drains something, or can lose data. A new app mostly creates, but its shared touchpoints do not:
 
-- `charts/authelia.yaml` restarts Authelia, and SSO for every app is down while it rolls.
+- `apps/authelia/helmrelease.yaml` restarts Authelia, and SSO for every app is down while it rolls.
 - `config/database/cluster-roles-patch.yaml` changes roles on the shared CNPG cluster.
 - Replica secret `type` is immutable; fixing it means deleting the secret, which is an owner runbook step.
 - A follow-up that changes a PVC's StorageClass or size, a StatefulSet's `volumeClaimTemplates`, or a selector recreates the resource.
