@@ -11,7 +11,7 @@ metadata:
 spec:
   inputs:
     - name: authelia-config
-      path: kubernetes/clusters/live/stubs/empty
+      path: kubernetes/clusters/live/config/authelia
       dependsOn: [authelia, lldap, canary-checker, kube-prometheus-stack]
     - name: media-prereqs
       path: kubernetes/clusters/live/config/media-prereqs

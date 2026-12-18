@@ -252,8 +252,7 @@ def migrate(root, app, base=None, absorb=None):
         raise MigrationError(f"{app}: {app_dir} already exists")
     config_dir = root / LIVE / "config" / app
     resources = []
-    absorbed_is_config_dir = bool(absorb) and root / config_rset_input(root, absorb)["path"] == config_dir
-    if config_dir.exists() and not absorbed_is_config_dir:
+    if config_dir.exists():
         if not config_registered(root, app):
             raise MigrationError(f"{app}: config/{app} exists but is not listed in {CONFIG_KUST}")
         resources = read_kustomization(config_dir, app)

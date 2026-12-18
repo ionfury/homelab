@@ -82,12 +82,6 @@ spec:
       path: kubernetes/clusters/live/apps/authelia-prereqs
       dependsOn: [platform, external-secrets-stores]
       base: true
-    - name: lldap
-      path: kubernetes/clusters/live/apps/lldap
-      dependsOn: [cloudnative-pg, secret-generator, authelia-prereqs]
-    - name: authelia
-      path: kubernetes/clusters/live/apps/authelia
-      dependsOn: [cloudnative-pg, secret-generator, lldap, authelia-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1

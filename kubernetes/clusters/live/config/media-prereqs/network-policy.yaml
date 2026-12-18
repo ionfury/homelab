@@ -23,6 +23,25 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: media-jellyfin-anidb
+  namespace: media
+spec:
+  description: "Jellyfin AniDB metadata egress to api.anidb.net on port 9001"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jellyfin
+  egress:
+    - toFQDNs:
+        - matchName: api.anidb.net
+      toPorts:
+        - ports:
+            - port: "9001"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: media-qbittorrent-egress
   namespace: media
 spec:
