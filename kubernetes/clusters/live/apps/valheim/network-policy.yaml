@@ -32,7 +32,8 @@ spec:
         - world
       toPorts:
         - ports:
-            - port: "27028"
+            - port: "27000"
+              endPort: 27100
               protocol: UDP
     # SteamCMD downloads and Steam API authentication
     - toEntities:
