@@ -14,16 +14,10 @@ spec:
       kind: Kustomization
       name: platform
       namespace: flux-system
-  inputs:
-    - name: external-dns
-      namespace: external-dns
-      chart:
-        name: external-dns
-        version: "${external_dns_version}"
-        url: https://kubernetes-sigs.github.io/external-dns/
-      dependsOn: [external-secrets, kube-prometheus-stack-crds]
+  inputs: []
 
   resourcesTemplate: |
+    <<- if hasKey inputs "name" >>
     ---
     apiVersion: source.toolkit.fluxcd.io/v1
     kind: HelmRepository
@@ -111,3 +105,4 @@ spec:
           kind: HelmRelease
           name: << inputs.name >>
           namespace: << inputs.provider.namespace >>
+    <<- end >>
