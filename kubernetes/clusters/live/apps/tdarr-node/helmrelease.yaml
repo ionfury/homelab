@@ -1,0 +1,125 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tdarr-node
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: tdarr
+    - name: nvidia-device-plugin
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: tdarr-node
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: tdarr-node
+  targetNamespace: media
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  valuesFrom: []
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
+    controllers:
+      tdarr-node:
+        type: deployment
+
+        pod:
+          labels:
+            # tdarr-node connects to its own service IP, which ztunnel intercepts
+            # and rejects as a recursive call. The node is a GPU transcoding worker
+            # that communicates only with the tdarr server — no mesh benefit.
+            istio.io/dataplane-mode: none
+          runtimeClassName: nvidia
+          nodeSelector:
+            nvidia.com/gpu.present: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 568
+            runAsGroup: 568
+            fsGroup: 568
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+
+        # Bypass s6-overlay init system by running Tdarr_Node directly.
+        # s6-overlay's stage 250 s6-svwait has an internal timeout that
+        # cannot be overridden by env vars, killing the node during its
+        # encoder probe initialization every time.
+        containers:
+          app:
+            image:
+              repository: ghcr.io/haveagitgat/tdarr_node
+              tag: "${tdarr_node_version}"
+            command: ["/app/Tdarr_Node/Tdarr_Node"]
+            env:
+              TZ: UTC
+              nodeName: gpu-worker
+              serverURL: "http://tdarr.media.svc.cluster.local:8266"
+              NVIDIA_DRIVER_CAPABILITIES: all
+              NVIDIA_VISIBLE_DEVICES: all
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              runAsNonRoot: false
+              runAsUser: 0
+              runAsGroup: 0
+              capabilities:
+                drop: [ALL]
+                add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 16Gi
+                nvidia.com/gpu: 1
+            probes:
+              # Tdarr_Node v2.x is a purely outbound worker — it connects to the
+              # server on port 8266 and never binds any local port. There is no
+              # HTTP API to probe; liveness is process-level only.
+              startup:
+                enabled: false
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+
+    persistence:
+      media-library:
+        type: persistentVolumeClaim
+        existingClaim: media-library
+        advancedMounts:
+          tdarr-node:
+            app:
+              - path: /media/library
+      transcode-cache:
+        type: emptyDir
+        advancedMounts:
+          tdarr-node:
+            app:
+              - path: /app/transcode_cache
+      run:
+        type: emptyDir
+        advancedMounts:
+          tdarr-node:
+            app:
+              - path: /run

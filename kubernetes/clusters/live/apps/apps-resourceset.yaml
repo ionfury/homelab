@@ -128,6 +128,24 @@ spec:
     - name: exportarr
       path: kubernetes/clusters/live/apps/exportarr
       dependsOn: [sonarr, radarr, sonarr4k, radarr4k, bazarr, sabnzbd, media-prereqs]
+    - name: jellyfin
+      path: kubernetes/clusters/live/apps/jellyfin
+      dependsOn: [secret-generator, media-prereqs]
+    - name: jfa-go
+      path: kubernetes/clusters/live/apps/jfa-go
+      dependsOn: [jellyfin, media-prereqs]
+    - name: jellyseerr
+      path: kubernetes/clusters/live/apps/jellyseerr
+      dependsOn: [media-prereqs]
+    - name: jellyfin-exporter
+      path: kubernetes/clusters/live/apps/jellyfin-exporter
+      dependsOn: [jellyfin, media-prereqs]
+    - name: tdarr
+      path: kubernetes/clusters/live/apps/tdarr
+      dependsOn: [secret-generator, media-prereqs]
+    - name: tdarr-node
+      path: kubernetes/clusters/live/apps/tdarr-node
+      dependsOn: [tdarr, nvidia-device-plugin, media-prereqs]
   resourcesTemplate: |
     ---
     apiVersion: kustomize.toolkit.fluxcd.io/v1

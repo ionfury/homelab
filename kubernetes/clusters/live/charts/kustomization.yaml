@@ -10,9 +10,3 @@ configMapGenerator:
     behavior: create
     files:
       - external-dns.yaml
-      - jellyfin-exporter.yaml
-      - jfa-go.yaml
-      - jellyfin.yaml
-      - jellyseerr.yaml
-      - tdarr-node.yaml
-      - tdarr.yaml

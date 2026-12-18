@@ -5,11 +5,7 @@ kind: Kustomization
 commonAnnotations:
   kustomize.toolkit.fluxcd.io/prune: disabled
 resources:
-  - canary-jfa-go.yaml
-  - canary-jellyfin.yaml
-  - canary-jellyseerr.yaml
   - media-auth-policy.yaml
-  - jellyfin-dashboard.yaml
   - prometheus-rules.yaml
 configMapGenerator:
   - name: grafana-dashboard-media
