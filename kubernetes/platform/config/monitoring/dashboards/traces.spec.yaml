@@ -24,7 +24,7 @@ panels:
     description: Tracing and Tempo alerts firing now. Trace pipeline below shows which part is failing.
     query: count(ALERTS{alertstate="firing", alertname=~"Tracing.*|Tempo.*"}) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
-  - title: 5xx requests
+  - title: 5xx requests, 1h
     type: stat
     datasource: tempo
     range: 1h
@@ -34,7 +34,7 @@ panels:
     decimals: 0
     noValue: "0"
     thresholds: [[orange, 1], [red, 10]]
-  - title: Requests over 1s
+  - title: Requests over 1s, 1h
     type: stat
     datasource: tempo
     range: 1h
@@ -44,7 +44,7 @@ panels:
     decimals: 0
     noValue: "0"
     thresholds: [[orange, 5], [red, 25]]
-  - title: Real-user p95
+  - title: Real-user p95, 1h
     type: stat
     datasource: tempo
     range: 1h
@@ -53,7 +53,7 @@ panels:
     query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code!="101" && span.http.url!~".*/notifications/live.*"} | quantile_over_time(duration, .95)'
     unit: s
     thresholds: [[orange, 1], [red, 3]]
-  - title: Auth check p95
+  - title: Auth check p95, 1h
     type: stat
     datasource: tempo
     range: 1h
@@ -77,29 +77,29 @@ panels:
     type: table
     datasource: tempo
     limit: 50
-    sort: time
+    sort: Start time
     grid: [0, 5, 12, 9]
-    description: Real-client requests that got a 5xx answer. Flag is Envoy's response flag; UH means no healthy upstream. Open shows the whole trace, and its logs button finds the gateway's access log line.
-    query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code=~"5.."} | select(span.http.url, span.response_flags)'
-    columns: { time: Time, traceName: App, http.url: Path, http.status_code: Code, response_flags: Flag, spanID: Trace }
+    description: Real-client requests that got a 5xx answer. Open shows the whole trace with Envoy's response flag, and its logs button finds the gateway's access log line.
+    query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code=~"5.."} | select(span.http.url)'
+    columns: { "Start time": Time, "Trace Name": App, http.url: Path, http.status_code: Code, "Span ID": Trace }
     rewrite:
-      traceName: ['^([a-z0-9-]+)[.:].*$', '$1']
+      Trace Name: ['^(?:\{name=")?(?:egress )?([a-z0-9-]+(?:\.[a-z0-9-]+)*?)(?:\.[a-z0-9-]+\.svc\.cluster\.local|\.egress\.local)?(?:[:"].*)?$', '$1']
       http.url: ['^https?://[^/]+([^?]*).*$', '$1']
-      spanID: ['^.*$', Open]
+      Span ID: ['^.*$', Open]
     colors: { http.status_code: { "500": red, "501": red, "502": red, "503": red, "504": red } }
   - title: Slow requests, longest first
     type: table
     datasource: tempo
     limit: 100
-    sort: duration
+    sort: Duration
     grid: [12, 5, 12, 9]
     description: Real-client requests over a second, longest first, from the 100 most recent matches. WebSocket upgrades, Prometheus's live notification stream and Grafana's own queries are left out. Open shows where the time went.
     query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code!="101" && span.http.url!~".*/notifications/live.*" && name!~"grafana[.].*" && duration>1s} | select(span.http.url, span.response_flags)'
-    columns: { time: Time, traceName: App, http.url: Path, duration: Took, spanID: Trace }
+    columns: { "Start time": Time, "Trace Name": App, http.url: Path, Duration: Took, "Span ID": Trace }
     rewrite:
-      traceName: ['^([a-z0-9-]+)[.:].*$', '$1']
+      Trace Name: ['^(?:\{name=")?(?:egress )?([a-z0-9-]+(?:\.[a-z0-9-]+)*?)(?:\.[a-z0-9-]+\.svc\.cluster\.local|\.egress\.local)?(?:[:"].*)?$', '$1']
       http.url: ['^https?://[^/]+([^?]*).*$', '$1']
-      spanID: ['^.*$', Open]
+      Span ID: ['^.*$', Open]
   - row: Where the time goes
     y: 14
   - title: p95 by app, 24h
@@ -108,7 +108,7 @@ panels:
     grid: [0, 15, 8, 8]
     description: The eight slowest apps by real-client p95 over the dashboard range. Tempo estimates quantiles from power-of-two buckets, so values are approximate.
     query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code!="101" && span.http.url!~".*/notifications/live.*"} | quantile_over_time(duration, .95) by (name) | topk(8)'
-    rename: ['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']
+    rename: ['^(?:\{name=")?(?:egress )?([a-z0-9-]+(?:\.[a-z0-9-]+)*?)(?:\.[a-z0-9-]+\.svc\.cluster\.local|\.egress\.local)?(?:[:"].*)?$', '$1']
     unit: s
     max: 3
     thresholds: [[orange, 1], [red, 3]]
@@ -119,20 +119,16 @@ panels:
     description: Real-client p95 per app over time. A line drops to zero where its app had no requests.
     query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*" && span.http.status_code!="101" && span.http.url!~".*/notifications/live.*"} | quantile_over_time(duration, .95) by (name)'
     legend: "{{name}}"
-    rename: ['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']
+    rename: ['^(?:\{name=")?(?:egress )?([a-z0-9-]+(?:\.[a-z0-9-]+)*?)(?:\.[a-z0-9-]+\.svc\.cluster\.local|\.egress\.local)?(?:[:"].*)?$', '$1']
     unit: s
   - title: Auth check
     type: timeseries
     datasource: tempo
     grid: [16, 15, 8, 8]
     description: Time the gateways wait for oauth2-proxy's decision. A rise here slows every protected app at once.
-    queries:
-      - expr: '{kind=client && name=~"async.*oauth2-proxy.*"} | quantile_over_time(duration, .95)'
-        legend: p95
-        color: orange
-      - expr: '{kind=client && name=~"async.*oauth2-proxy.*"} | quantile_over_time(duration, .5)'
-        legend: p50
-        color: blue
+    query: '{kind=client && name=~"async.*oauth2-proxy.*"} | quantile_over_time(duration, .5, .95)'
+    legend: "{{p}}"
+    rename: [['^0\.5$', p50], ['^0\.95$', p95]]
     unit: s
   - row: Who is asking
     y: 23
@@ -143,26 +139,15 @@ panels:
     description: Gateway requests per second from real clients, by app. canary-checker probes are left out.
     query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*"} | rate() by (name)'
     legend: "{{name}}"
-    rename: ['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']
+    rename: ['^(?:\{name=")?(?:egress )?([a-z0-9-]+(?:\.[a-z0-9-]+)*?)(?:\.[a-z0-9-]+\.svc\.cluster\.local|\.egress\.local)?(?:[:"].*)?$', '$1']
     unit: reqps
-  - title: Requests by client, 24h
+  - title: Top clients, 24h
     type: bargauge
     datasource: tempo
     grid: [14, 24, 10, 8]
-    description: Real-client requests over the dashboard range, grouped by the client's user agent.
-    queries:
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent=~"Mozilla.*"} | count_over_time()'
-        legend: Browsers
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent=~"immich-.*"} | count_over_time()'
-        legend: Immich app
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent=~".*Infuse.*"} | count_over_time()'
-        legend: Infuse
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent=~"claude-code.*"} | count_over_time()'
-        legend: Claude Code
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent=~"Home Assistant.*"} | count_over_time()'
-        legend: Home Assistant app
-      - expr: '{kind=server && name=~"$app[.:].*" && span.user_agent!~"canary-checker.*|Mozilla.*|immich-.*|.*Infuse.*|claude-code.*|Home Assistant.*"} | count_over_time()'
-        legend: Everything else
+    description: The eight user agents that made the most real-client requests over the dashboard range, cut to their first 40 characters.
+    query: '{kind=server && span.user_agent!~"canary-checker.*" && name=~"$app[.:].*"} | count_over_time() by (span.user_agent) | topk(8)'
+    rename: ['^(?:\{span\.user_agent=")?(.{1,40}).*$', '$1']
     decimals: 0
     max: auto
   - row: Trace pipeline
@@ -172,7 +157,7 @@ panels:
     grid: [0, 33, 24, 7]
     description: Each row is green when healthy. The export queue fills when Alloy cannot reach Tempo; discarded spans and export failures show in Tracing alerts.
     queries:
-      - expr: sum(rate(tempo_distributor_spans_received_total[$__rate_interval])) or vector(0)
+      - expr: sum(rate(tempo_distributor_spans_received_total[15m])) or vector(0)
         legend: Spans arriving
         base: red
         thresholds: [[green, 0.001]]

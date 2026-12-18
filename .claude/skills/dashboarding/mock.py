@@ -48,20 +48,32 @@ def tempo(path, params):
 
 
 def tempo_labels(series):
-    return {l["key"]: next(iter(l["value"].values()), "") for l in series.get("labels", [])}
+    return {l["key"]: str(next(iter(l["value"].values()), "")) for l in series.get("labels", [])}
 
 
 def renamed(panel, name):
-    if "rename" not in panel:
-        return name
-    pattern, replacement = panel["rename"]
-    return re.sub(pattern, re.sub(r"\$(\d)", r"\\\1", replacement), name)
+    rename = panel.get("rename", [])
+    for pattern, replacement in [rename] if rename and isinstance(rename[0], str) else rename:
+        name = re.sub(pattern, re.sub(r"\$(\d)", r"\\\1", replacement), name)
+    return name
+
+
+def grafana_name(labels):
+    named = {k: v for k, v in labels.items() if k != "__name__"}
+    if not named:
+        return labels.get("__name__", "value")
+    if len(named) == 1:
+        return next(iter(named.values()))
+    return "{" + ", ".join(f'{k}={v}' if k == "p" else f'{k}="{v}"' for k, v in named.items()) + "}"
+
+
+TEMPO_FIELDS = {"time": "Start time", "traceName": "Trace Name", "spanID": "Span ID", "duration": "Duration"}
 
 
 def tempo_cell(field, value):
-    if field == "time":
+    if field == "Start time":
         return time.strftime("%H:%M", time.localtime(value / 1e9))
-    if field == "duration":
+    if field == "Duration":
         seconds = value / 1e9
         return f"{seconds:.1f} s" if seconds >= 1 else f"{seconds * 1000:.0f} ms"
     return value
@@ -72,8 +84,8 @@ def tempo_rows(panel, expr, start, end):
     rows = []
     for trace in body.get("traces", []):
         span = trace["spanSets"][0]["spans"][0]
-        raw = {"traceName": trace.get("rootTraceName", ""), "spanID": span["spanID"],
-               "time": int(span["startTimeUnixNano"]), "duration": int(span.get("durationNanos", 0))}
+        raw = {"Trace Name": trace.get("rootTraceName", ""), "Span ID": span["spanID"],
+               "Start time": int(span["startTimeUnixNano"]), "Duration": int(span.get("durationNanos", 0))}
         for attribute in span.get("attributes", []):
             value = next(iter(attribute["value"].values()), "")
             if value != "nil":
@@ -99,7 +111,7 @@ def tempo_series(panel, index, query, start, end, step, ranged):
     out = []
     for series in body.get("series", []):
         labels = tempo_labels(series)
-        name = renamed(panel, labels["name"]) if "name" in labels else legend(query.get("legend"), labels)
+        name = renamed(panel, grafana_name(labels))
         if ranged:
             values = [None] * ((end - start) // step + 1)
             for point in series.get("samples", []):

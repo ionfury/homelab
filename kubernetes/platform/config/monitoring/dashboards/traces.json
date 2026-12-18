@@ -104,7 +104,7 @@
     {
       "type": "stat",
       "id": 2,
-      "title": "5xx requests",
+      "title": "5xx requests, 1h",
       "description": "Gateway requests from real clients that got a 5xx answer in the last hour. canary-checker probes are left out; their failures fire canary alerts instead.",
       "datasource": {
         "type": "tempo",
@@ -172,12 +172,13 @@
           "metricsQueryType": "instant"
         }
       ],
-      "timeFrom": "1h"
+      "timeFrom": "1h",
+      "hideTimeOverride": true
     },
     {
       "type": "stat",
       "id": 3,
-      "title": "Requests over 1s",
+      "title": "Requests over 1s, 1h",
       "description": "Real-client requests that took over a second in the last hour. WebSocket upgrades, Prometheus's live notification stream and Grafana's own queries are left out.",
       "datasource": {
         "type": "tempo",
@@ -245,12 +246,13 @@
           "metricsQueryType": "instant"
         }
       ],
-      "timeFrom": "1h"
+      "timeFrom": "1h",
+      "hideTimeOverride": true
     },
     {
       "type": "stat",
       "id": 4,
-      "title": "Real-user p95",
+      "title": "Real-user p95, 1h",
       "description": "95th percentile time from the gateway receiving a real client's request to finishing the answer, over the last hour. Health checks and long-lived streams are left out.",
       "datasource": {
         "type": "tempo",
@@ -316,12 +318,13 @@
           "metricsQueryType": "instant"
         }
       ],
-      "timeFrom": "1h"
+      "timeFrom": "1h",
+      "hideTimeOverride": true
     },
     {
       "type": "stat",
       "id": 5,
-      "title": "Auth check p95",
+      "title": "Auth check p95, 1h",
       "description": "95th percentile time the gateways spend asking oauth2-proxy whether a request may pass, over the last hour. Every request to a protected app waits for it.",
       "datasource": {
         "type": "tempo",
@@ -387,7 +390,8 @@
           "metricsQueryType": "instant"
         }
       ],
-      "timeFrom": "1h"
+      "timeFrom": "1h",
+      "hideTimeOverride": true
     },
     {
       "type": "stat",
@@ -474,7 +478,7 @@
       "type": "table",
       "id": 8,
       "title": "5xx requests, newest first",
-      "description": "Real-client requests that got a 5xx answer. Flag is Envoy's response flag; UH means no healthy upstream. Open shows the whole trace, and its logs button finds the gateway's access log line.",
+      "description": "Real-client requests that got a 5xx answer. Open shows the whole trace with Envoy's response flag, and its logs button finds the gateway's access log line.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -514,7 +518,7 @@
                   {
                     "type": "regex",
                     "options": {
-                      "pattern": "^([a-z0-9-]+)[.:].*$",
+                      "pattern": "^(?:\\{name=\")?(?:egress )?([a-z0-9-]+(?:\\.[a-z0-9-]+)*?)(?:\\.[a-z0-9-]+\\.svc\\.cluster\\.local|\\.egress\\.local)?(?:[:\"].*)?$",
                       "result": {
                         "text": "$1"
                       }
@@ -632,7 +636,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{kind=server && span.user_agent!~\"canary-checker.*\" && name=~\"$app[.:].*\" && span.http.status_code=~\"5..\"} | select(span.http.url, span.response_flags)",
+          "query": "{kind=server && span.user_agent!~\"canary-checker.*\" && name=~\"$app[.:].*\" && span.http.status_code=~\"5..\"} | select(span.http.url)",
           "refId": "A",
           "tableType": "spans",
           "limit": 50,
@@ -644,28 +648,25 @@
           "id": "organize",
           "options": {
             "includeByName": {
-              "time": true,
-              "traceName": true,
+              "Start time": true,
+              "Trace Name": true,
               "http.url": true,
               "http.status_code": true,
-              "response_flags": true,
-              "spanID": true
+              "Span ID": true
             },
             "indexByName": {
-              "time": 0,
-              "traceName": 1,
+              "Start time": 0,
+              "Trace Name": 1,
               "http.url": 2,
               "http.status_code": 3,
-              "response_flags": 4,
-              "spanID": 5
+              "Span ID": 4
             },
             "renameByName": {
-              "time": "Time",
-              "traceName": "App",
+              "Start time": "Time",
+              "Trace Name": "App",
               "http.url": "Path",
               "http.status_code": "Code",
-              "response_flags": "Flag",
-              "spanID": "Trace"
+              "Span ID": "Trace"
             }
           }
         },
@@ -726,7 +727,7 @@
                   {
                     "type": "regex",
                     "options": {
-                      "pattern": "^([a-z0-9-]+)[.:].*$",
+                      "pattern": "^(?:\\{name=\")?(?:egress )?([a-z0-9-]+(?:\\.[a-z0-9-]+)*?)(?:\\.[a-z0-9-]+\\.svc\\.cluster\\.local|\\.egress\\.local)?(?:[:\"].*)?$",
                       "result": {
                         "text": "$1"
                       }
@@ -812,25 +813,25 @@
           "id": "organize",
           "options": {
             "includeByName": {
-              "time": true,
-              "traceName": true,
+              "Start time": true,
+              "Trace Name": true,
               "http.url": true,
-              "duration": true,
-              "spanID": true
+              "Duration": true,
+              "Span ID": true
             },
             "indexByName": {
-              "time": 0,
-              "traceName": 1,
+              "Start time": 0,
+              "Trace Name": 1,
               "http.url": 2,
-              "duration": 3,
-              "spanID": 4
+              "Duration": 3,
+              "Span ID": 4
             },
             "renameByName": {
-              "time": "Time",
-              "traceName": "App",
+              "Start time": "Time",
+              "Trace Name": "App",
               "http.url": "Path",
-              "duration": "Took",
-              "spanID": "Trace"
+              "Duration": "Took",
+              "Span ID": "Trace"
             }
           }
         },
@@ -936,7 +937,7 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(?:\\{name=\")?([a-z0-9-]+)[.:].*$",
+            "regex": "^(?:\\{name=\")?(?:egress )?([a-z0-9-]+(?:\\.[a-z0-9-]+)*?)(?:\\.[a-z0-9-]+\\.svc\\.cluster\\.local|\\.egress\\.local)?(?:[:\"].*)?$",
             "renamePattern": "$1"
           }
         }
@@ -1014,7 +1015,7 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(?:\\{name=\")?([a-z0-9-]+)[.:].*$",
+            "regex": "^(?:\\{name=\")?(?:egress )?([a-z0-9-]+(?:\\.[a-z0-9-]+)*?)(?:\\.[a-z0-9-]+\\.svc\\.cluster\\.local|\\.egress\\.local)?(?:[:\"].*)?$",
             "renamePattern": "$1"
           }
         }
@@ -1060,46 +1061,7 @@
             "axisBorderShow": false
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "p95"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "p50"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -1122,19 +1084,25 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{kind=client && name=~\"async.*oauth2-proxy.*\"} | quantile_over_time(duration, .95)",
+          "query": "{kind=client && name=~\"async.*oauth2-proxy.*\"} | quantile_over_time(duration, .5, .95)",
           "refId": "A",
           "metricsQueryType": "range"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^0\\.5$",
+            "renamePattern": "p50"
+          }
         },
         {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=client && name=~\"async.*oauth2-proxy.*\"} | quantile_over_time(duration, .5)",
-          "refId": "B",
-          "metricsQueryType": "range"
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^0\\.95$",
+            "renamePattern": "p95"
+          }
         }
       ]
     },
@@ -1223,7 +1191,7 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(?:\\{name=\")?([a-z0-9-]+)[.:].*$",
+            "regex": "^(?:\\{name=\")?(?:egress )?([a-z0-9-]+(?:\\.[a-z0-9-]+)*?)(?:\\.[a-z0-9-]+\\.svc\\.cluster\\.local|\\.egress\\.local)?(?:[:\"].*)?$",
             "renamePattern": "$1"
           }
         }
@@ -1232,8 +1200,8 @@
     {
       "type": "bargauge",
       "id": 16,
-      "title": "Requests by client, 24h",
-      "description": "Real-client requests over the dashboard range, grouped by the client's user agent.",
+      "title": "Top clients, 24h",
+      "description": "The eight user agents that made the most real-client requests over the dashboard range, cut to their first 40 characters.",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
@@ -1262,80 +1230,7 @@
           "decimals": 0,
           "min": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Browsers"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Immich app"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Infuse"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Claude Code"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "E"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Home Assistant app"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "F"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Everything else"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "displayMode": "basic",
@@ -1361,59 +1256,18 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent=~\"Mozilla.*\"} | count_over_time()",
+          "query": "{kind=server && span.user_agent!~\"canary-checker.*\" && name=~\"$app[.:].*\"} | count_over_time() by (span.user_agent) | topk(8)",
           "refId": "A",
           "metricsQueryType": "instant"
-        },
+        }
+      ],
+      "transformations": [
         {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent=~\"immich-.*\"} | count_over_time()",
-          "refId": "B",
-          "metricsQueryType": "instant"
-        },
-        {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent=~\".*Infuse.*\"} | count_over_time()",
-          "refId": "C",
-          "metricsQueryType": "instant"
-        },
-        {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent=~\"claude-code.*\"} | count_over_time()",
-          "refId": "D",
-          "metricsQueryType": "instant"
-        },
-        {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent=~\"Home Assistant.*\"} | count_over_time()",
-          "refId": "E",
-          "metricsQueryType": "instant"
-        },
-        {
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "traceql",
-          "query": "{kind=server && name=~\"$app[.:].*\" && span.user_agent!~\"canary-checker.*|Mozilla.*|immich-.*|.*Infuse.*|claude-code.*|Home Assistant.*\"} | count_over_time()",
-          "refId": "F",
-          "metricsQueryType": "instant"
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(?:\\{span\\.user_agent=\")?(.{1,40}).*$",
+            "renamePattern": "$1"
+          }
         }
       ]
     },
@@ -1589,7 +1443,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(tempo_distributor_spans_received_total[$__rate_interval])) or vector(0)",
+          "expr": "sum(rate(tempo_distributor_spans_received_total[15m])) or vector(0)",
           "legendFormat": "Spans arriving",
           "refId": "A"
         },

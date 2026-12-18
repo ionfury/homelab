@@ -41,8 +41,8 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `mappings` | `{ value: text }`. Shows text in place of a value, such as `{0: Ready, 1: Not ready}`. |
 | `join` | Table only: one row per value of this label. Each of `queries:` is a column after the `columns` labels, with `column` (header), `unit`, `decimals`, `thresholds` and `base`. Every query must aggregate `by (<join>)`. |
 | `datasource` | `loki` to run the panel's queries as LogQL against Loki over the dashboard range; `tempo` to run them as TraceQL against Tempo; omitted means Prometheus. |
-| `range` | A shorter window for this panel than the dashboard's, such as `1h`. Grafana shows it in the panel header. Use it for TraceQL tiles, where the window cannot go in the query. |
-| `rename` | `[regex, replacement]` applied to series names, such as `['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']` to cut a span name to its service. |
+| `range` | A shorter window for this panel than the dashboard's, such as `1h`. Grafana's time badge is hidden, so say the window in the title. Use it for TraceQL tiles, where the window cannot go in the query. |
+| `rename` | `[regex, replacement]`, or a list of them applied in turn, on series names, such as `['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']` to cut a span name to its service. |
 | `limit` | Tempo tables only: how many traces to fetch. Tempo returns matches, not the top ones, so a sorted table needs a limit above the matches it expects. Default 20. |
 | `sort` | Table only: the field to sort on, descending. |
 | `rewrite` | Table only: `{ field: [regex, replacement] }`. Rewrites a column's values for display, such as a URL to its path. |
@@ -54,8 +54,8 @@ Stat, bar gauge, table and geomap queries run instant; timeseries and state-time
 ## Tempo panels
 
 - Metrics: stat and bar gauge run TraceQL metrics instant over the panel's range, and timeseries runs them over the dashboard range. Tempo returns durations in seconds, so use `unit: s` and set thresholds in seconds.
-- Series are named by their labels, so a `by (name)` query needs `rename`. A query with no `by` takes its `legend` as its name.
-- Tables use `tableType: spans`. The fields are `time`, `traceName`, `duration` (ns), `spanID` (it links to the trace) and each attribute the query filters on or selects. Name them in `columns`.
+- Tempo names every series after its labels and sets the frame's refId to that name, so `legend`, and per-query `color` and `unit`, do not reach Grafana. A `by (name)` series is the span name, a quantile without `by` is its quantile such as `0.95`, and a count without `by` is `count_over_time`. Use `rename` to label them, and make queries that would share a name into one query with `by`.
+- Tables use `tableType: spans`. Grafana matches columns by display name: `Start time`, `Trace Name`, `Duration` (ns), `Span ID` (it links to the trace) and each attribute the query filters on or selects, by its key. Use those in `columns`, `sort`, `rewrite` and `colors`.
 - Envoy records `http.status_code` as a string. Match it with `=~"5.."`. It shows as a column when the query filters on it; naming it in `select()` returned nil.
 - `topk` works in instant queries only. In a range query it is applied per step, so every series still comes back.
 - Variables work in TraceQL as `$name`, such as `name=~"$app[.:].*"`.

@@ -33,6 +33,11 @@ def queries(panel):
     return panel.get("queries", [])
 
 
+def renames(panel):
+    rename = panel.get("rename", [])
+    return [rename] if rename and isinstance(rename[0], str) else rename
+
+
 def datasource(panel):
     return {"loki": LOKI, "tempo": TEMPO}.get(panel.get("datasource"), DS)
 
@@ -87,8 +92,6 @@ def query_overrides(panel):
     out = []
     for index, query in enumerate(queries(panel)):
         props = []
-        if panel.get("datasource") == "tempo" and query.get("legend") and "{{" not in query["legend"]:
-            props.append({"id": "displayName", "value": query["legend"]})
         if "color" in query:
             props.append({"id": "color", "value": {"mode": "fixed", "fixedColor": query["color"]}})
         if "unit" in query:
@@ -327,12 +330,12 @@ def build_panel(panel, panel_id):
     }
     if "range" in panel:
         result["timeFrom"] = panel["range"]
+        result["hideTimeOverride"] = True
     if panel["type"] == "table":
         transformations, extra = table_extras(panel)
         result["transformations"] = transformations
         result["fieldConfig"]["overrides"] += extra
-    if "rename" in panel:
-        pattern, replacement = panel["rename"]
+    for pattern, replacement in renames(panel):
         result.setdefault("transformations", []).append({"id": "renameByRegex", "options": {"regex": pattern, "renamePattern": replacement}})
     if panel["type"] == "geomap" and "coords" in panel:
         result["transformations"] = [
