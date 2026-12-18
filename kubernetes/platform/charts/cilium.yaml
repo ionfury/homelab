@@ -33,6 +33,14 @@ hubble:
   enabled: true
   dropEventEmitter:
     enabled: true
+  export:
+    static:
+      enabled: true
+      filePath: /var/run/cilium/hubble/events.log
+      allowList:
+        - '{"verdict":["DROPPED"]}'
+      fileMaxSizeMb: 10
+      fileMaxBackups: 3
   metrics:
     enabled:
       - drop:labelsContext=source_namespace,destination_namespace
