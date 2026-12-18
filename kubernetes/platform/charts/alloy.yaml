@@ -8,6 +8,10 @@ controller:
     extra:
       - name: geoip
         emptyDir: { }
+      - name: hubble-export
+        hostPath:
+          path: /var/run/cilium/hubble
+          type: DirectoryOrCreate
   initContainers:
     - name: geoipupdate-init
       # renovate: datasource=docker depName=ghcr.io/maxmind/geoipupdate
@@ -65,6 +69,9 @@ alloy:
     extra:
       - name: geoip
         mountPath: /geoip
+        readOnly: true
+      - name: hubble-export
+        mountPath: /hubble
         readOnly: true
   configMap:
     content: |
@@ -157,6 +164,34 @@ alloy:
       }
 
       loki.source.kubernetes_events "events" {
+        forward_to = [loki.process.drop_old_entries.receiver]
+      }
+
+      local.file_match "hubble_drops" {
+        path_targets = [{
+          "__path__" = "/hubble/events.log",
+          "job"      = "hubble-drops",
+        }]
+      }
+
+      loki.source.file "hubble_drops" {
+        targets    = local.file_match.hubble_drops.targets
+        forward_to = [loki.process.hubble_drops.receiver]
+      }
+
+      loki.process "hubble_drops" {
+        stage.json {
+          expressions = {
+            source_namespace      = "flow.source.namespace",
+            destination_namespace = "flow.destination.namespace",
+          }
+        }
+        stage.labels {
+          values = {
+            source_namespace      = "",
+            destination_namespace = "",
+          }
+        }
         forward_to = [loki.process.drop_old_entries.receiver]
       }
 
