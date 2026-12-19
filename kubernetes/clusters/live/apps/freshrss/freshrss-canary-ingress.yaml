@@ -4,6 +4,7 @@ apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: freshrss-canary-ingress
+  namespace: freshrss
 spec:
   endpointSelector:
     matchLabels:
