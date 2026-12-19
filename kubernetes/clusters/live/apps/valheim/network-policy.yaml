@@ -27,6 +27,12 @@ spec:
               protocol: UDP
             - port: "2457"
               protocol: UDP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "3075"
+              protocol: UDP
     # Steam matchmaking and server registration (UDP to Steam backend)
     - toEntities:
         - world
