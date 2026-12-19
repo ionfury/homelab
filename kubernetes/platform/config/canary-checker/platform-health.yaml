@@ -17,11 +17,16 @@ spec:
       url: https://kubernetes.default.svc/healthz
       responseCodes: [200, 401]
 
-    # Gateway serves traffic end-to-end (internal gateway -> Grafana)
-    # Validates: DNS, TLS termination, gateway routing, and backend health
     - name: internal-gateway
-      url: https://grafana.${internal_domain}/api/health
+      url: https://healthz.${internal_domain}/healthz
       responseCodes: [200]
+      maxSSLExpiry: 7
+      thresholdMillis: 5000
+
+    - name: external-gateway
+      url: https://healthz.${external_domain}/healthz
+      responseCodes: [200]
+      maxSSLExpiry: 7
       thresholdMillis: 5000
 
   # --- DNS resolution ---

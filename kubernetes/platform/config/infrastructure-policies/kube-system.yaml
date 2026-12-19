@@ -48,6 +48,14 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
     # Allow Cilium cross-node health probes (remote nodes probe local health endpoint)
     - fromEntities:
         - remote-node

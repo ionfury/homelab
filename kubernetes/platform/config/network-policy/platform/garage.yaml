@@ -58,6 +58,14 @@ spec:
         - ports:
             - port: "3903"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "3903"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

@@ -7,8 +7,7 @@ metadata:
 spec:
   schedule: "@every 1m"
   http:
-    - name: grafana-gateway-health
-      url: https://grafana.${internal_domain}
+    - name: grafana-health
+      url: http://grafana.monitoring.svc.cluster.local/api/health
       responseCodes: [200]
-      maxSSLExpiry: 7
       thresholdMillis: 5000

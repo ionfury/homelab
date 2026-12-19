@@ -8,8 +8,7 @@ metadata:
 spec:
   schedule: "@every 1m"
   http:
-    - name: freshrss-gateway-health
-      url: https://freshrss.${internal_domain}/i/
-      responseCodes: [200, 302]
-      maxSSLExpiry: 7
+    - name: freshrss-health
+      url: http://freshrss.freshrss.svc.cluster.local/api/greader.php
+      responseCodes: [200]
       thresholdMillis: 5000
