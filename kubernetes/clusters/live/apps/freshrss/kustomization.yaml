@@ -9,6 +9,7 @@ resources:
   - freshrss-oidc-client-secret-replica.yaml
   - freshrss-oidc-crypto-key.yaml
   - freshrss-ollama-egress.yaml
+  - freshrss-canary-ingress.yaml
   - canary.yaml
   - prometheus-rules.yaml
   - helmrepository.yaml

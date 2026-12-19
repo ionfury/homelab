@@ -14,3 +14,4 @@ resources:
   - external-gateway-security-headers.yaml
   - platform-auth-policy.yaml
   - tracing-telemetry.yaml
+  - gateway-healthz.yaml

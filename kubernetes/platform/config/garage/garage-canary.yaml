@@ -7,8 +7,7 @@ metadata:
 spec:
   schedule: "@every 1m"
   http:
-    - name: garage-gateway-health
-      url: https://garage.${internal_domain}/health
+    - name: garage-health
+      url: http://garage.garage.svc.cluster.local:3903/health
       responseCodes: [200]
-      maxSSLExpiry: 7
       thresholdMillis: 5000

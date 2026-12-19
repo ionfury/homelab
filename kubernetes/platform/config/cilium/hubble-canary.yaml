@@ -7,8 +7,7 @@ metadata:
 spec:
   schedule: "@every 1m"
   http:
-    - name: hubble-gateway-health
-      url: https://hubble.${internal_domain}
+    - name: hubble-health
+      url: http://hubble-ui.kube-system.svc.cluster.local/healthz
       responseCodes: [200]
-      maxSSLExpiry: 7
       thresholdMillis: 5000
