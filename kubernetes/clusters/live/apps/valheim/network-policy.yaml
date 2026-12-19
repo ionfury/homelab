@@ -33,7 +33,7 @@ spec:
       toPorts:
         - ports:
             - port: "27000"
-              endPort: 27100
+              endPort: 27200
               protocol: UDP
     # SteamCMD downloads and Steam API authentication
     - toEntities:
@@ -41,4 +41,7 @@ spec:
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+            - port: "27015"
+              endPort: 27050
               protocol: TCP
