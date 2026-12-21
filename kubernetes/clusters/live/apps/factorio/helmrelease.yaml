@@ -51,7 +51,7 @@ spec:
             image:
               repository: factoriotools/factorio
               # renovate: datasource=docker depName=factoriotools/factorio
-              tag: "2.1.26"
+              tag: "2.1.28"
               pullPolicy: Always
             env:
               LOAD_LATEST_SAVE: "true"
