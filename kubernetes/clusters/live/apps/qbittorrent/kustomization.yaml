@@ -9,3 +9,4 @@ resources:
   - canary-vpn-health.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - qbittorrent-canary-ingress.yaml

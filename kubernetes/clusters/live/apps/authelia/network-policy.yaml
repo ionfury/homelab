@@ -36,6 +36,14 @@ spec:
         - ports:
             - port: "3890"
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: jellyfin
+      toPorts:
+        - ports:
+            - port: "3890"
+              protocol: TCP
   egress:
     # Allow intra-namespace communication (Authelia -> LLDAP)
     - toEndpoints:

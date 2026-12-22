@@ -11,17 +11,6 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            io.kubernetes.pod.namespace: media
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
-            - port: "8265"
-              protocol: TCP
-            - port: "9999"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
             io.kubernetes.pod.namespace: monitoring
       toPorts:
         - ports:
@@ -32,33 +21,5 @@ spec:
             io.kubernetes.pod.namespace: longhorn-system
       toPorts:
         - ports:
-            - port: "80"
+            - port: "8000"
               protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: minecraft
-      toPorts:
-        - ports:
-            - port: "25565"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: valheim
-      toPorts:
-        - ports:
-            - port: "2457"
-              protocol: UDP
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: satisfactory
-      toPorts:
-        - ports:
-            - port: "7777"
-              protocol: UDP
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: factorio
-      toPorts:
-        - ports:
-            - port: "34197"
-              protocol: UDP

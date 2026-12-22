@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
+import glob
 import os
 import sys
 
-from manifests import load_dir, load_file, target_namespaces
+from manifests import load_dir, load_documents, load_file, target_namespaces
 
 BASELINE_CAPABILITIES = {
     "AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD",
     "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT",
 }
+INTRA_NAMESPACE_RESOURCESET = "intra-namespace-policies"
+UNDECLARED_NAMESPACES = {"default", "flux-system"}
 WORKLOADS = {"Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
 NETWORK_POLICY_KINDS = {"CiliumNetworkPolicy", "NetworkPolicy"}
 
@@ -139,11 +142,33 @@ def coverage_errors(namespaces, documents):
     return errors
 
 
+def cluster_namespaces(clusters_dir):
+    paths = sorted(glob.glob(os.path.join(clusters_dir, "**", "*.yaml"), recursive=True))
+    return {document["metadata"]["name"] for document in load_documents(paths) if document["kind"] == "Namespace"}
+
+
+def intra_namespace_errors(required, documents):
+    listed = {
+        entry["name"]
+        for document in documents
+        if document["kind"] == "ResourceSet" and document["metadata"]["name"] == INTRA_NAMESPACE_RESOURCESET
+        for entry in document["spec"]["inputs"]
+    }
+    return [
+        f"namespace {name} is missing from the {INTRA_NAMESPACE_RESOURCESET} ResourceSet in "
+        "kubernetes/platform/config/network-policy/baselines, so no policy allows its pods to reach each other"
+        for name in sorted(required - listed)
+    ]
+
+
 def main():
-    if len(sys.argv) != 4:
-        print(f"usage: {sys.argv[0]} <platform-dir> <platform-manifests-dir> <helm-output-dir>", file=sys.stderr)
+    if len(sys.argv) != 5:
+        print(
+            f"usage: {sys.argv[0]} <platform-dir> <platform-manifests-dir> <helm-output-dir> <clusters-dir>",
+            file=sys.stderr,
+        )
         return 2
-    platform_dir, manifests_dir, helm_dir = sys.argv[1:]
+    platform_dir, manifests_dir, helm_dir, clusters_dir = sys.argv[1:]
     namespaces = platform_namespaces(platform_dir)
     manifests = load_dir(manifests_dir, target_namespaces(platform_dir)["platform"])
 
@@ -158,12 +183,18 @@ def main():
     for namespace, documents in sorted(by_namespace.items(), key=lambda item: str(item[0])):
         sources.append(("platform config", namespace, documents))
 
-    errors = pss_errors(namespaces, sources) + coverage_errors(namespaces, manifests)
+    required = set(namespaces) | cluster_namespaces(clusters_dir) | UNDECLARED_NAMESPACES
+    errors = (
+        pss_errors(namespaces, sources)
+        + coverage_errors(namespaces, manifests)
+        + intra_namespace_errors(required, manifests)
+    )
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     if errors:
         return 1
     print(f"{len(namespaces)} platform namespaces pass PodSecurity and network policy coverage")
+    print(f"{len(required)} namespaces have an intra-namespace policy")
     return 0
 
 
