@@ -6,24 +6,14 @@ metadata:
   name: longhorn-system-default
   namespace: longhorn-system
 spec:
-  description: "Allow Longhorn: inter-node storage traffic, CSI from all namespaces, management UI"
+  description: "Allow Longhorn: Prometheus scrape, management UI from the gateways, canary and homepage, webhooks from the API server"
   endpointSelector: { }
   ingress:
-    # Allow CSI driver requests from all namespaces (pods mounting volumes)
-    - fromEntities:
-        - cluster
-      toPorts:
-        - ports:
-            - port: "9500"
-              protocol: TCP
-            - port: "9501"
-              protocol: TCP
-            - port: "9502"
-              protocol: TCP
-            - port: "9503"
-              protocol: TCP
-            - port: "9504"
-              protocol: TCP
+    # The manager API (9500), webhooks (9501/9502) and recovery backend (9503)
+    # have no authentication and their callers all run in longhorn-system
+    # (manager, UI, CSI plugin, driver deployer, job pods), matching the
+    # upstream chart's own networkPolicies.restrictInternalTraffic. They are
+    # deliberately not open to the cluster.
     # Allow Prometheus scraping
     - fromEndpoints:
         - matchLabels:
@@ -49,12 +39,23 @@ spec:
         - ports:
             - port: "8000"
               protocol: TCP
-    # Allow webhooks from K8s API server
+    # Homepage's Longhorn widget reads longhorn-frontend. The UI proxies the
+    # unauthenticated manager API, so keep this list short.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: homepage
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # Conversion (9501) and admission (9502) webhooks from the K8s API server
     - fromEntities:
         - kube-apiserver
       toPorts:
         - ports:
-            - port: "9443"
+            - port: "9501"
+              protocol: TCP
+            - port: "9502"
               protocol: TCP
   egress:
     # Allow Kubernetes API access (6443 for node IPs, 443 for ClusterIP service)
