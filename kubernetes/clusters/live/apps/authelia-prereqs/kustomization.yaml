@@ -7,7 +7,6 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
-  - intra-namespace.yaml
   - lldap-secrets.yaml
   - oidc-certificate.yaml
   - dragonfly-secret-replication.yaml

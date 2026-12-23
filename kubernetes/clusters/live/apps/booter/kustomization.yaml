@@ -7,7 +7,6 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
-  - intra-namespace.yaml
   - network-policy.yaml
   - prometheus-rule.yaml
   - helmrepository.yaml

@@ -430,12 +430,12 @@ tasks:
 
   _validate-namespace-policy:
     internal: true
-    desc: Platform pods pass their namespace PodSecurity level and every namespace has its network policies
+    desc: Platform pods pass their namespace PodSecurity level and every platform namespace has network policy
     deps: [_build-manifests, _template-all-charts]
     cmds:
       - >-
         python3 "{{.TASKFILE_DIR}}/scripts/check-namespace-policy.py"
-        "{{.PLATFORM_DIR}}" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/helm" "{{.CLUSTERS_DIR}}"
+        "{{.PLATFORM_DIR}}" "{{.MANIFESTS_DIR}}" "{{.EXPANDED_DIR}}/helm"
     preconditions:
       - which python3
 

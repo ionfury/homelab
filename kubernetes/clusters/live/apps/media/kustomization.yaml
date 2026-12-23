@@ -7,7 +7,6 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
-  - intra-namespace.yaml
   - media-library-pv.yaml
   - media-library-pvc.yaml
   - sabnzbd-downloads-pvc.yaml

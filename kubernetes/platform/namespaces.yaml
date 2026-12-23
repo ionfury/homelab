@@ -145,18 +145,3 @@ spec:
         <<- if (index inputs "kubeApiAccess") >>
         access.network-policy.homelab/kube-api: "true"
         <<- end >>
-    ---
-    apiVersion: cilium.io/v2
-    kind: CiliumNetworkPolicy
-    metadata:
-      name: intra-namespace
-      namespace: << inputs.name >>
-    spec:
-      description: Allow pods in this namespace to communicate with each other
-      endpointSelector: { }
-      ingress:
-        - fromEndpoints:
-            - { }
-      egress:
-        - toEndpoints:
-            - { }

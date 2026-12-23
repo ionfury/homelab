@@ -7,7 +7,6 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
-  - intra-namespace.yaml
   - vaultwarden-admin-token.yaml
   - vaultwarden-db-credentials.yaml
   - vaultwarden-metrics-token.yaml

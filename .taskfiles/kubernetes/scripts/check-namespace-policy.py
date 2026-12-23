@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
-import glob
 import os
-import re
 import sys
 
-import yaml
-
-from manifests import load_dir, load_documents, load_file, target_namespaces
+from manifests import load_dir, load_file, target_namespaces
 
 BASELINE_CAPABILITIES = {
     "AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD",
@@ -143,53 +139,11 @@ def coverage_errors(namespaces, documents):
     return errors
 
 
-def allows_own_namespace(document, namespace):
-    if document["kind"] != "CiliumNetworkPolicy" or document["metadata"].get("namespace") != namespace:
-        return False
-    spec = document.get("spec") or {}
-    return spec.get("endpointSelector") == {} and all(
-        any({} in (rule.get(peers) or []) and not rule.get("toPorts") for rule in spec.get(direction) or [])
-        for direction, peers in (("ingress", "fromEndpoints"), ("egress", "toEndpoints"))
-    )
-
-
-def app_folders(clusters_dir):
-    for path in sorted(glob.glob(os.path.join(clusters_dir, "**", "kustomization.yaml"), recursive=True)):
-        folder = os.path.dirname(path)
-        resources = [os.path.join(folder, name) for name in load_file(path)[0].get("resources") or []]
-        yield folder, list(load_documents([resource for resource in resources if os.path.isfile(resource)]))
-
-
-def intra_namespace_errors(platform_dir, clusters_dir, manifests):
-    template = load_file(os.path.join(platform_dir, "namespaces.yaml"))[0]["spec"]["resourcesTemplate"]
-    policies = [
-        document
-        for document in yaml.safe_load_all(re.sub(r"(?m)^\s*<<-? .*>>$", "", template))
-        if document and document.get("kind") == "CiliumNetworkPolicy"
-    ]
-    sources = [
-        ("kubernetes/platform/namespaces.yaml", "<< inputs.name >>", policies),
-        ("kubernetes/platform/config", "flux-system", manifests),
-    ]
-    for folder, documents in app_folders(clusters_dir):
-        for document in documents:
-            if document["kind"] == "Namespace":
-                sources.append((folder, document["metadata"]["name"], documents))
-    return len(sources), [
-        f"{source}: no CiliumNetworkPolicy lets pods in namespace {namespace} reach each other"
-        for source, namespace, documents in sources
-        if not any(allows_own_namespace(document, namespace) for document in documents)
-    ]
-
-
 def main():
-    if len(sys.argv) != 5:
-        print(
-            f"usage: {sys.argv[0]} <platform-dir> <platform-manifests-dir> <helm-output-dir> <clusters-dir>",
-            file=sys.stderr,
-        )
+    if len(sys.argv) != 4:
+        print(f"usage: {sys.argv[0]} <platform-dir> <platform-manifests-dir> <helm-output-dir>", file=sys.stderr)
         return 2
-    platform_dir, manifests_dir, helm_dir, clusters_dir = sys.argv[1:]
+    platform_dir, manifests_dir, helm_dir = sys.argv[1:]
     namespaces = platform_namespaces(platform_dir)
     manifests = load_dir(manifests_dir, target_namespaces(platform_dir)["platform"])
 
@@ -204,14 +158,12 @@ def main():
     for namespace, documents in sorted(by_namespace.items(), key=lambda item: str(item[0])):
         sources.append(("platform config", namespace, documents))
 
-    checked, intra_errors = intra_namespace_errors(platform_dir, clusters_dir, manifests)
-    errors = pss_errors(namespaces, sources) + coverage_errors(namespaces, manifests) + intra_errors
+    errors = pss_errors(namespaces, sources) + coverage_errors(namespaces, manifests)
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     if errors:
         return 1
     print(f"{len(namespaces)} platform namespaces pass PodSecurity and network policy coverage")
-    print(f"{checked} namespace sources allow intra-namespace traffic")
     return 0
 
 
