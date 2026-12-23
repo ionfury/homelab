@@ -7,6 +7,7 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
+  - intra-namespace.yaml
   - hass-config-pvc.yaml
   - hass-config-configmap.yaml
   - hass-db-credentials.yaml

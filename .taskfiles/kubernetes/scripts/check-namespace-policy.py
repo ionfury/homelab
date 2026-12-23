@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 import glob
 import os
+import re
 import sys
+
+import yaml
 
 from manifests import load_dir, load_documents, load_file, target_namespaces
 
@@ -9,8 +12,6 @@ BASELINE_CAPABILITIES = {
     "AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD",
     "NET_BIND_SERVICE", "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT",
 }
-INTRA_NAMESPACE_RESOURCESET = "intra-namespace-policies"
-UNDECLARED_NAMESPACES = {"default", "flux-system"}
 WORKLOADS = {"Pod", "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob"}
 NETWORK_POLICY_KINDS = {"CiliumNetworkPolicy", "NetworkPolicy"}
 
@@ -142,22 +143,42 @@ def coverage_errors(namespaces, documents):
     return errors
 
 
-def cluster_namespaces(clusters_dir):
-    paths = sorted(glob.glob(os.path.join(clusters_dir, "**", "*.yaml"), recursive=True))
-    return {document["metadata"]["name"] for document in load_documents(paths) if document["kind"] == "Namespace"}
+def allows_own_namespace(document, namespace):
+    if document["kind"] != "CiliumNetworkPolicy" or document["metadata"].get("namespace") != namespace:
+        return False
+    spec = document.get("spec") or {}
+    return spec.get("endpointSelector") == {} and all(
+        any({} in (rule.get(peers) or []) and not rule.get("toPorts") for rule in spec.get(direction) or [])
+        for direction, peers in (("ingress", "fromEndpoints"), ("egress", "toEndpoints"))
+    )
 
 
-def intra_namespace_errors(required, documents):
-    listed = {
-        entry["name"]
-        for document in documents
-        if document["kind"] == "ResourceSet" and document["metadata"]["name"] == INTRA_NAMESPACE_RESOURCESET
-        for entry in document["spec"]["inputs"]
-    }
-    return [
-        f"namespace {name} is missing from the {INTRA_NAMESPACE_RESOURCESET} ResourceSet in "
-        "kubernetes/platform/config/network-policy/baselines, so no policy allows its pods to reach each other"
-        for name in sorted(required - listed)
+def app_folders(clusters_dir):
+    for path in sorted(glob.glob(os.path.join(clusters_dir, "**", "kustomization.yaml"), recursive=True)):
+        folder = os.path.dirname(path)
+        resources = [os.path.join(folder, name) for name in load_file(path)[0].get("resources") or []]
+        yield folder, list(load_documents([resource for resource in resources if os.path.isfile(resource)]))
+
+
+def intra_namespace_errors(platform_dir, clusters_dir, manifests):
+    template = load_file(os.path.join(platform_dir, "namespaces.yaml"))[0]["spec"]["resourcesTemplate"]
+    policies = [
+        document
+        for document in yaml.safe_load_all(re.sub(r"(?m)^\s*<<-? .*>>$", "", template))
+        if document and document.get("kind") == "CiliumNetworkPolicy"
+    ]
+    sources = [
+        ("kubernetes/platform/namespaces.yaml", "<< inputs.name >>", policies),
+        ("kubernetes/platform/config", "flux-system", manifests),
+    ]
+    for folder, documents in app_folders(clusters_dir):
+        for document in documents:
+            if document["kind"] == "Namespace":
+                sources.append((folder, document["metadata"]["name"], documents))
+    return len(sources), [
+        f"{source}: no CiliumNetworkPolicy lets pods in namespace {namespace} reach each other"
+        for source, namespace, documents in sources
+        if not any(allows_own_namespace(document, namespace) for document in documents)
     ]
 
 
@@ -183,18 +204,14 @@ def main():
     for namespace, documents in sorted(by_namespace.items(), key=lambda item: str(item[0])):
         sources.append(("platform config", namespace, documents))
 
-    required = set(namespaces) | cluster_namespaces(clusters_dir) | UNDECLARED_NAMESPACES
-    errors = (
-        pss_errors(namespaces, sources)
-        + coverage_errors(namespaces, manifests)
-        + intra_namespace_errors(required, manifests)
-    )
+    checked, intra_errors = intra_namespace_errors(platform_dir, clusters_dir, manifests)
+    errors = pss_errors(namespaces, sources) + coverage_errors(namespaces, manifests) + intra_errors
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     if errors:
         return 1
     print(f"{len(namespaces)} platform namespaces pass PodSecurity and network policy coverage")
-    print(f"{len(required)} namespaces have an intra-namespace policy")
+    print(f"{checked} namespace sources allow intra-namespace traffic")
     return 0
 
 

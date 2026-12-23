@@ -7,6 +7,7 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
+  - intra-namespace.yaml
   - sure-db-credentials.yaml
   - dragonfly-password-replica.yaml
   - sure-secret.yaml

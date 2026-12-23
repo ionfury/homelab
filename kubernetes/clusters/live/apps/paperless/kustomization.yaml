@@ -7,6 +7,7 @@ commonAnnotations:
   fluxcd.controlplane.io/prune: disabled
 resources:
   - namespace.yaml
+  - intra-namespace.yaml
   - data-pvc.yaml
   - media-pvc.yaml
   - paperless-db-credentials.yaml

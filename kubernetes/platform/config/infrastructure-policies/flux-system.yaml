@@ -9,6 +9,8 @@ spec:
   description: "Allow Flux components to sync from GitHub and manage cluster resources"
   endpointSelector: { }
   ingress:
+    - fromEndpoints:
+        - { }
     # Allow Prometheus scraping
     - fromEndpoints:
         - matchLabels:
@@ -28,6 +30,8 @@ spec:
             - port: "9443"
               protocol: TCP
   egress:
+    - toEndpoints:
+        - { }
     # Allow Kubernetes API access (6443 for node IPs, 443 for ClusterIP service)
     - toEntities:
         - kube-apiserver
