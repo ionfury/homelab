@@ -47,6 +47,8 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+            - port: "9999"
+              protocol: TCP
     # S3 snapshots to Garage
     - toEndpoints:
         - matchLabels:
