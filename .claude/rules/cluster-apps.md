@@ -11,6 +11,7 @@ Copy the pattern from `kubernetes/clusters/live/apps/paperless/`. A new app chan
 
 - `apps/<app>/`: `namespace.yaml`, `helmrelease.yaml`, `helmrepository.yaml`, `kustomization.yaml`, `canary.yaml`, `prometheus-rules.yaml`, `<app>-data-pvc.yaml`, `*-egress.yaml`.
 - One input in `apps/apps-resourceset.yaml` with `dependsOn`.
+- An app whose pods call each other: explicit ingress and egress rules in its `network-policy.yaml`. Nothing allows traffic within a namespace by default.
 - The version in `kubernetes/clusters/live/versions.env`, with a Renovate annotation.
 - Database: `<app>-db-credentials.yaml` plus `config/database/{role-secrets,databases,cluster-roles-patch}.yaml`.
 - SSO: `<app>-oidc-client-secret-replica.yaml`, `apps/authelia-prereqs/`, and the client in `apps/authelia/helmrelease.yaml`. `task k8s:validate` checks the registration.
