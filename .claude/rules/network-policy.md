@@ -12,7 +12,7 @@ paths:
 
 # Network policy and gateways
 
-Cilium denies by default. CCNPs in `baselines/` apply to every pod (DNS, probes, Prometheus scrape, opt-in kube-API). Traffic within a namespace comes from an `intra-namespace` CNP in each namespace. Profiles in `profiles/` apply by namespace label. Platform namespaces never use profiles; each has a hand-written CNP in `platform/<namespace>.yaml`, and `task k8s:validate` fails when one is missing.
+Cilium denies by default. CCNPs in `baselines/` apply to every pod (DNS, probes, Prometheus scrape, opt-in kube-API). Traffic within a namespace is not allowed by default. Profiles in `profiles/` apply by namespace label. Platform namespaces never use profiles; each has a hand-written CNP in `platform/<namespace>.yaml`, and `task k8s:validate` fails when one is missing.
 
 ## Where labels go
 
@@ -21,7 +21,7 @@ Cilium denies by default. CCNPs in `baselines/` apply to every pod (DNS, probes,
 
 ## Gotchas
 
-- Every namespace needs an `intra-namespace` CNP, or its pods cannot reach each other. `namespaces.yaml` renders it for platform namespaces, an app carries `intra-namespace.yaml` beside its `namespace.yaml`, and `flux-system` allows itself in `flux-system-default`; `task k8s:validate` fails when one is missing. A CCNP cannot express "same namespace": an empty `fromEndpoints` or `toEndpoints` selector in a clusterwide policy matches every pod in every namespace.
+- Pods in the same namespace need explicit rules on both sides, egress from the caller and ingress to the receiver, by app label and pod port. `kubernetes/clusters/live/apps/immich/network-policy.yaml` is the smallest example. A CCNP cannot express "same namespace": an empty `fromEndpoints` or `toEndpoints` selector in a clusterwide policy matches every pod in every namespace.
 - HBONE (TCP 15008) comes from `baselines/hbone-mesh.yaml`, which selects only namespaces labelled `istio.io/dataplane-mode=ambient`. Mesh traffic to or from any other namespace needs 15008 in its own CNP, or it is silently dropped.
 - A platform CNP allows DNS to kube-dns 53 UDP and TCP, the Prometheus scrape, probes from `health` and `169.254.0.0/16`, and HBONE where needed.
 - Egress rules list explicit ports. No any-port rules, no hardcoded IPs, no explicit default-deny policies.

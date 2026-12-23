@@ -22,7 +22,7 @@ Baseline CCNPs such as `dns-egress` use an **empty `endpointSelector`** to match
 | `hbone-mesh` | Istio Ambient HBONE traffic | Port 15008 for namespaces with `istio.io/dataplane-mode=ambient` |
 | `bgp-peering` | BGP between nodes and external router | TCP 179, uses `${bgp_router_ip}` substitution |
 
-A CCNP cannot express "same namespace as the selected pod": an empty peer selector in a clusterwide policy matches every namespace. Traffic within a namespace is therefore allowed by a namespaced `intra-namespace` policy in each one: `namespaces.yaml` renders it for platform namespaces, and each app carries `intra-namespace.yaml` beside its `namespace.yaml`. `flux-system` allows itself in its own policy. `task k8s:validate` fails when one is missing.
+A CCNP cannot express "same namespace as the selected pod": an empty peer selector in a clusterwide policy matches every namespace. Traffic within a namespace is therefore not a baseline: each namespace lists the flows its pods use, by app label and pod port, in its own policies.
 
 ### Tier 2: Profiles (Application Namespaces)
 
