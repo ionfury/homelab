@@ -7,7 +7,7 @@ paths:
 
 ## New platform Helm release: touchpoints
 
-These change together: `helm-charts.yaml`, `charts/<release>.yaml`, the configMapGenerator in `kustomization.yaml`, the version in `versions.env`, and usually `config.yaml` plus `config/<release>/kustomization.yaml` and `namespaces.yaml`. A new namespace also needs an input in `config/network-policy/baselines/intra-namespace-per-namespace.yaml`. Sometimes `.github/renovate.json5`, and `infrastructure/modules/config/main.tf` when bootstrap or features change.
+These change together: `helm-charts.yaml`, `charts/<release>.yaml`, the configMapGenerator in `kustomization.yaml`, the version in `versions.env`, and usually `config.yaml` plus `config/<release>/kustomization.yaml` and `namespaces.yaml`. Sometimes `.github/renovate.json5`, and `infrastructure/modules/config/main.tf` when bootstrap or features change.
 
 A `values key not found` error means the values file is missing from the configMapGenerator. `namespace not found` means the namespace is missing from `namespaces.yaml`.
 

@@ -17,13 +17,12 @@ Baseline CCNPs such as `dns-egress` use an **empty `endpointSelector`** to match
 | `dns-egress` | All pods can reach CoreDNS | UDP/TCP 53 to kube-system/kube-dns |
 | `prometheus-scrape` | Prometheus can scrape all pods | No port restriction (any metrics port) |
 | `health-probes` | Kubelet health checks and Cilium health | Uses reserved entities: health, host, remote-node, kube-apiserver |
-| `intra-namespace-<namespace>` | Free communication within a namespace | One policy per namespace, rendered by a ResourceSet |
 | `kube-api-access` | Opt-in Kubernetes API access | Requires `access.network-policy.homelab/kube-api=true` label |
 | `escape-hatch-allow-all` | Emergency bypass | Triggered by `network-policy.homelab/enforcement=disabled` |
 | `hbone-mesh` | Istio Ambient HBONE traffic | Port 15008 for namespaces with `istio.io/dataplane-mode=ambient` |
 | `bgp-peering` | BGP between nodes and external router | TCP 179, uses `${bgp_router_ip}` substitution |
 
-A CCNP cannot express "same namespace as the selected pod": an empty peer selector in a clusterwide policy matches every namespace. The `intra-namespace-policies` ResourceSet in `baselines/intra-namespace-per-namespace.yaml` therefore names each namespace. A new namespace must be added to its inputs, and `task k8s:validate` fails when one is missing.
+A CCNP cannot express "same namespace as the selected pod": an empty peer selector in a clusterwide policy matches every namespace. Traffic within a namespace is therefore allowed by a namespaced `intra-namespace` policy in each one: `namespaces.yaml` renders it for platform namespaces, and each app carries `intra-namespace.yaml` beside its `namespace.yaml`. `flux-system` allows itself in its own policy. `task k8s:validate` fails when one is missing.
 
 ### Tier 2: Profiles (Application Namespaces)
 
@@ -104,7 +103,7 @@ hubble observe --namespace <ns> --since 1h --output json > flows.json
 
 ```
 kubernetes/platform/config/network-policy/
-├── baselines/           # Universal allows (DNS, health, Prometheus, intra-namespace)
+├── baselines/           # Universal allows (DNS, health, Prometheus)
 ├── profiles/            # Application namespace profiles (isolated → standard)
 ├── platform/            # Hand-crafted CNPs for platform namespaces
 └── shared-resources/    # Opt-in access (postgres, dragonfly, garage-s3)
