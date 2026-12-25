@@ -29,10 +29,12 @@ vars:
   TEST_PROMETHEUS_SIZE: "10Gi"
   TEST_PROMETHEUS_RETENTION: "8GB"
   # Common kubeconform arguments (double-brace escaping for kubeconform templates)
+  # Keep `default` last: it is raw.githubusercontent.com and has no CRDs. Listed first, every CRD
+  # costs a request there, and a throttled one fails the run instead of trying the next location.
   KUBECONFORM_ARGS: >-
-    -schema-location default
     -schema-location '{{.EXPANDED_DIR}}/schemas/{{ "{{.Group}}" }}/{{ "{{.ResourceKind}}" }}_{{ "{{.ResourceAPIVersion}}" }}.json'
     -schema-location 'https://kubernetes-schemas.pages.dev/{{ "{{.Group}}" }}/{{ "{{.ResourceKind}}" }}_{{ "{{.ResourceAPIVersion}}" }}.json'
+    -schema-location default
     -ignore-missing-schemas
     -summary
     -output text
