@@ -18,6 +18,9 @@ spec:
   rules:
     - to:
         - operation:
+            # Port 80 only redirects to HTTPS. Starting a login there fails with a 403:
+            # browsers drop the Secure CSRF cookie when it is set over plain HTTP.
+            notPorts: ["80"]
             hosts:
               - "bazarr.${internal_domain}"
               - "prowlarr.${internal_domain}"
