@@ -55,3 +55,8 @@ Not done. It needs all of the following, and the first restarts Authelia:
 - Egress from the gateway to fetch Authelia's signing keys.
 - An end-to-end test of the login from Claude Code, including which audience and resource values Authelia grants.
 - A way to log in for agents with no browser: the `client_credentials` grant with a `headersHelper` script, which is again one static secret per agent.
+
+## When an alert fires
+
+- `McpGatewayBackendFailing`: the gateway could not use that backend and hid its tools. It is raised from the gateway log, so it appears only when an agent connects. Find the reason in Loki: `{namespace="mcp-gateway"} |= "failed"`.
+- `CanaryCheckFailure` on a canary named `mcp-<backend>-login`: that backend refuses the stored login or cannot be reached. Replace the login using its set-up steps here.
