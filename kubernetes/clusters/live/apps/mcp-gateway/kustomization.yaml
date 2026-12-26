@@ -16,3 +16,4 @@ resources:
   - paperless-openapi.yaml
   - paperless-token.yaml
   - paperless-network-policy.yaml
+  - paperless-canary.yaml

@@ -14,6 +14,11 @@ spec:
     name: aws-ssm
   target:
     name: mcp-paperless-token
+    template:
+      data:
+        token: "{{ .token }}"
+        # The whole header, for the login canary.
+        authorization: "Token {{ .token }}"
   data:
     - secretKey: token
       remoteRef:
