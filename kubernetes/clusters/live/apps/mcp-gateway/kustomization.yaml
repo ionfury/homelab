@@ -12,3 +12,6 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - paperless-openapi.yaml
+  - paperless-token.yaml
+  - paperless-network-policy.yaml

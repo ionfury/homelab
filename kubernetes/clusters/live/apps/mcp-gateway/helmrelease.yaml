@@ -290,3 +290,22 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      paperless-openapi:
+        type: configMap
+        name: mcp-openapi-paperless
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /openapi/paperless
+                readOnly: true
+      paperless-token:
+        type: secret
+        name: mcp-paperless-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/paperless
+                readOnly: true

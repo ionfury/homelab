@@ -7,6 +7,19 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `paperless` | View-only Paperless user | That user's permissions, and five listed read operations |
+
+## Set up Paperless (owner)
+
+1. In Paperless, create a user with only the **View** permissions for documents, tags, correspondents and document types. It sees documents that have no owner or are shared with it, so keep anything sensitive owned by you and unshared.
+2. Create an API token for that user.
+3. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-paperless-token \
+  --value '{"token":"<token>"}'
+```
 
 ## Connect an agent
 

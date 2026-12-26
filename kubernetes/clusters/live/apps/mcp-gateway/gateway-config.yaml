@@ -51,6 +51,8 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            # Only the private agent, which must never get a backend that fetches outside content.
+            - 'apiKey.agent == "private" && mcp.tool.target == "paperless"'
       targets:
         - name: grafana
           mcp:
@@ -72,3 +74,23 @@ data:
             backendAuth:
               key:
                 file: /secrets/mcp-grafana/token
+        - name: paperless
+          openapi:
+            schema:
+              file: /openapi/paperless/openapi.yaml
+            host: http://paperless.paperless.svc.cluster.local:8000
+          policies:
+            requestHeaderModifier:
+              set:
+                # Paperless only answers to the host in its PAPERLESS_URL.
+                Host: paperless.${internal_domain}
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                value:
+                  file: /secrets/paperless/token
+                location:
+                  header:
+                    name: Authorization
+                    prefix: "Token "

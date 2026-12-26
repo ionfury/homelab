@@ -1,0 +1,55 @@
+---
+# A read-only subset of the Paperless-ngx v3.6.3 API, taken from its view source.
+# agentgateway offers exactly these operations as tools, so anything not listed cannot be called.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-openapi-paperless
+  namespace: mcp-gateway
+data:
+  openapi.yaml: |
+    openapi: 3.0.3
+    info: {title: Paperless-ngx, version: "3.6.3"}
+    paths:
+      /api/documents/:
+        get:
+          operationId: search_documents
+          summary: >-
+            Full-text search over documents. Returns up to 550 characters of each document's
+            text; use get_document for the rest. Tags, types and correspondents are ids.
+          parameters:
+            - {name: query, in: query, required: true, schema: {type: string}, description: "Words to find. Also accepts filters such as tag:tax or created:2026"}
+            - {name: truncate_content, in: query, required: true, schema: {type: string, enum: ["true"]}}
+            - {name: page_size, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 10}}
+            - {name: page, in: query, schema: {type: integer, minimum: 1}}
+          responses: {"200": {description: Documents}}
+      /api/documents/{id}/:
+        get:
+          operationId: get_document
+          summary: Get one document's full text and details.
+          parameters:
+            - {name: id, in: path, required: true, schema: {type: integer}}
+          responses: {"200": {description: Document}}
+      /api/tags/:
+        get:
+          operationId: list_tags
+          summary: List tags, to turn tag ids into names.
+          parameters:
+            - {name: page_size, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 100}}
+            - {name: page, in: query, schema: {type: integer, minimum: 1}}
+          responses: {"200": {description: Tags}}
+      /api/correspondents/:
+        get:
+          operationId: list_correspondents
+          summary: List correspondents, to turn correspondent ids into names.
+          parameters:
+            - {name: page_size, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 100}}
+            - {name: page, in: query, schema: {type: integer, minimum: 1}}
+          responses: {"200": {description: Correspondents}}
+      /api/document_types/:
+        get:
+          operationId: list_document_types
+          summary: List document types, to turn document type ids into names.
+          parameters:
+            - {name: page_size, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 100}}
+          responses: {"200": {description: Document types}}
