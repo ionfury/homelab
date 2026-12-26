@@ -42,3 +42,24 @@ spec:
         - ports:
             - port: "9000"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-mealie-canary-ingress
+  namespace: mealie
+spec:
+  description: "Mealie accepts the MCP login canary"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mealie
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
