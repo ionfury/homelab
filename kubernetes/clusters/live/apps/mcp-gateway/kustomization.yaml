@@ -12,3 +12,5 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - home-assistant-token.yaml
+  - home-assistant-network-policy.yaml

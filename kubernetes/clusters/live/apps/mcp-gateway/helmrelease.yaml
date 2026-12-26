@@ -290,3 +290,14 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      home-assistant-token:
+        type: secret
+        name: mcp-home-assistant-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/home-assistant
+                readOnly: true

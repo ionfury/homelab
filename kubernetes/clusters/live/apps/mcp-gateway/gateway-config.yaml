@@ -51,6 +51,7 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "home-assistant"'
       targets:
         - name: grafana
           mcp:
@@ -72,3 +73,17 @@ data:
             backendAuth:
               key:
                 file: /secrets/mcp-grafana/token
+        - name: home-assistant
+          mcp:
+            # The Assist endpoint serves only entities exposed to Assist, and is the one
+            # API here that a non-admin user may call.
+            host: http://home-assistant.home-assistant.svc.cluster.local:8123/api/mcp/assist
+          policies:
+            requestHeaderModifier:
+              set:
+                Host: home-assistant.home-assistant.svc.cluster.local:8123
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/home-assistant/token
