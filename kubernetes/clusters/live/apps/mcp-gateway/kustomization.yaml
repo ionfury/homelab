@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - gateway-config.yaml
-  - mcp-grafana-service-account.yaml
   - generated-secrets.yaml
   - network-policy.yaml
   - authorization-policy.yaml

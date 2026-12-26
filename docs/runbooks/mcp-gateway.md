@@ -2,18 +2,11 @@
 
 Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-gateway/`, ADR 0034). Each agent has its own API key. Rules in `gateway-config.yaml` decide which backends a key can use; a key with no rule sees no tools.
 
-## Before the first deploy (owner)
+## Backends
 
-1. In Grafana, create a service account with the **Viewer** role and a token for it.
-2. Store the token:
-
-```bash
-aws ssm put-parameter --type SecureString \
-  --name /homelab/kubernetes/live/mcp-grafana-service-account-token \
-  --value '<token>'
-```
-
-Grafana has no persistent storage, so the service account and token are lost when the Grafana pod restarts. Tool calls then fail until you repeat both steps with `--overwrite`. The ExternalSecret picks the new value up within an hour.
+| Backend | Signs in as | Limited by |
+|---|---|---|
+| `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
 
 ## Connect an agent
 
