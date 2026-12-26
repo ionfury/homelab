@@ -14,6 +14,10 @@ data:
       statsAddr: "0.0.0.0:15020"
       readinessAddr: "0.0.0.0:15021"
       enableIpv6: false
+      metrics:
+        fields:
+          add:
+            agent: apiKey.agent
     frontendPolicies:
       accessLog:
         add:
