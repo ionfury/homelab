@@ -290,3 +290,22 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      mealie-openapi:
+        type: configMap
+        name: mcp-openapi-mealie
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /openapi/mealie
+                readOnly: true
+      mealie-token:
+        type: secret
+        name: mcp-mealie-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/mealie
+                readOnly: true

@@ -51,6 +51,7 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "mealie"'
       targets:
         - name: grafana
           mcp:
@@ -72,3 +73,17 @@ data:
             backendAuth:
               key:
                 file: /secrets/mcp-grafana/token
+        - name: mealie
+          openapi:
+            schema:
+              file: /openapi/mealie/openapi.yaml
+            host: http://mealie.mealie.svc.cluster.local:9000
+          policies:
+            requestHeaderModifier:
+              set:
+                Host: mealie.mealie.svc.cluster.local:9000
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/mealie/token

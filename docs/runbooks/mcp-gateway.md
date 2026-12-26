@@ -7,6 +7,19 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `mealie` | Non-admin Mealie user | Eight listed operations: read recipes, plans and lists, add to plans and lists, no editing or deleting |
+
+## Set up Mealie (owner)
+
+1. In Mealie, create a user for the assistant that is **not** an admin, in the same household as your plans and lists.
+2. Sign in as it and create an API token from its profile.
+3. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-mealie-token \
+  --value '{"token":"<token>"}'
+```
 
 ## Connect an agent
 

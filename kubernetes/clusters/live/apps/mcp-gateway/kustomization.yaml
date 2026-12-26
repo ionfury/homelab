@@ -12,3 +12,6 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - mealie-openapi.yaml
+  - mealie-token.yaml
+  - mealie-network-policy.yaml

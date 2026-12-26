@@ -1,0 +1,21 @@
+---
+# An API token of a non-admin Mealie user.
+# Set-up steps: docs/runbooks/mcp-gateway.md.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-mealie-token
+  namespace: mcp-gateway
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: mcp-mealie-token
+  data:
+    - secretKey: token
+      remoteRef:
+        key: /homelab/kubernetes/${cluster_name}/mcp-mealie-token
+        property: token
