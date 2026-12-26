@@ -16,3 +16,4 @@ resources:
   - seerr-openapi.yaml
   - seerr-credentials.yaml
   - seerr-network-policy.yaml
+  - seerr-canary.yaml
