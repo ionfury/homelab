@@ -12,3 +12,5 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - github-token.yaml
+  - github-network-policy.yaml

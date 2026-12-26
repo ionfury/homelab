@@ -290,3 +290,14 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      github-token:
+        type: secret
+        name: mcp-github-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/github
+                readOnly: true

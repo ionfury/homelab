@@ -7,6 +7,20 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `github` | Fine-grained GitHub token | Read-only permissions on `ionfury/homelab`, and GitHub's read-only endpoint |
+
+## Set up GitHub (owner)
+
+1. Create a fine-grained personal access token limited to `ionfury/homelab`, with **read-only** access to Actions, Contents, Issues and Pull requests. Set an expiry date.
+2. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-github-token \
+  --value '{"token":"<token>"}'
+```
+
+When it expires, repeat both steps with `--overwrite`.
 
 ## Connect an agent
 
