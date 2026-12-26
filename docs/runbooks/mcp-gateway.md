@@ -7,6 +7,7 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `kubernetes` | ServiceAccount `mcp-kubernetes` | ClusterRole `mcp-kubernetes-read`: no Secrets, ConfigMaps, exec or writes |
 
 ## Connect an agent
 

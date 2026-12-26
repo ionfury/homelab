@@ -1,0 +1,185 @@
+---
+# The access control for agents reading the cluster through MCP. Read verbs only.
+# Left out on purpose: secrets, configmaps, pods/exec, nodes/proxy, and kinds that can
+# carry credentials (notification receivers, ACME challenges, Garage keys). An explicit list
+# rather than the built-in view role, which grows whenever a chart aggregates into it.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone/clusterrole-rbac-v1.json
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcp-kubernetes-read
+rules:
+  - apiGroups: [""]
+    resources:
+      - endpoints
+      - events
+      - limitranges
+      - namespaces
+      - nodes
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - pods/log
+      - replicationcontrollers
+      - resourcequotas
+      - serviceaccounts
+      - services
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources:
+      - customresourcedefinitions
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources:
+      - controllerrevisions
+      - daemonsets
+      - deployments
+      - replicasets
+      - statefulsets
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources:
+      - horizontalpodautoscalers
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources:
+      - cronjobs
+      - jobs
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources:
+      - endpointslices
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources:
+      - events
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources:
+      - nodes
+      - pods
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources:
+      - ingresses
+      - networkpolicies
+    verbs: [get, list, watch]
+  - apiGroups: [policy]
+    resources:
+      - poddisruptionbudgets
+    verbs: [get, list, watch]
+  - apiGroups: [scheduling.k8s.io]
+    resources:
+      - priorityclasses
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources:
+      - csidrivers
+      - csinodes
+      - storageclasses
+      - volumeattachments
+    verbs: [get, list, watch]
+  - apiGroups: [source.toolkit.fluxcd.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [kustomize.toolkit.fluxcd.io]
+    resources:
+      - kustomizations
+    verbs: [get, list, watch]
+  - apiGroups: [helm.toolkit.fluxcd.io]
+    resources:
+      - helmreleases
+    verbs: [get, list, watch]
+  - apiGroups: [fluxcd.controlplane.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [canaries.flanksource.com]
+    resources:
+      - canaries
+    verbs: [get, list, watch]
+  - apiGroups: [cert-manager.io]
+    resources:
+      - certificaterequests
+      - certificates
+      - clusterissuers
+      - issuers
+    verbs: [get, list, watch]
+  - apiGroups: [cilium.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [dragonflydb.io]
+    resources:
+      - dragonflies
+    verbs: [get, list, watch]
+  - apiGroups: [external-secrets.io]
+    resources:
+      - clustersecretstores
+      - externalsecrets
+      - secretstores
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [longhorn.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [monitoring.coreos.com]
+    resources:
+      - alertmanagers
+      - podmonitors
+      - probes
+      - prometheuses
+      - prometheusrules
+      - servicemonitors
+    verbs: [get, list, watch]
+  - apiGroups: [networking.istio.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [postgresql.cnpg.io]
+    resources:
+      - backups
+      - clusters
+      - databases
+      - poolers
+      - scheduledbackups
+    verbs: [get, list, watch]
+  - apiGroups: [security.istio.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [snapshot.storage.k8s.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [tuppr.home-operations.com]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [velero.io]
+    resources:
+      - backups
+      - backupstoragelocations
+      - datauploads
+      - podvolumebackups
+      - restores
+      - schedules
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mcp-kubernetes-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mcp-kubernetes-read
+subjects:
+  - kind: ServiceAccount
+    name: mcp-kubernetes
+    namespace: mcp-gateway

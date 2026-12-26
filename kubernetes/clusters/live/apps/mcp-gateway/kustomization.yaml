@@ -12,3 +12,8 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - kubernetes-config.yaml
+  - kubernetes-rbac.yaml
+  - kubernetes-network-policy.yaml
+  - kubernetes-authorization-policy.yaml
+  - kubernetes-helmrelease.yaml
