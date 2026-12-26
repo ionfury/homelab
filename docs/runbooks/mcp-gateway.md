@@ -1,0 +1,52 @@
+# MCP gateway
+
+Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-gateway/`, ADR 0034). Each agent has its own API key. Rules in `gateway-config.yaml` decide which backends a key can use; a key with no rule sees no tools.
+
+## Before the first deploy (owner)
+
+1. In Grafana, create a service account with the **Viewer** role and a token for it.
+2. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-grafana-service-account-token \
+  --value '<token>'
+```
+
+Grafana has no persistent storage, so the service account and token are lost when the Grafana pod restarts. Tool calls then fail until you repeat both steps with `--overwrite`. The ExternalSecret picks the new value up within an hour.
+
+## Connect an agent
+
+Read the agent's key (owner):
+
+```bash
+kubectl --context live -n mcp-gateway get secret mcp-agent-claude-code -o jsonpath='{.data.key}' | base64 -d
+```
+
+```bash
+claude mcp add --transport http homelab https://mcp.<internal_domain>/mcp \
+  --header "Authorization: Bearer <key>"
+```
+
+## Keys
+
+| Secret | Agent |
+|---|---|
+| `mcp-agent-claude-code` | Interactive Claude Code sessions |
+| `mcp-agent-alert-poller` | Alert diagnosis runs |
+| `mcp-agent-household` | Household assistant |
+| `mcp-agent-private` | Private documents |
+
+- Add an agent: a Secret in `generated-secrets.yaml`, an env entry in `helmrelease.yaml`, an `apiKey` entry and rules in `gateway-config.yaml`.
+- Revoke an agent: merge a PR that removes those entries.
+- Rotate a key: delete the Secret (owner). secret-generator creates a new value when Flux reapplies it, and Reloader restarts the gateway.
+
+## Login through Authelia instead of API keys
+
+Not done. It needs all of the following, and the first restarts Authelia:
+
+- A public client in `apps/authelia/helmrelease.yaml` with PKCE, `redirect_uris` of `http://localhost:<port>/callback`, `access_token_signed_response_alg: RS256` (the default issues opaque tokens) and the gateway URL in `audience`. Authelia 4.39 has no dynamic client registration, so Claude Code needs `--client-id` and `--callback-port`.
+- `mcpAuthentication` in the gateway config instead of `apiKey`, with rules on token claims.
+- Egress from the gateway to fetch Authelia's signing keys.
+- An end-to-end test of the login from Claude Code, including which audience and resource values Authelia grants.
+- A way to log in for agents with no browser: the `client_credentials` grant with a `headersHelper` script, which is again one static secret per agent.
