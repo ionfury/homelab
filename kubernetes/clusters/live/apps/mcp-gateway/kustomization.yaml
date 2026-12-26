@@ -15,3 +15,4 @@ resources:
   - helmrelease.yaml
   - home-assistant-token.yaml
   - home-assistant-network-policy.yaml
+  - home-assistant-canary.yaml
