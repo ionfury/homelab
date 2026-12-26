@@ -15,3 +15,4 @@ resources:
   - helmrelease.yaml
   - github-token.yaml
   - github-network-policy.yaml
+  - github-canary.yaml
