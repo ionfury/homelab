@@ -12,3 +12,7 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - unifi-secrets.yaml
+  - unifi-network-policy.yaml
+  - unifi-authorization-policy.yaml
+  - unifi-helmrelease.yaml

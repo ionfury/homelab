@@ -7,6 +7,18 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `unifi` | Local UniFi account | View Only role, the server's read-only mode, and gateway rules that hide its write tools |
+
+## Set up UniFi (owner)
+
+1. In UniFi, open Settings > Admins & Users > Create New. Choose **Restrict to Local Access Only** and the **View Only** role. Do not use an API key: the View Only role does not limit one.
+2. Store the login:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-unifi-credentials \
+  --value '{"username":"<name>","password":"<password>"}'
+```
 
 ## Connect an agent
 
