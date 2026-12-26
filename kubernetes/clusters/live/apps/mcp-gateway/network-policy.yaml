@@ -6,7 +6,7 @@ metadata:
   name: agentgateway-ingress
   namespace: mcp-gateway
 spec:
-  description: "Allow the internal ingress gateway to reach the MCP gateway"
+  description: "The internal ingress gateway reaches the MCP gateway"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: mcp-gateway
@@ -25,10 +25,56 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: agentgateway-mcp-grafana-egress
+  namespace: mcp-gateway
+spec:
+  description: "The MCP gateway reaches mcp-grafana"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: agentgateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: mcp-grafana
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-grafana-ingress
+  namespace: mcp-gateway
+spec:
+  description: "mcp-grafana accepts the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: mcp-grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: mcp-grafana-egress
   namespace: mcp-gateway
 spec:
-  description: "Allow mcp-grafana to reach the Grafana API"
+  description: "mcp-grafana reaches the Grafana API"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: mcp-gateway
@@ -38,6 +84,28 @@ spec:
         - matchLabels:
             io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: grafana
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-grafana-ingress
+  namespace: monitoring
+spec:
+  description: "Grafana accepts mcp-grafana"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: mcp-grafana
       toPorts:
         - ports:
             - port: "3000"

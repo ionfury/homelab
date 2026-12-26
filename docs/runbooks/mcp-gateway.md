@@ -1,6 +1,6 @@
 # MCP gateway
 
-Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-gateway/`, ADR 0034). Each agent has its own API key. Rules in `gateway-config.yaml` decide which backends a key can use; a key with no rule sees no tools.
+Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-gateway/`, ADR 0035). Each agent has its own API key. Rules in `gateway-config.yaml` decide which backends a key can use; a key with no rule sees no tools.
 
 ## Backends
 

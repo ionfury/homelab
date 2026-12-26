@@ -1,7 +1,8 @@
 ---
-# Mesh traffic arrives on HBONE port 15008, which the hbone-mesh baseline allows from
-# the whole cluster, so the CiliumNetworkPolicies cannot tell mesh callers apart.
-# ztunnel enforces these by workload identity. Kubelet probes are exempt from ztunnel.
+# While Ambient is in use, mesh traffic arrives on HBONE port 15008, which the hbone-mesh
+# baseline allows from the whole cluster, so the CiliumNetworkPolicies cannot tell callers
+# apart. ztunnel enforces these by workload identity. Remove this file when the namespace
+# leaves the mesh: network-policy.yaml already lists every flow on both sides.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
