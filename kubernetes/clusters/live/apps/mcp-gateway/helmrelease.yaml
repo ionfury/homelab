@@ -290,3 +290,24 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      seerr-openapi:
+        type: configMap
+        name: mcp-openapi-seerr
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /openapi/seerr
+                readOnly: true
+      seerr-credentials:
+        type: secret
+        name: mcp-seerr-credentials
+        items:
+          - key: api_key
+            path: api_key
+          - key: user_id
+            path: user_id
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/seerr
+                readOnly: true

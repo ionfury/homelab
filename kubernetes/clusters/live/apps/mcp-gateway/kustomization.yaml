@@ -12,3 +12,6 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - seerr-openapi.yaml
+  - seerr-credentials.yaml
+  - seerr-network-policy.yaml

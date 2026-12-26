@@ -51,6 +51,7 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "seerr"'
       targets:
         - name: grafana
           mcp:
@@ -72,3 +73,28 @@ data:
             backendAuth:
               key:
                 file: /secrets/mcp-grafana/token
+        - name: seerr
+          openapi:
+            schema:
+              file: /openapi/seerr/openapi.yaml
+            host: http://jellyseerr.media.svc.cluster.local:5055
+          policies:
+            requestHeaderModifier:
+              set:
+                Host: jellyseerr.media.svc.cluster.local:5055
+              remove:
+                - Cookie
+            backendAuth:
+              # The API key is an admin's. X-Api-User makes Seerr apply the limited user's
+              # permissions, approval rules and quota instead.
+              credentials:
+                - location:
+                    header:
+                      name: X-Api-Key
+                  key:
+                    file: /secrets/seerr/api_key
+                - location:
+                    header:
+                      name: X-Api-User
+                  key:
+                    file: /secrets/seerr/user_id
