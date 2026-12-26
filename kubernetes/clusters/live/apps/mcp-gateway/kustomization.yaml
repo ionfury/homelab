@@ -10,6 +10,7 @@ resources:
   - authorization-policy.yaml
   - canary.yaml
   - prometheus-rules.yaml
+  - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
   - github-token.yaml
