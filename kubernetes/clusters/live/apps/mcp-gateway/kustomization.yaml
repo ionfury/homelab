@@ -12,3 +12,4 @@ resources:
   - prometheus-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
