@@ -64,6 +64,8 @@ data:
             - 'apiKey.agent == "canary" && mcp.tool.target == "grafana" && mcp.tool.name == "list_datasources"'
             - 'apiKey.agent == "canary" && mcp.tool.target == "kubernetes" && mcp.tool.name == "namespaces_list"'
             - 'apiKey.agent == "canary" && mcp.tool.target == "context7" && mcp.tool.name == "resolve-library-id"'
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "github"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "github" && mcp.tool.name == "list_branches"'
       targets:
         - name: grafana
           mcp:
@@ -96,3 +98,16 @@ data:
             requestHeaderModifier:
               remove:
                 - Cookie
+        - name: github
+          mcp:
+            host: https://api.githubcopilot.com/mcp/readonly
+          policies:
+            requestHeaderModifier:
+              set:
+                X-MCP-Toolsets: repos,issues,pull_requests,actions
+                X-MCP-Lockdown: "true"
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/github/token

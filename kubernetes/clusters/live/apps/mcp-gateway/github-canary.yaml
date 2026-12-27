@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/canaries.flanksource.com/canary_v1.json
+apiVersion: canaries.flanksource.com/v1
+kind: Canary
+metadata:
+  name: mcp-github-login
+  namespace: mcp-gateway
+spec:
+  schedule: "@every 5m"
+  http:
+    - name: mcp-github-login
+      url: https://api.github.com/rate_limit
+      responseCodes: [200]
+      maxRedirects: 0
+      thresholdMillis: 10000
+      headers:
+        - name: Authorization
+          valueFrom:
+            secretKeyRef:
+              name: mcp-github-token
+              key: authorization
