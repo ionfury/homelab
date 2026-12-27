@@ -8,6 +8,7 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
 | `context7` | Nobody, it is a public service | Public library documentation |
+| `kubernetes` | ServiceAccount `mcp-kubernetes` | ClusterRole `mcp-kubernetes-read`: no Secrets, ConfigMaps, exec or writes |
 | `mealie` | Non-admin Mealie user | Eight listed operations: read recipes, plans and lists, add to plans and lists, no editing or deleting |
 
 ## Set up Mealie (owner)
