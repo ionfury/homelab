@@ -31,6 +31,7 @@ claude mcp add --transport http homelab https://mcp.<internal_domain>/mcp \
 | `mcp-agent-alert-poller` | Alert diagnosis runs |
 | `mcp-agent-household` | Household assistant |
 | `mcp-agent-private` | Private documents |
+| `mcp-agent-canary` | The `mcp-backends` canary, limited to one read tool per backend |
 
 - Add an agent: a Secret in `generated-secrets.yaml`, an env entry in `helmrelease.yaml`, an `apiKey` entry and rules in `gateway-config.yaml`.
 - Revoke an agent: merge a PR that removes those entries.
@@ -49,4 +50,5 @@ Not done. It needs all of the following, and the first restarts Authelia:
 ## When an alert fires
 
 - `McpGatewayBackendFailing`: the gateway could not use that backend and hid its tools. It is raised from the gateway log, so it appears only when an agent connects. Find the reason in Loki: `{namespace="mcp-gateway"} |= "failed"`.
+- `CanaryCheckFailure` on `mcp-backends`: the failing check names a backend whose tools are missing from the list. A new backend needs a check in `backends-canary.yaml` and a `canary` rule in `gateway-config.yaml`.
 - `CanaryCheckFailure` on a canary named `mcp-<backend>-login`: that backend refuses the stored login or cannot be reached. Replace the login using its set-up steps here.
