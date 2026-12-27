@@ -80,8 +80,6 @@ data:
             host: http://mealie.mealie.svc.cluster.local:9000
           policies:
             requestHeaderModifier:
-              set:
-                Host: mealie.mealie.svc.cluster.local:9000
               remove:
                 - Cookie
             backendAuth:

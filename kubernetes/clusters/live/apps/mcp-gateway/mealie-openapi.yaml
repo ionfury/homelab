@@ -1,6 +1,4 @@
 ---
-# A subset of the Mealie v3.33.0 API, taken from its route and schema source.
-# agentgateway offers exactly these operations as tools, so anything not listed cannot be called.
 apiVersion: v1
 kind: ConfigMap
 metadata:
