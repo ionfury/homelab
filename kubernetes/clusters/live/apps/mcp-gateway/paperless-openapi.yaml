@@ -1,6 +1,4 @@
 ---
-# A read-only subset of the Paperless-ngx v3.6.3 API, taken from its view source.
-# agentgateway offers exactly these operations as tools, so anything not listed cannot be called.
 apiVersion: v1
 kind: ConfigMap
 metadata:
