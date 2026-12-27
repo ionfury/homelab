@@ -295,3 +295,14 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      sure-token:
+        type: secret
+        name: sure-mcp-credentials
+        items:
+          - key: mcp-api-token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/sure
+                readOnly: true

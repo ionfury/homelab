@@ -11,6 +11,8 @@ resources:
   - canary.yaml
   - canary-key.yaml
   - backends-canary.yaml
+  - sure-token.yaml
+  - sure-network-policy.yaml
   - prometheus-rules.yaml
   - loki-rules.yaml
   - helmrepository.yaml
