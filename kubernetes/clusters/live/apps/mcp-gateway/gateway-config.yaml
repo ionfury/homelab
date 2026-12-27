@@ -80,13 +80,9 @@ data:
             host: http://jellyseerr.media.svc.cluster.local:5055
           policies:
             requestHeaderModifier:
-              set:
-                Host: jellyseerr.media.svc.cluster.local:5055
               remove:
                 - Cookie
             backendAuth:
-              # The API key is an admin's. X-Api-User makes Seerr apply the limited user's
-              # permissions, approval rules and quota instead.
               credentials:
                 - location:
                     header:

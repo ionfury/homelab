@@ -1,6 +1,4 @@
 ---
-# A subset of https://github.com/seerr-team/seerr/blob/v3.5.2/seerr-api.yml.
-# agentgateway offers exactly these operations as tools, so anything not listed cannot be called.
 apiVersion: v1
 kind: ConfigMap
 metadata:
