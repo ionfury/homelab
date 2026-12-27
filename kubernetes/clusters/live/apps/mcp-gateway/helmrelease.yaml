@@ -167,7 +167,7 @@ spec:
             args:
               - --transport=streamable-http
               - --address=0.0.0.0:8000
-              - --allowed-hosts=mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000
+              - --allowed-hosts=mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local,mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000
               - --disable-write
               - --disable-admin
               # The generic API tool would reach any Grafana endpoint.
