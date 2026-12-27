@@ -75,12 +75,9 @@ data:
                 file: /secrets/mcp-grafana/token
         - name: context7
           mcp:
-            # Upstash's hosted server, used without an account.
             host: https://mcp.context7.com/mcp
           policies:
             requestHeaderModifier:
-              set:
-                Host: mcp.context7.com
               remove:
                 - Authorization
                 - Cookie
