@@ -56,6 +56,8 @@ data:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "context7"'
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "kubernetes"'
+            - 'apiKey.agent == "alert-poller" && mcp.tool.target == "kubernetes"'
             - 'apiKey.agent == "private" && mcp.tool.target == "paperless"'
       targets:
         - name: grafana
@@ -81,6 +83,13 @@ data:
             requestHeaderModifier:
               remove:
                 - Authorization
+                - Cookie
+        - name: kubernetes
+          mcp:
+            host: http://mcp-kubernetes.mcp-gateway.svc.cluster.local:8080/mcp
+          policies:
+            requestHeaderModifier:
+              remove:
                 - Cookie
         - name: paperless
           openapi:

@@ -1,0 +1,29 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-kubernetes-config
+  namespace: mcp-gateway
+data:
+  config.toml: |
+    port = "8080"
+    metrics_port = "9090"
+    stateless = true
+    list_output = "table"
+    cluster_provider_strategy = "in-cluster"
+    cluster_auth_mode = "kubeconfig"
+    read_only = true
+    toolsets = ["core"]
+    enabled_tools = [
+      "api_resources_list",
+      "events_list",
+      "namespaces_list",
+      "nodes_top",
+      "pods_get",
+      "pods_list",
+      "pods_list_in_namespace",
+      "pods_log",
+      "pods_top",
+      "resources_get",
+      "resources_list",
+    ]

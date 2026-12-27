@@ -14,6 +14,11 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - context7-network-policy.yaml
+  - kubernetes-config.yaml
+  - kubernetes-rbac.yaml
+  - kubernetes-network-policy.yaml
+  - kubernetes-authorization-policy.yaml
+  - kubernetes-helmrelease.yaml
   - paperless-openapi.yaml
   - paperless-token.yaml
   - paperless-network-policy.yaml
