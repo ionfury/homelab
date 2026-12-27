@@ -80,3 +80,27 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sure-logo-egress
+  namespace: sure
+spec:
+  description: "Allow Sure egress to the favicon and app store services that supply account logos"
+  endpointSelector: { }
+  egress:
+    - toFQDNs:
+        - matchName: www.google.com
+        - matchName: play.google.com
+        - matchName: itunes.apple.com
+        - matchName: icons.duckduckgo.com
+        - matchName: favicon.yandex.net
+        - matchName: play-lh.googleusercontent.com
+        - matchPattern: "t*.gstatic.com"
+        - matchPattern: "*.mzstatic.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
