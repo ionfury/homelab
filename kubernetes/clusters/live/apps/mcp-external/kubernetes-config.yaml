@@ -1,0 +1,29 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-external-kubernetes
+  namespace: mcp-external
+data:
+  # Reference: https://github.com/containers/kubernetes-mcp-server/blob/v0.2.0/docs/configuration.md
+  # These settings only trim the tool list. rbac.yaml is the access control.
+  config.toml: |
+    port = "8080"
+    metrics_port = "9090"
+    stateless = true
+    list_output = "table"
+    cluster_provider_strategy = "in-cluster"
+    # Always use this pod's ServiceAccount, never a token sent by a caller.
+    cluster_auth_mode = "kubeconfig"
+    read_only = true
+    toolsets = ["core"]
+    enabled_tools = [
+      "events_list",
+      "namespaces_list",
+      "pods_get",
+      "pods_list",
+      "pods_list_in_namespace",
+      "pods_log",
+      "resources_get",
+      "resources_list",
+    ]

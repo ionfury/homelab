@@ -1,0 +1,368 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mcp-external
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: secret-generator
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: mcp-external
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: mcp-external
+  targetNamespace: mcp-external
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+
+    # One identity per workload. Only mcp-kubernetes gets a Kubernetes API token.
+    serviceAccount:
+      agentgateway: { }
+      mcp-grafana: { }
+      mcp-kubernetes: { }
+
+    controllers:
+      agentgateway:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: agentgateway
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/agentgateway/agentgateway
+              tag: "${agentgateway_version}"
+            args: ["-f", "/config/config.yaml"]
+            env:
+              SESSION_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-external-session-key
+                    key: key
+              # The outside dev agent.
+              MCP_KEY_DEV:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-dev
+                    key: key
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz/ready
+                    port: 15021
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz/ready
+                    port: 15021
+                  periodSeconds: 10
+
+      mcp-grafana:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: mcp-grafana
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            # The image's mcp-grafana user.
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: grafana/mcp-grafana
+              tag: "${mcp_grafana_version}"
+            # The image entrypoint selects the SSE transport.
+            command: ["/app/mcp-grafana"]
+            args:
+              - --transport=streamable-http
+              - --address=0.0.0.0:8000
+              - --allowed-hosts=mcp-external-mcp-grafana.mcp-external.svc.cluster.local:8000
+              - --disable-write
+              - --disable-admin
+              # The generic API tool would reach any Grafana endpoint.
+              - --disable-api
+              # Metrics only. Grafana cannot limit Loki by namespace, so logs come from
+              # mcp-kubernetes, where rbac.yaml does.
+              - --enabled-tools=datasource,prometheus
+              - --usage-stats=disabled
+              - --metrics
+              - --metrics-address=0.0.0.0:9090
+              - --healthz-address=0.0.0.0:9090
+            env:
+              GRAFANA_URL: http://grafana.monitoring.svc.cluster.local
+              # Grafana's auth.proxy signs this user up as a Viewer. Never remove the
+              # header: a request without it is anonymous, and this Grafana makes
+              # anonymous callers Admin. A service account token would be lost on every
+              # restart, because Grafana has no persistent storage.
+              GRAFANA_EXTRA_HEADERS: '{"X-Auth-Request-User": "mcp-grafana-external"}'
+              MCP_GRAFANA_SERVER_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-grafana-server-token
+                    key: token
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 10
+
+      mcp-kubernetes:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: mcp-kubernetes
+
+        pod:
+          automountServiceAccountToken: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/containers/kubernetes-mcp-server
+              tag: "${kubernetes_mcp_version}"
+            args: ["--config", "/config/config.toml"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 10
+
+    service:
+      agentgateway:
+        controller: agentgateway
+        ports:
+          http:
+            port: 3000
+          metrics:
+            port: 15020
+      mcp-grafana:
+        controller: mcp-grafana
+        ports:
+          http:
+            port: 8000
+          metrics:
+            port: 9090
+      mcp-kubernetes:
+        controller: mcp-kubernetes
+        ports:
+          http:
+            port: 8080
+          metrics:
+            port: 9090
+
+    serviceMonitor:
+      agentgateway:
+        service:
+          identifier: agentgateway
+        endpoints:
+          - port: metrics
+            path: /metrics
+      mcp-grafana:
+        service:
+          identifier: mcp-grafana
+        endpoints:
+          - port: metrics
+            path: /metrics
+      mcp-kubernetes:
+        service:
+          identifier: mcp-kubernetes
+        endpoints:
+          - port: metrics
+            path: /metrics
+
+    route:
+      external:
+        enabled: true
+        parentRefs:
+          - name: external
+            namespace: istio-gateway
+        hostnames:
+          - "mcp.${external_domain}"
+        rules:
+          # Nothing but the MCP endpoint is reachable from the internet.
+          - matches:
+              - path:
+                  type: Exact
+                  value: /mcp
+            backendRefs:
+              - identifier: agentgateway
+                port: 3000
+
+    persistence:
+      config:
+        type: configMap
+        name: mcp-external-config
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /config
+                readOnly: true
+      server-token:
+        type: secret
+        name: mcp-grafana-server-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/mcp-grafana
+                readOnly: true
+      kubernetes-config:
+        type: configMap
+        name: mcp-external-kubernetes
+        advancedMounts:
+          mcp-kubernetes:
+            app:
+              - path: /config
+                readOnly: true
+      kubernetes-tmp:
+        type: emptyDir
+        advancedMounts:
+          mcp-kubernetes:
+            app:
+              - path: /tmp

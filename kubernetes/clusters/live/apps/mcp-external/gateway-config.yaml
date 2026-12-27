@@ -1,0 +1,72 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-external-config
+  namespace: mcp-external
+data:
+  # This gateway is on the internet. Add only read-only backends that hold no login of
+  # their own (ADR 0036). Everything else belongs in apps/mcp-gateway.
+  # Schema: https://github.com/agentgateway/agentgateway/blob/v1.8.1/schema/config.md
+  config.yaml: |
+    config:
+      adminAddr: "off"
+      statsAddr: "0.0.0.0:15020"
+      readinessAddr: "0.0.0.0:15021"
+      enableIpv6: false
+      metrics:
+        fields:
+          add:
+            agent: apiKey.agent
+    frontendPolicies:
+      accessLog:
+        add:
+          agent: apiKey.agent
+        remove: ["mcp.session.id"]
+    mcp:
+      port: 3000
+      prefixMode: always
+      # Only skips an unreachable backend so the other still lists; apiKey and mcpAuthorization still apply.
+      failureMode: failOpen
+      policies:
+        apiKey:
+          mode: strict
+          keys:
+            - key: "$${MCP_KEY_DEV}"
+              metadata:
+                agent: dev
+        # Deny by default. Tools are named one by one, so an image update cannot expose a new one.
+        mcpAuthorization:
+          rules:
+            - 'apiKey.agent == "dev" && mcp.tool.target == "grafana" && mcp.tool.name in ["list_datasources", "query_prometheus", "list_prometheus_metric_names", "list_prometheus_label_names", "list_prometheus_label_values"]'
+            - 'apiKey.agent == "dev" && mcp.tool.target == "kubernetes" && mcp.tool.name in ["events_list", "namespaces_list", "pods_get", "pods_list", "pods_list_in_namespace", "pods_log", "resources_get", "resources_list"]'
+      targets:
+        - name: grafana
+          mcp:
+            host: http://mcp-external-mcp-grafana.mcp-external.svc.cluster.local:8000/mcp
+          policies:
+            requestHeaderModifier:
+              # agentgateway forwards the caller's headers. mcp-grafana reads credentials,
+              # org and target URL from them.
+              set:
+                Host: mcp-external-mcp-grafana.mcp-external.svc.cluster.local:8000
+              remove:
+                - Cookie
+                - X-Access-Token
+                - X-Grafana-API-Key
+                - X-Grafana-Id
+                - X-Grafana-Org-Id
+                - X-Grafana-Service-Account-Token
+                - X-Grafana-URL
+            backendAuth:
+              key:
+                file: /secrets/mcp-grafana/token
+        - name: kubernetes
+          mcp:
+            host: http://mcp-external-mcp-kubernetes.mcp-external.svc.cluster.local:8080/mcp
+          policies:
+            requestHeaderModifier:
+              set:
+                Host: mcp-external-mcp-kubernetes.mcp-external.svc.cluster.local:8080
+              remove:
+                - Cookie
