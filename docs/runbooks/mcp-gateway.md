@@ -8,6 +8,7 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
 | `context7` | Nobody, it is a public service | Public library documentation |
+| `kubernetes` | ServiceAccount `mcp-kubernetes` | ClusterRole `mcp-kubernetes-read`: no Secrets, ConfigMaps, exec or writes |
 | `unifi` | Local UniFi account | View Only role, the server's read-only mode, and gateway rules that hide its write tools |
 
 ## Set up UniFi (owner)
