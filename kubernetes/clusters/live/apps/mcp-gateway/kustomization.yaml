@@ -13,6 +13,7 @@ resources:
   - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
   - seerr-openapi.yaml
   - seerr-credentials.yaml
   - seerr-network-policy.yaml
