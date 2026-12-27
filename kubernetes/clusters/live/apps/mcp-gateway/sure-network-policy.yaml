@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway-sure-egress
+  namespace: mcp-gateway
+spec:
+  description: "The MCP gateway reaches Sure"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: agentgateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: sure
+            app.kubernetes.io/name: sure
+            app.kubernetes.io/controller: sure
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-sure-ingress
+  namespace: sure
+spec:
+  description: "Sure accepts the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: sure
+      app.kubernetes.io/controller: sure
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP

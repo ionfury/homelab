@@ -6,6 +6,7 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 
 | Backend | Signs in as | Limited by |
 |---|---|---|
+| `sure` | `MCP_USER_EMAIL` through the token Sure generates, replicated into `mcp-gateway` | Gateway rules that list only reading tools. The token itself can write |
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
 | `context7` | Nobody, it is a public service | Public library documentation |
 | `kubernetes` | ServiceAccount `mcp-kubernetes` | ClusterRole `mcp-kubernetes-read`: no Secrets, ConfigMaps, exec or writes |
@@ -96,7 +97,7 @@ claude mcp add --transport http homelab https://mcp.<internal_domain>/mcp \
 | `mcp-agent-claude-code` | Interactive Claude Code sessions |
 | `mcp-agent-alert-poller` | Alert diagnosis runs |
 | `mcp-agent-household` | Household assistant |
-| `mcp-agent-private` | Private documents |
+| `mcp-agent-private` | Private documents and finances |
 | `mcp-agent-canary` | The `mcp-backends` canary, limited to one read tool per backend |
 
 - Add an agent: a Secret in `generated-secrets.yaml`, an env entry in `helmrelease.yaml`, an `apiKey` entry and rules in `gateway-config.yaml`.

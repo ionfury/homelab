@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sure-mcp-credentials
+  namespace: mcp-gateway
+  annotations:
+    replicator.v1.mittwald.de/replicate-from: sure/sure-mcp-credentials
+data: { }
