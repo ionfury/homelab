@@ -55,7 +55,6 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
-            # Only the reading tools: unifi_change and unifi_disrupt stay hidden.
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "unifi" && mcp.tool.name in ["unifi_tool_index", "unifi_read", "unifi_get_client_details", "unifi_get_incident_evidence"]'
       targets:
         - name: grafana
@@ -79,8 +78,6 @@ data:
             host: http://mcp-unifi.mcp-gateway.svc.cluster.local:3000/mcp
           policies:
             requestHeaderModifier:
-              set:
-                Host: mcp-unifi.mcp-gateway.svc.cluster.local:3000
               remove:
                 - Cookie
             backendAuth:

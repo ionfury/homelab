@@ -36,7 +36,6 @@ spec:
     mode: enabled
   values:
     # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
-    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
     defaultPodOptions:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -70,7 +69,6 @@ spec:
             env:
               HOME: /tmp
               UNIFI_NETWORK_HOST: "${unifi_network_ip}"
-              # The console has a self-signed certificate, as in platform/config/unifi/destinationrule.yaml.
               UNIFI_NETWORK_VERIFY_SSL: "false"
               UNIFI_NETWORK_READ_ONLY: "true"
               UNIFI_NETWORK_USERNAME:
@@ -84,7 +82,7 @@ spec:
               UNIFI_MCP_HTTP_ENABLED: "true"
               UNIFI_MCP_HTTP_FORCE: "true"
               UNIFI_MCP_STDIO_ENABLED: "false"
-              UNIFI_MCP_ALLOWED_HOSTS: mcp-unifi.mcp-gateway.svc.cluster.local:3000
+              UNIFI_MCP_ALLOWED_HOSTS: mcp-unifi.mcp-gateway.svc.cluster.local,mcp-unifi.mcp-gateway.svc.cluster.local:3000
               UNIFI_MCP_HTTP_AUTH_TOKEN:
                 valueFrom:
                   secretKeyRef:
@@ -102,7 +100,6 @@ spec:
               limits:
                 memory: 512Mi
             probes:
-              # Every HTTP path needs the bearer token, so probe the port.
               startup:
                 enabled: true
                 custom: true
