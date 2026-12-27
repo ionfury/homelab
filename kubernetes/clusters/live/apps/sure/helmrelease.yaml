@@ -53,6 +53,7 @@ spec:
               tag: "${sure_version}"
             env:
               SELF_HOSTED: "true"
+              POSTHOG_FEEDBACK_ENABLED: "false"
               RAILS_FORCE_SSL: "false"
               RAILS_ASSUME_SSL: "true"
               RAILS_LOG_TO_STDOUT: "true"
@@ -179,6 +180,7 @@ spec:
             command: ["bundle", "exec", "sidekiq"]
             env:
               SELF_HOSTED: "true"
+              POSTHOG_FEEDBACK_ENABLED: "false"
               RAILS_LOG_TO_STDOUT: "true"
               DB_HOST: platform-rw.database.svc.cluster.local
               DB_PORT: "5432"

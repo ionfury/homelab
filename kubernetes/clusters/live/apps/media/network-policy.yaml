@@ -370,6 +370,31 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: media-flaresolverr-egress
+  namespace: media
+spec:
+  description: "FlareSolverr Chromium egress: QUIC to the sites it solves, and the Google connectivity check on port 80"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: flaresolverr
+  egress:
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: UDP
+    - toFQDNs:
+        - matchName: clients2.google.com
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: media-tdarr-ingress
   namespace: media
 spec:

@@ -13,6 +13,7 @@ resources:
   - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
   - kubernetes-config.yaml
   - kubernetes-rbac.yaml
   - kubernetes-network-policy.yaml
