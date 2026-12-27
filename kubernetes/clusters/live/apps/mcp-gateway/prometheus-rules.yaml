@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mcp-gateway-alerts
+  namespace: mcp-gateway
+  labels:
+    app.kubernetes.io/name: mcp-gateway
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: mcp-gateway.rules
+      rules:
+        - alert: McpGatewayDeploymentReplicasUnavailable
+          expr: |
+            kube_deployment_status_replicas_available{namespace="mcp-gateway"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.deployment }} has no available replicas"
+            description: "Agents cannot use the MCP tools served by {{ $labels.deployment }}."
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=mcp-gateway"
+        - alert: McpGatewayPodCrashLooping
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace="mcp-gateway"}[15m]) > 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "MCP gateway pod {{ $labels.pod }} is crash looping"
+            description: "{{ $labels.pod }} has restarted {{ $value | humanize }} times in the last 15 minutes."
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=mcp-gateway"

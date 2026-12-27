@@ -1,0 +1,292 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mcp-gateway
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: secret-generator
+    - name: external-secrets
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: mcp-gateway
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: mcp-gateway
+  targetNamespace: mcp-gateway
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/other/app-template
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+
+    # One identity per workload: the AuthorizationPolicy for mcp-grafana names the
+    # gateway's. Both controllers set it, because app-template 4.6.2 gives a controller
+    # that omits it a nonexistent account when only one is declared.
+    serviceAccount:
+      agentgateway: { }
+      mcp-grafana: { }
+
+    controllers:
+      agentgateway:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: agentgateway
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/agentgateway/agentgateway
+              tag: "${agentgateway_version}"
+            args: ["-f", "/config/config.yaml"]
+            env:
+              SESSION_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-gateway-session-key
+                    key: key
+              # Interactive Claude Code sessions.
+              MCP_KEY_CLAUDE_CODE:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-claude-code
+                    key: key
+              # Alert poller diagnosis runs.
+              MCP_KEY_ALERT_POLLER:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-alert-poller
+                    key: key
+              # Household assistant.
+              MCP_KEY_HOUSEHOLD:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-household
+                    key: key
+              # Private documents.
+              MCP_KEY_PRIVATE:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-private
+                    key: key
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz/ready
+                    port: 15021
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz/ready
+                    port: 15021
+                  periodSeconds: 10
+
+      mcp-grafana:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: mcp-grafana
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            # The image's mcp-grafana user.
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: grafana/mcp-grafana
+              tag: "${mcp_grafana_version}"
+            # The image entrypoint selects the SSE transport.
+            command: ["/app/mcp-grafana"]
+            args:
+              - --transport=streamable-http
+              - --address=0.0.0.0:8000
+              - --allowed-hosts=mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000
+              - --disable-write
+              - --disable-admin
+              # The generic API tool would reach any Grafana endpoint.
+              - --disable-api
+              - --enabled-tools=search,datasource,prometheus,loki,dashboard,folder,alerting,annotations,navigation,examples
+              - --usage-stats=disabled
+              - --metrics
+              - --metrics-address=0.0.0.0:9090
+              - --healthz-address=0.0.0.0:9090
+            env:
+              GRAFANA_URL: http://grafana.monitoring.svc.cluster.local
+              # Grafana's auth.proxy signs this user up as a Viewer. Never remove the
+              # header: a request without it is anonymous, and this Grafana makes
+              # anonymous callers Admin. A service account token would be lost on every
+              # restart, because Grafana has no persistent storage.
+              GRAFANA_EXTRA_HEADERS: '{"X-Auth-Request-User": "mcp-grafana"}'
+              MCP_GRAFANA_SERVER_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-grafana-server-token
+                    key: token
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 9090
+                  periodSeconds: 10
+
+    service:
+      agentgateway:
+        controller: agentgateway
+        ports:
+          http:
+            port: 3000
+          metrics:
+            port: 15020
+      mcp-grafana:
+        controller: mcp-grafana
+        ports:
+          http:
+            port: 8000
+          metrics:
+            port: 9090
+
+    serviceMonitor:
+      agentgateway:
+        service:
+          identifier: agentgateway
+        endpoints:
+          - port: metrics
+            path: /metrics
+      mcp-grafana:
+        service:
+          identifier: mcp-grafana
+        endpoints:
+          - port: metrics
+            path: /metrics
+
+    route:
+      internal:
+        enabled: true
+        parentRefs:
+          - name: internal
+            namespace: istio-gateway
+        hostnames:
+          - "mcp.${internal_domain}"
+        rules:
+          - backendRefs:
+              - identifier: agentgateway
+                port: 3000
+
+    persistence:
+      config:
+        type: configMap
+        name: mcp-gateway-config
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /config
+                readOnly: true
+      server-token:
+        type: secret
+        name: mcp-grafana-server-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/mcp-grafana
+                readOnly: true

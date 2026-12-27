@@ -1,0 +1,56 @@
+---
+# While Ambient is in use, mesh traffic arrives on HBONE port 15008, which the hbone-mesh
+# baseline allows from the whole cluster, so the CiliumNetworkPolicies cannot tell callers
+# apart. ztunnel enforces these by workload identity. Remove this file when the namespace
+# leaves the mesh: network-policy.yaml already lists every flow on both sides.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: agentgateway
+  namespace: mcp-gateway
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: agentgateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-gateway/sa/internal-istio"]
+      to:
+        - operation:
+            ports: ["3000"]
+    - from:
+        - source:
+            namespaces: ["monitoring"]
+      to:
+        - operation:
+            ports: ["15020"]
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mcp-grafana
+  namespace: mcp-gateway
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: mcp-grafana
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/mcp-gateway/sa/mcp-gateway-agentgateway"]
+      to:
+        - operation:
+            ports: ["8000"]
+    - from:
+        - source:
+            namespaces: ["monitoring"]
+      to:
+        - operation:
+            ports: ["9090"]

@@ -1,0 +1,35 @@
+---
+# With failureMode failOpen the gateway skips an MCP backend that fails, so its tools
+# disappear while the metrics still count success. The log line is the only signal.
+# Loki's rule sidecar reads ConfigMaps with this label in the monitoring namespace only.
+# It cannot see OpenAPI backends, whose tool list never contacts the backend.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway-loki-rules
+  namespace: monitoring
+  labels:
+    loki_rule: ""
+data:
+  mcp-gateway-rules.yaml: |
+    groups:
+      - name: mcp-gateway-logs
+        rules:
+          - alert: McpGatewayBackendFailing
+            expr: |
+              sum by (backend) (
+                count_over_time(
+                  {namespace="mcp-gateway", app="mcp-gateway"}
+                    |~ "upstream '[^']+' failed"
+                    | regexp "upstream '(?P<backend>[^']+)' failed"
+                  [15m]
+                )
+              ) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "MCP backend {{ $labels.backend }} is failing"
+              description: >-
+                The MCP gateway skipped {{ $labels.backend }} {{ $value }} times in the last
+                15 minutes, so agents do not see its tools. The gateway log has the reason.
+              dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=mcp-gateway"

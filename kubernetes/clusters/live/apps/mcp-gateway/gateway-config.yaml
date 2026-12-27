@@ -1,0 +1,78 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway-config
+  namespace: mcp-gateway
+data:
+  # Schema: https://github.com/agentgateway/agentgateway/blob/v1.8.1/schema/config.md
+  # agentgateway expands environment variables when it loads this file, and fails to
+  # start if one is unset. Flux substitutes first, hence the doubled dollar signs.
+  config.yaml: |
+    config:
+      adminAddr: "off"
+      statsAddr: "0.0.0.0:15020"
+      readinessAddr: "0.0.0.0:15021"
+      enableIpv6: false
+      metrics:
+        fields:
+          add:
+            agent: apiKey.agent
+    frontendPolicies:
+      accessLog:
+        add:
+          agent: apiKey.agent
+        remove: ["mcp.session.id"]
+    mcp:
+      port: 3000
+      # Tool names stay stable when a second backend is added.
+      prefixMode: always
+      # Only skips an unreachable backend so the others still list; apiKey and mcpAuthorization still apply.
+      failureMode: failOpen
+      policies:
+        # One key per agent. Removing an entry revokes that agent.
+        apiKey:
+          mode: strict
+          keys:
+            # Interactive Claude Code sessions.
+            - key: "$${MCP_KEY_CLAUDE_CODE}"
+              metadata:
+                agent: claude-code
+            # Alert diagnosis runs started by .claude/scripts/alert-poller.sh.
+            - key: "$${MCP_KEY_ALERT_POLLER}"
+              metadata:
+                agent: alert-poller
+            # Household assistant (Seerr, Home Assistant, Mealie). No rule yet: zero tools.
+            - key: "$${MCP_KEY_HOUSEHOLD}"
+              metadata:
+                agent: household
+            # Private documents (Paperless only). No rule yet: zero tools.
+            - key: "$${MCP_KEY_PRIVATE}"
+              metadata:
+                agent: private
+        # Deny by default: a tool is visible and callable only if a rule matches.
+        mcpAuthorization:
+          rules:
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+      targets:
+        - name: grafana
+          mcp:
+            host: http://mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000/mcp
+          policies:
+            requestHeaderModifier:
+              # agentgateway forwards the caller's Host and headers. mcp-grafana rejects
+              # an unknown Host, and reads credentials, org and target URL from headers.
+              set:
+                Host: mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000
+              remove:
+                - Cookie
+                - X-Access-Token
+                - X-Grafana-API-Key
+                - X-Grafana-Id
+                - X-Grafana-Org-Id
+                - X-Grafana-Service-Account-Token
+                - X-Grafana-URL
+            backendAuth:
+              key:
+                file: /secrets/mcp-grafana/token

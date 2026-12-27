@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-gateway
+  labels:
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    # isolated, not internal: a profile applies to every pod here, and internal would
+    # also admit the ingress gateway to the MCP backends. Per-pod rules are in
+    # network-policy.yaml.
+    network-policy.homelab/profile: isolated
