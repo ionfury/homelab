@@ -13,6 +13,7 @@ resources:
   - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
   - mealie-openapi.yaml
   - mealie-token.yaml
   - mealie-network-policy.yaml
