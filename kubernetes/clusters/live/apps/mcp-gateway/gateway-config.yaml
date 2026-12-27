@@ -79,7 +79,5 @@ data:
             host: http://mcp-kubernetes.mcp-gateway.svc.cluster.local:8080/mcp
           policies:
             requestHeaderModifier:
-              set:
-                Host: mcp-kubernetes.mcp-gateway.svc.cluster.local:8080
               remove:
                 - Cookie

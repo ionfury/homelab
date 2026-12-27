@@ -5,15 +5,12 @@ metadata:
   name: mcp-kubernetes-config
   namespace: mcp-gateway
 data:
-  # Reference: https://github.com/containers/kubernetes-mcp-server/blob/v0.2.0/docs/configuration.md
-  # These settings only trim the tool list. kubernetes-rbac.yaml is the access control.
   config.toml: |
     port = "8080"
     metrics_port = "9090"
     stateless = true
     list_output = "table"
     cluster_provider_strategy = "in-cluster"
-    # Always use this pod's ServiceAccount, never a token sent by a caller.
     cluster_auth_mode = "kubeconfig"
     read_only = true
     toolsets = ["core"]
