@@ -55,6 +55,7 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "context7"'
       targets:
         - name: grafana
           mcp:
@@ -72,3 +73,11 @@ data:
             backendAuth:
               key:
                 file: /secrets/mcp-grafana/token
+        - name: context7
+          mcp:
+            host: https://mcp.context7.com/mcp
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Authorization
+                - Cookie
