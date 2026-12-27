@@ -73,3 +73,24 @@ spec:
         - ports:
             - port: "6443"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ztunnel-istiod-egress
+  namespace: istio-system
+spec:
+  description: "ztunnel reaches istiod for xDS"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ztunnel
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istiod
+      toPorts:
+        - ports:
+            - port: "15012"
+              protocol: TCP

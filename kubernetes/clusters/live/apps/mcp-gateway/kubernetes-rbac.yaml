@@ -1,8 +1,4 @@
 ---
-# The access control for agents reading the cluster through MCP. Read verbs only.
-# Left out on purpose: secrets, configmaps, pods/exec, nodes/proxy, and kinds that can
-# carry credentials (notification receivers, ACME challenges, Garage keys). An explicit list
-# rather than the built-in view role, which grows whenever a chart aggregates into it.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone/clusterrole-rbac-v1.json
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
