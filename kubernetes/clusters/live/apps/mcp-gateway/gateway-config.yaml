@@ -62,10 +62,6 @@ data:
             host: http://mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000/mcp
           policies:
             requestHeaderModifier:
-              # agentgateway forwards the caller's Host and headers. mcp-grafana rejects
-              # an unknown Host, and reads credentials, org and target URL from headers.
-              set:
-                Host: mcp-gateway-mcp-grafana.mcp-gateway.svc.cluster.local:8000
               remove:
                 - Cookie
                 - X-Access-Token
