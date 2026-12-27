@@ -1,0 +1,146 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mcp-unifi
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: secret-generator
+    - name: external-secrets
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: mcp-gateway
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: mcp-unifi
+  targetNamespace: mcp-gateway
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+
+    serviceAccount:
+      mcp-unifi: { }
+
+    controllers:
+      mcp-unifi:
+        type: deployment
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: mcp-unifi
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/sirkirby/unifi-network-mcp
+              tag: "${unifi_network_mcp_version}"
+            env:
+              HOME: /tmp
+              UNIFI_NETWORK_HOST: "${unifi_network_ip}"
+              UNIFI_NETWORK_VERIFY_SSL: "false"
+              UNIFI_NETWORK_READ_ONLY: "true"
+              UNIFI_NETWORK_USERNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-unifi-credentials
+                    key: username
+              UNIFI_NETWORK_PASSWORD_FILE: /secrets/unifi/password
+              UNIFI_MCP_HOST: 0.0.0.0
+              UNIFI_MCP_PORT: "3000"
+              UNIFI_MCP_HTTP_ENABLED: "true"
+              UNIFI_MCP_HTTP_FORCE: "true"
+              UNIFI_MCP_STDIO_ENABLED: "false"
+              UNIFI_MCP_ALLOWED_HOSTS: mcp-unifi.mcp-gateway.svc.cluster.local,mcp-unifi.mcp-gateway.svc.cluster.local:3000
+              UNIFI_MCP_HTTP_AUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-unifi-server-token
+                    key: token
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3000
+                  periodSeconds: 10
+
+    service:
+      mcp-unifi:
+        controller: mcp-unifi
+        ports:
+          http:
+            port: 3000
+
+    persistence:
+      credentials:
+        type: secret
+        name: mcp-unifi-credentials
+        items:
+          - key: password
+            path: password
+        globalMounts:
+          - path: /secrets/unifi
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

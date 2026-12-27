@@ -306,3 +306,14 @@ spec:
             app:
               - path: /secrets/github
                 readOnly: true
+      unifi-server-token:
+        type: secret
+        name: mcp-unifi-server-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/mcp-unifi
+                readOnly: true

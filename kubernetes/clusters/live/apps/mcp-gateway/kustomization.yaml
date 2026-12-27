@@ -24,3 +24,7 @@ resources:
   - github-token.yaml
   - github-network-policy.yaml
   - github-canary.yaml
+  - unifi-secrets.yaml
+  - unifi-network-policy.yaml
+  - unifi-authorization-policy.yaml
+  - unifi-helmrelease.yaml

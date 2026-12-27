@@ -96,3 +96,25 @@ spec:
       thresholdMillis: 15000
       test:
         expr: content.contains('"github_list_branches"')
+    - name: mcp-backend-unifi
+      url: https://mcp.${internal_domain}/mcp
+      method: POST
+      headers:
+        - name: Authorization
+          valueFrom:
+            secretKeyRef:
+              name: mcp-agent-canary
+              key: authorization
+        - name: Content-Type
+          value: application/json
+        - name: Accept
+          value: application/json, text/event-stream
+        - name: MCP-Protocol-Version
+          value: "2026-07-28"
+        - name: Mcp-Method
+          value: tools/list
+      body: '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"canary-checker","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}'
+      responseCodes: [200]
+      thresholdMillis: 15000
+      test:
+        expr: content.contains('"unifi_unifi_tool_index"')
