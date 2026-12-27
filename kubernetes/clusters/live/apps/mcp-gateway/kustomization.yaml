@@ -13,6 +13,7 @@ resources:
   - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
   - github-token.yaml
   - github-network-policy.yaml
   - github-canary.yaml

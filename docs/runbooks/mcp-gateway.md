@@ -7,6 +7,7 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 | Backend | Signs in as | Limited by |
 |---|---|---|
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
+| `context7` | Nobody, it is a public service | Public library documentation |
 | `github` | Fine-grained GitHub token | Read-only permissions on `ionfury/homelab`, and GitHub's read-only endpoint |
 
 ## Set up GitHub (owner)
