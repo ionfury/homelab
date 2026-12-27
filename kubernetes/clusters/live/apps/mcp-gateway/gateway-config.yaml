@@ -50,6 +50,9 @@ data:
             - key: "$${MCP_KEY_PRIVATE}"
               metadata:
                 agent: private
+            - key: "$${MCP_KEY_CANARY}"
+              metadata:
+                agent: canary
         # Deny by default: a tool is visible and callable only if a rule matches.
         mcpAuthorization:
           rules:
@@ -58,6 +61,9 @@ data:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "context7"'
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "kubernetes"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "kubernetes"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "grafana" && mcp.tool.name == "list_datasources"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "kubernetes" && mcp.tool.name == "namespaces_list"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "context7" && mcp.tool.name == "resolve-library-id"'
       targets:
         - name: grafana
           mcp:

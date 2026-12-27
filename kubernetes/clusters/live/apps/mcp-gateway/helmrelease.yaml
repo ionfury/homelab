@@ -102,6 +102,11 @@ spec:
                   secretKeyRef:
                     name: mcp-agent-private
                     key: key
+              MCP_KEY_CANARY:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-canary
+                    key: key
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

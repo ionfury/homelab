@@ -9,6 +9,8 @@ resources:
   - network-policy.yaml
   - authorization-policy.yaml
   - canary.yaml
+  - canary-key.yaml
+  - backends-canary.yaml
   - prometheus-rules.yaml
   - loki-rules.yaml
   - helmrepository.yaml
