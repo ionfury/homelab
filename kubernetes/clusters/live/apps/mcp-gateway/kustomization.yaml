@@ -32,3 +32,6 @@ resources:
   - seerr-credentials.yaml
   - seerr-network-policy.yaml
   - seerr-canary.yaml
+  - home-assistant-token.yaml
+  - home-assistant-network-policy.yaml
+  - home-assistant-canary.yaml

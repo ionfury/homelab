@@ -48,6 +48,20 @@ aws ssm put-parameter --type SecureString \
   --name /homelab/kubernetes/live/mcp-seerr-credentials \
   --value '{"api_key":"<key>","user_id":"<id>"}'
 ```
+| `home-assistant` | Non-admin Home Assistant user | Entities exposed to Assist |
+
+## Set up Home Assistant (owner)
+
+1. Add the **Model Context Protocol Server** integration in Settings > Devices & services.
+2. In Settings > Voice assistants > Expose, leave only what the assistant may control. Remove locks, garage doors and alarms.
+3. Create a user that is **not** an administrator, sign in as it, and create a long-lived access token from its profile.
+4. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-home-assistant-token \
+  --value '{"token":"<token>"}'
+```
 
 ## Connect an agent
 

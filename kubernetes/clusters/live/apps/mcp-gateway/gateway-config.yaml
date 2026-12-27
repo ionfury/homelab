@@ -69,6 +69,8 @@ data:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "unifi" && mcp.tool.name in ["unifi_tool_index", "unifi_read", "unifi_get_client_details", "unifi_get_incident_evidence"]'
             - 'apiKey.agent == "canary" && mcp.tool.target == "unifi" && mcp.tool.name == "unifi_tool_index"'
             - 'apiKey.agent == "household" && mcp.tool.target == "seerr"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "home-assistant"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "home-assistant" && mcp.tool.name == "llm__GetDateTime"'
       targets:
         - name: grafana
           mcp:
@@ -145,3 +147,14 @@ data:
                       name: X-Api-User
                   key:
                     file: /secrets/seerr/user_id
+        - name: home-assistant
+          mcp:
+            host: http://home-assistant.home-assistant.svc.cluster.local:8123/api/mcp/assist
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+                - Mcp-Protocol-Version
+            backendAuth:
+              key:
+                file: /secrets/home-assistant/token
