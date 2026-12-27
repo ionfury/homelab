@@ -1,0 +1,105 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-openapi-mealie
+  namespace: mcp-gateway
+data:
+  openapi.yaml: |
+    openapi: 3.0.3
+    info: {title: Mealie, version: "3.33.0"}
+    paths:
+      /api/recipes:
+        get:
+          operationId: search_recipes
+          summary: Search recipes by text. Returns each recipe's id, slug, name and description.
+          parameters:
+            - {name: search, in: query, schema: {type: string}}
+            - {name: page, in: query, schema: {type: integer, minimum: 1}}
+            - {name: perPage, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 25}}
+          responses: {"200": {description: Recipes}}
+      /api/recipes/{slug}:
+        get:
+          operationId: get_recipe
+          summary: Get one recipe in full, with its ingredients and steps.
+          parameters:
+            - {name: slug, in: path, required: true, schema: {type: string}}
+          responses: {"200": {description: Recipe}}
+      /api/households/mealplans:
+        get:
+          operationId: list_meal_plan
+          summary: List planned meals between two dates.
+          parameters:
+            - {name: start_date, in: query, required: true, schema: {type: string, format: date}}
+            - {name: end_date, in: query, required: true, schema: {type: string, format: date}}
+            - {name: perPage, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 50}}
+          responses: {"200": {description: Meals}}
+        post:
+          operationId: add_meal
+          summary: Add one meal to the plan. Give recipeId for a saved recipe, or title for anything else.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  additionalProperties: false
+                  required: [date, entryType]
+                  properties:
+                    date: {type: string, format: date}
+                    entryType: {type: string, enum: [breakfast, lunch, dinner, side, snack, drink, dessert]}
+                    recipeId: {type: string, format: uuid}
+                    title: {type: string}
+                    text: {type: string}
+          responses: {"201": {description: Created}}
+      /api/households/shopping/lists:
+        get:
+          operationId: list_shopping_lists
+          summary: List the shopping lists with their ids.
+          parameters:
+            - {name: perPage, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 50}}
+          responses: {"200": {description: Lists}}
+      /api/households/shopping/lists/{listId}:
+        get:
+          operationId: get_shopping_list
+          summary: Get one shopping list with its items.
+          parameters:
+            - {name: listId, in: path, required: true, schema: {type: string, format: uuid}}
+          responses: {"200": {description: List}}
+      /api/households/shopping/lists/{listId}/recipe:
+        post:
+          operationId: add_recipes_to_shopping_list
+          summary: Add every ingredient of one or more recipes to a shopping list.
+          parameters:
+            - {name: listId, in: path, required: true, schema: {type: string, format: uuid}}
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [recipeId]
+                    properties:
+                      recipeId: {type: string, format: uuid}
+                      recipeIncrementQuantity: {type: number, description: How many times to add the recipe. Defaults to 1.}
+          responses: {"200": {description: List}}
+      /api/households/shopping/items:
+        post:
+          operationId: add_shopping_item
+          summary: Add one item to a shopping list.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  additionalProperties: false
+                  required: [shoppingListId, note]
+                  properties:
+                    shoppingListId: {type: string, format: uuid}
+                    note: {type: string, description: "What to buy, for example: 2 tins of tomatoes"}
+                    quantity: {type: number}
+          responses: {"201": {description: Created}}

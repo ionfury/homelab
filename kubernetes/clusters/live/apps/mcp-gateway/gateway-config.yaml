@@ -58,6 +58,7 @@ data:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "context7"'
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "kubernetes"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "kubernetes"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "mealie"'
       targets:
         - name: grafana
           mcp:
@@ -90,3 +91,15 @@ data:
             requestHeaderModifier:
               remove:
                 - Cookie
+        - name: mealie
+          openapi:
+            schema:
+              file: /openapi/mealie/openapi.yaml
+            host: http://mealie.mealie.svc.cluster.local:9000
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/mealie/token

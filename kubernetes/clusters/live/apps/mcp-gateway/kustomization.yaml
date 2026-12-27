@@ -19,3 +19,7 @@ resources:
   - kubernetes-network-policy.yaml
   - kubernetes-authorization-policy.yaml
   - kubernetes-helmrelease.yaml
+  - mealie-openapi.yaml
+  - mealie-token.yaml
+  - mealie-network-policy.yaml
+  - mealie-canary.yaml
