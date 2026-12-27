@@ -85,3 +85,51 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: longhorn-share-manager-ingress
+  namespace: longhorn-system
+spec:
+  description: "Longhorn managers control share managers"
+  endpointSelector:
+    matchLabels:
+      longhorn.io/component: share-manager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: longhorn-system
+            app: longhorn-manager
+        - matchLabels:
+            io.kubernetes.pod.namespace: longhorn-system
+            app: longhorn-global-manager
+      toPorts:
+        - ports:
+            - port: "9600"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: longhorn-support-bundle-ingress
+  namespace: longhorn-system
+spec:
+  description: "Longhorn manager and node agents reach the support bundle manager"
+  endpointSelector:
+    matchLabels:
+      app: support-bundle-manager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: longhorn-system
+            app: longhorn-manager
+        - matchLabels:
+            io.kubernetes.pod.namespace: longhorn-system
+            app: support-bundle-agent
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
