@@ -75,15 +75,11 @@ data:
                 file: /secrets/mcp-grafana/token
         - name: github
           mcp:
-            # GitHub's hosted server. https://github.com/github/github-mcp-server/blob/v2.4.2/docs/remote-server.md
             host: https://api.githubcopilot.com/mcp/readonly
           policies:
             requestHeaderModifier:
               set:
-                Host: api.githubcopilot.com
                 X-MCP-Toolsets: repos,issues,pull_requests,actions
-                # Hides public issue text from people without push access, a best-effort
-                # filter against instructions planted in issues.
                 X-MCP-Lockdown: "true"
               remove:
                 - Cookie

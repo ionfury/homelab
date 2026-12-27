@@ -1,7 +1,4 @@
 ---
-# Signs in with the stored token, so an expired one is noticed. This endpoint does not
-# count against the rate limit.
-# CanaryCheckFailure alerts on it.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/canaries.flanksource.com/canary_v1.json
 apiVersion: canaries.flanksource.com/v1
 kind: Canary
