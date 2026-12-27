@@ -1,6 +1,4 @@
 ---
-# An unauthenticated request must be refused: this checks the public route, TLS, the gateway
-# and that authentication is enforced.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/canaries.flanksource.com/canary_v1.json
 apiVersion: canaries.flanksource.com/v1
 kind: Canary

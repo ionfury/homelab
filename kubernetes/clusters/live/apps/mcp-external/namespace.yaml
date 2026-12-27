@@ -8,7 +8,4 @@ metadata:
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
-    # isolated, not standard: a profile applies to every pod here, and standard would also
-    # give internet egress and expose the MCP backends. Per-pod rules are in
-    # network-policy.yaml.
     network-policy.homelab/profile: isolated

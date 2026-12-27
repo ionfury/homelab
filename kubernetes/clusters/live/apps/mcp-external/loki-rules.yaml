@@ -1,7 +1,4 @@
 ---
-# With failureMode failOpen the gateway skips an MCP backend that fails, so its tools
-# disappear while the metrics still count success. The log line is the only signal.
-# Loki's rule sidecar reads ConfigMaps with this label in the monitoring namespace only.
 apiVersion: v1
 kind: ConfigMap
 metadata:

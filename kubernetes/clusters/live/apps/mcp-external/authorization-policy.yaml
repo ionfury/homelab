@@ -1,6 +1,4 @@
 ---
-# Interim, like apps/mcp-gateway/authorization-policy.yaml: remove when the namespace
-# leaves the mesh. network-policy.yaml already lists every flow on both sides.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
