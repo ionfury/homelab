@@ -59,6 +59,7 @@ def sandbox(tmp, cap="3"):
         "HOMELAB_STATE_DIR": os.path.join(tmp, "state"),
         "DISCORD_WEBHOOK_URL": "https://discord.invalid/api/webhooks/test",
         "POLLER_DAILY_CAP": cap,
+        "HOMELAB_MCP_KEY": "test-key",
     })
     return env, log_dir
 
@@ -101,12 +102,14 @@ def main():
             call = " ".join(args)
             for flag in ("--model haiku", "--effort low", "--max-turns", "--permission-mode dontAsk", "--setting-sources project"):
                 check(flag in call, f"claude call is missing {flag}")
+            check("--strict-mcp-config" in args, "claude must load no other MCP server")
+            check(args[args.index("--mcp-config") + 1].endswith(".claude/poller/mcp.json"), "claude must load the gateway config")
             tools = args[args.index("--tools") + 1]
             check(not {"Edit", "Write", "NotebookEdit", "Agent"} & set(tools.split(",")), f"claude must not get write tools: {tools}")
-            for rule in ("Edit", "Write", "mcp__*", "Bash(kubectl config *)", "Bash(flux reconcile *)", "Bash(gh *)"):
+            for rule in ("Edit", "Write", "Bash(kubectl *)", "Bash(kubectl config *)", "Bash(flux reconcile *)", "Bash(gh *)"):
                 check(rule in args[args.index("--disallowedTools"):], f"claude call must deny {rule}")
             for rule in args[args.index("--allowedTools") + 1:args.index("--disallowedTools")]:
-                check(rule in ("Read", "Grep", "Glob", "Skill(troubleshooting)") or "--context live" in rule or rule.split("(")[1].split(" ")[0] in ("git", "kustomize", "helm"),
+                check(rule in ("Read", "Grep", "Glob", "Skill(troubleshooting)", "mcp__homelab") or "--context live" in rule or rule.split("(")[1].split(" ")[0] in ("git", "kustomize", "helm"),
                       f"allowed rule {rule} is not read-only or not pinned to --context live")
         posts = [json.loads(line) for line in lines(os.path.join(log, "discord.log"))]
         check(len(posts) == 2 and all("fake cause" in post["content"] for post in posts),
@@ -145,6 +148,15 @@ def main():
         env["PATH"] = f"{os.path.join(tmp, 'bin')}:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin"
         result = poll(env)
         check(result.returncode == 2 and "no Discord webhook" in result.stderr, "a missing webhook must exit 2 before acting")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        env, log = sandbox(tmp, cap="1")
+        env.pop("HOMELAB_MCP_KEY")
+        env["POLLER_KEYCHAIN_SERVICE"] = "homelab-alert-poller-test-missing"
+        result = poll(env)
+        calls = lines(os.path.join(log, "claude.log"))
+        check(result.returncode == 0 and len(calls) == 1 and "--mcp-config" not in json.loads(calls[0]),
+              f"a missing gateway key must still diagnose, without MCP: {result.stderr}")
 
     for failure in failures:
         print(f"FAIL {failure}")

@@ -13,6 +13,7 @@ CLAUDE_MAX_TURNS="${POLLER_MAX_TURNS:-20}"
 CLAUDE_MAX_BUDGET_USD="${POLLER_MAX_BUDGET_USD:-1.00}"
 KEYCHAIN_SERVICE="${POLLER_KEYCHAIN_SERVICE:-homelab-alert-poller}"
 KEYCHAIN_ACCOUNT="${POLLER_KEYCHAIN_ACCOUNT:-discord-webhook}"
+MCP_KEYCHAIN_ACCOUNT="${POLLER_MCP_KEYCHAIN_ACCOUNT:-mcp-key}"
 
 usage() {
     cat <<USAGE >&2
@@ -34,6 +35,9 @@ A group whose incident is still open is skipped until incident.sh resolves it.
 
 The Discord webhook comes from DISCORD_WEBHOOK_URL or the macOS keychain item
 service "$KEYCHAIN_SERVICE", account "$KEYCHAIN_ACCOUNT".
+The MCP gateway key comes from HOMELAB_MCP_KEY or the keychain item service
+"$KEYCHAIN_SERVICE", account "$MCP_KEYCHAIN_ACCOUNT". Without it the diagnosis
+runs with the scripts only.
 State: $STATE_DIR/runs.log, one "<date> <alertname>" line per claude run.
 
 Exit: 0 the poll completed, 2 usage error or Alertmanager could not be read.
@@ -85,6 +89,14 @@ webhook_url() {
     security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" -w 2>/dev/null
 }
 
+mcp_key() {
+    if [[ -n "${HOMELAB_MCP_KEY:-}" ]]; then
+        printf '%s' "$HOMELAB_MCP_KEY"
+        return
+    fi
+    security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$MCP_KEYCHAIN_ACCOUNT" -w 2>/dev/null
+}
+
 runs_today() {
     local log="$STATE_DIR/runs.log"
     [[ -f "$log" ]] || { echo 0; return; }
@@ -98,7 +110,15 @@ record_run() {
 
 diagnose() {
     local group="$1" incident="$2"
-    local prompt
+    local prompt key access mcp=()
+    key=$(mcp_key) || true
+    if [[ -n "$key" ]]; then
+        mcp=(--mcp-config "$REPO/.claude/poller/mcp.json")
+        access="Read cluster objects, pod logs, metrics and Loki with the mcp__homelab__ tools."
+    else
+        echo "Warning: no MCP gateway key; diagnosing with the scripts only" >&2
+        access="The MCP gateway is not configured, so use only the scripts."
+    fi
     prompt=$(cat <<PROMPT
 The alert $(jq -r .alertname <<<"$group") has been firing on the live cluster since $(jq -r .since <<<"$group").
 Alertmanager reports these instances:
@@ -107,7 +127,8 @@ $(jq . <<<"$group")
 
 Diagnose it read-only with the troubleshooting skill: steps 1 to 3, then the step 5 report.
 You are running unattended. You cannot edit files, open PRs or change the cluster, so stop at a prepared fix
-for the owner. Use --context live and the scripts in .claude/scripts/. Put kubectl flags such as -n after the verb.
+for the owner. $access You have no kubectl; where the skill names a kubectl command, use the matching tool.
+Pass --context live to the scripts in .claude/scripts/.
 The poller writes your reply to $incident; do not write it yourself.
 Start your reply with one line "SUMMARY: " and at most 200 characters naming the likely cause and the next command.
 PROMPT
@@ -117,6 +138,7 @@ PROMPT
     while IFS= read -r rule; do deny+=("$rule"); done < <(jq -r '.permissions.deny[]' "$settings")
     (
         cd "$REPO"
+        export HOMELAB_MCP_KEY="$key"
         claude -p "$prompt" \
             --model "$CLAUDE_MODEL" \
             --effort low \
@@ -125,6 +147,7 @@ PROMPT
             --setting-sources project \
             --permission-mode dontAsk \
             --strict-mcp-config \
+            ${mcp[@]+"${mcp[@]}"} \
             --no-session-persistence \
             --output-format text \
             --tools "Bash,Read,Grep,Glob,Skill,WebFetch" \
