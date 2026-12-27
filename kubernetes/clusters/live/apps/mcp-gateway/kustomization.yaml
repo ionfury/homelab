@@ -13,6 +13,7 @@ resources:
   - loki-rules.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - context7-network-policy.yaml
   - home-assistant-token.yaml
   - home-assistant-network-policy.yaml
   - home-assistant-canary.yaml

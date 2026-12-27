@@ -53,10 +53,11 @@ spec:
               tag: "${ollama_version}"
             env:
               OLLAMA_HOST: "0.0.0.0"
-              OLLAMA_NUM_PARALLEL: "2"
+              # Every parallel slot reserves its own full context, and the GPU has 8 GB.
+              OLLAMA_NUM_PARALLEL: "1"
               OLLAMA_MAX_LOADED_MODELS: "1"
               OLLAMA_KEEP_ALIVE: "10m"
-              OLLAMA_CONTEXT_LENGTH: "8192"
+              OLLAMA_CONTEXT_LENGTH: "32768"
               OLLAMA_FLASH_ATTENTION: "1"
               NVIDIA_VISIBLE_DEVICES: all
             resources:
