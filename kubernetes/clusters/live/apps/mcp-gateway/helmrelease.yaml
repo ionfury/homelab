@@ -295,3 +295,87 @@ spec:
             app:
               - path: /secrets/mcp-grafana
                 readOnly: true
+      github-token:
+        type: secret
+        name: mcp-github-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/github
+                readOnly: true
+      unifi-server-token:
+        type: secret
+        name: mcp-unifi-server-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/mcp-unifi
+                readOnly: true
+      seerr-openapi:
+        type: configMap
+        name: mcp-openapi-seerr
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /openapi/seerr
+                readOnly: true
+      seerr-credentials:
+        type: secret
+        name: mcp-seerr-credentials
+        items:
+          - key: api_key
+            path: api_key
+          - key: user_id
+            path: user_id
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/seerr
+                readOnly: true
+      home-assistant-token:
+        type: secret
+        name: mcp-home-assistant-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/home-assistant
+                readOnly: true
+      paperless-openapi:
+        type: configMap
+        name: mcp-openapi-paperless
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /openapi/paperless
+                readOnly: true
+      paperless-token:
+        type: secret
+        name: mcp-paperless-token
+        items:
+          - key: token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/paperless
+                readOnly: true
+      sure-token:
+        type: secret
+        name: sure-mcp-credentials
+        items:
+          - key: mcp-api-token
+            path: token
+        advancedMounts:
+          agentgateway:
+            app:
+              - path: /secrets/sure
+                readOnly: true

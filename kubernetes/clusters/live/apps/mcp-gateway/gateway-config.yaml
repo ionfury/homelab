@@ -64,6 +64,16 @@ data:
             - 'apiKey.agent == "canary" && mcp.tool.target == "grafana" && mcp.tool.name == "list_datasources"'
             - 'apiKey.agent == "canary" && mcp.tool.target == "kubernetes" && mcp.tool.name == "namespaces_list"'
             - 'apiKey.agent == "canary" && mcp.tool.target == "context7" && mcp.tool.name == "resolve-library-id"'
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "github"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "github" && mcp.tool.name == "list_branches"'
+            - 'apiKey.agent == "claude-code" && mcp.tool.target == "unifi" && mcp.tool.name in ["unifi_tool_index", "unifi_read", "unifi_get_client_details", "unifi_get_incident_evidence"]'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "unifi" && mcp.tool.name == "unifi_tool_index"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "seerr"'
+            - 'apiKey.agent == "household" && mcp.tool.target == "home-assistant"'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "home-assistant" && mcp.tool.name == "llm__GetDateTime"'
+            - 'apiKey.agent == "private" && mcp.tool.target == "paperless"'
+            - 'apiKey.agent == "private" && mcp.tool.target == "sure" && mcp.tool.name in ["get_account_statement", "get_accounts", "get_balance_sheet", "get_bill_audit", "get_bill_details", "get_bills", "get_budget", "get_categories", "get_holdings", "get_income_statement", "get_insights", "get_merchants", "get_paycheck_plan", "get_recurring_transactions", "get_rule_options", "get_rules", "get_statement_coverage", "get_tags", "get_transactions", "get_transfer_match_candidates", "get_uncategorized_transactions", "get_valuations", "list_account_statements", "preview_rule", "search_family_files"]'
+            - 'apiKey.agent == "canary" && mcp.tool.target == "sure" && mcp.tool.name == "get_tags"'
       targets:
         - name: grafana
           mcp:
@@ -96,3 +106,86 @@ data:
             requestHeaderModifier:
               remove:
                 - Cookie
+        - name: github
+          mcp:
+            host: https://api.githubcopilot.com/mcp/readonly
+          policies:
+            requestHeaderModifier:
+              set:
+                X-MCP-Toolsets: repos,issues,pull_requests,actions
+                X-MCP-Lockdown: "true"
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/github/token
+        - name: unifi
+          mcp:
+            host: http://mcp-unifi.mcp-gateway.svc.cluster.local:3000/mcp
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                file: /secrets/mcp-unifi/token
+        - name: seerr
+          openapi:
+            schema:
+              file: /openapi/seerr/openapi.yaml
+            host: http://jellyseerr.media.svc.cluster.local:5055
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+            backendAuth:
+              credentials:
+                - location:
+                    header:
+                      name: X-Api-Key
+                  key:
+                    file: /secrets/seerr/api_key
+                - location:
+                    header:
+                      name: X-Api-User
+                  key:
+                    file: /secrets/seerr/user_id
+        - name: home-assistant
+          mcp:
+            host: http://home-assistant.home-assistant.svc.cluster.local:8123/api/mcp/assist
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+                - Mcp-Protocol-Version
+            backendAuth:
+              key:
+                file: /secrets/home-assistant/token
+        - name: paperless
+          openapi:
+            schema:
+              file: /openapi/paperless/openapi.yaml
+            host: http://paperless.paperless.svc.cluster.local:8000
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+            backendAuth:
+              key:
+                value:
+                  file: /secrets/paperless/token
+                location:
+                  header:
+                    name: Authorization
+                    prefix: "Token "
+        - name: sure
+          mcp:
+            host: http://sure.sure.svc.cluster.local:3000/mcp
+          policies:
+            requestHeaderModifier:
+              remove:
+                - Cookie
+                - Mcp-Protocol-Version
+            backendAuth:
+              key:
+                file: /secrets/sure/token

@@ -11,6 +11,8 @@ resources:
   - canary.yaml
   - canary-key.yaml
   - backends-canary.yaml
+  - sure-token.yaml
+  - sure-network-policy.yaml
   - prometheus-rules.yaml
   - loki-rules.yaml
   - helmrepository.yaml
@@ -21,3 +23,21 @@ resources:
   - kubernetes-network-policy.yaml
   - kubernetes-authorization-policy.yaml
   - kubernetes-helmrelease.yaml
+  - github-token.yaml
+  - github-network-policy.yaml
+  - github-canary.yaml
+  - unifi-secrets.yaml
+  - unifi-network-policy.yaml
+  - unifi-authorization-policy.yaml
+  - unifi-helmrelease.yaml
+  - seerr-openapi.yaml
+  - seerr-credentials.yaml
+  - seerr-network-policy.yaml
+  - seerr-canary.yaml
+  - home-assistant-token.yaml
+  - home-assistant-network-policy.yaml
+  - home-assistant-canary.yaml
+  - paperless-openapi.yaml
+  - paperless-token.yaml
+  - paperless-network-policy.yaml
+  - paperless-canary.yaml

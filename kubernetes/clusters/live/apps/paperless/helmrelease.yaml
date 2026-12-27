@@ -91,6 +91,7 @@ spec:
             env:
               # General
               PAPERLESS_URL: "https://paperless.${internal_domain}"
+              PAPERLESS_ALLOWED_HOSTS: "paperless.paperless.svc.cluster.local"
               PAPERLESS_PORT: "8000"
               PAPERLESS_TIME_ZONE: "America/Chicago"
               PAPERLESS_OCR_LANGUAGE: "eng"

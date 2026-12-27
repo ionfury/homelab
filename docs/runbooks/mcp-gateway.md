@@ -6,9 +6,76 @@ Agents reach homelab services at `https://mcp.<internal_domain>/mcp` (`apps/mcp-
 
 | Backend | Signs in as | Limited by |
 |---|---|---|
+| `sure` | `MCP_USER_EMAIL` through the token Sure generates, replicated into `mcp-gateway` | Gateway rules that list only reading tools. The token itself can write |
 | `grafana` | Grafana user `mcp-grafana`, created by `auth.proxy` on first use | Viewer role, and write and admin tools disabled |
 | `context7` | Nobody, it is a public service | Public library documentation |
 | `kubernetes` | ServiceAccount `mcp-kubernetes` | ClusterRole `mcp-kubernetes-read`: no Secrets, ConfigMaps, exec or writes |
+| `github` | Fine-grained GitHub token | Read-only permissions on `ionfury/homelab`, and GitHub's read-only endpoint |
+
+## Set up GitHub (owner)
+
+1. Create a fine-grained personal access token limited to `ionfury/homelab`, with **read-only** access to Actions, Contents, Issues and Pull requests. Set an expiry date.
+2. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-github-token \
+  --value '{"token":"<token>"}'
+```
+
+When it expires, repeat both steps with `--overwrite`.
+| `unifi` | Local UniFi account | View Only role, the server's read-only mode, and gateway rules that hide its write tools |
+
+## Set up UniFi (owner)
+
+1. In UniFi, open Settings > Admins & Users > Create New. Choose **Restrict to Local Access Only** and the **View Only** role. Do not use an API key: the View Only role does not limit one.
+2. Store the login:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-unifi-credentials \
+  --value '{"username":"<name>","password":"<password>"}'
+```
+| `seerr` | The admin API key, acting as a limited Seerr user | That user's permissions and quota, and six listed operations |
+
+## Set up Seerr (owner)
+
+1. In Seerr, create a local user for the assistant with only the **Request** permission. Add **Auto-Approve** only if its requests should download without you approving them, and set a quota if you want a limit.
+2. Note the user's id, the number in its profile URL. Do not use id 1, which is the admin.
+3. Store the id with the API key from Settings > General:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-seerr-credentials \
+  --value '{"api_key":"<key>","user_id":"<id>"}'
+```
+| `home-assistant` | Non-admin Home Assistant user | Entities exposed to Assist |
+
+## Set up Home Assistant (owner)
+
+1. Add the **Model Context Protocol Server** integration in Settings > Devices & services.
+2. In Settings > Voice assistants > Expose, leave only what the assistant may control. Remove locks, garage doors and alarms.
+3. Create a user that is **not** an administrator, sign in as it, and create a long-lived access token from its profile.
+4. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-home-assistant-token \
+  --value '{"token":"<token>"}'
+```
+| `paperless` | View-only Paperless user | That user's permissions, and five listed read operations |
+
+## Set up Paperless (owner)
+
+1. In Paperless, create a user with only the **View** permissions for documents, tags, correspondents and document types. It sees documents that have no owner or are shared with it, so keep anything sensitive owned by you and unshared.
+2. Create an API token for that user.
+3. Store the token:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-paperless-token \
+  --value '{"token":"<token>"}'
+```
 
 ## Connect an agent
 
@@ -30,7 +97,7 @@ claude mcp add --transport http homelab https://mcp.<internal_domain>/mcp \
 | `mcp-agent-claude-code` | Interactive Claude Code sessions |
 | `mcp-agent-alert-poller` | Alert diagnosis runs |
 | `mcp-agent-household` | Household assistant |
-| `mcp-agent-private` | Private documents |
+| `mcp-agent-private` | Private documents and finances |
 | `mcp-agent-canary` | The `mcp-backends` canary, limited to one read tool per backend |
 
 - Add an agent: a Secret in `generated-secrets.yaml`, an env entry in `helmrelease.yaml`, an `apiKey` entry and rules in `gateway-config.yaml`.

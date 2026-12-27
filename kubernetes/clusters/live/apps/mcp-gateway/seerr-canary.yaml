@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/canaries.flanksource.com/canary_v1.json
+apiVersion: canaries.flanksource.com/v1
+kind: Canary
+metadata:
+  name: mcp-seerr-login
+  namespace: mcp-gateway
+spec:
+  schedule: "@every 5m"
+  http:
+    - name: mcp-seerr-login
+      url: http://jellyseerr.media.svc.cluster.local:5055/api/v1/auth/me
+      responseCodes: [200]
+      maxRedirects: 0
+      thresholdMillis: 10000
+      headers:
+        - name: X-Api-Key
+          valueFrom:
+            secretKeyRef:
+              name: mcp-seerr-credentials
+              key: api_key
+        - name: X-Api-User
+          valueFrom:
+            secretKeyRef:
+              name: mcp-seerr-credentials
+              key: user_id
+      test:
+        expr: int(json.id) != 1
