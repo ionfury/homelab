@@ -6,5 +6,6 @@ commonAnnotations:
   kustomize.toolkit.fluxcd.io/prune: disabled
   fluxcd.controlplane.io/prune: disabled
 resources:
+  - network-policy.yaml
   - helmrepository.yaml
   - helmrelease.yaml
