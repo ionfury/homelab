@@ -23,6 +23,17 @@ claude mcp add --transport http homelab https://mcp.<internal_domain>/mcp \
   --header "Authorization: Bearer <key>"
 ```
 
+## Alert poller
+
+The poller reads its key from the keychain (owner):
+
+```bash
+security add-generic-password -U -s homelab-alert-poller -a mcp-key \
+  -w "$(kubectl --context live -n mcp-gateway get secret mcp-agent-alert-poller -o jsonpath='{.data.key}' | base64 -d)"
+```
+
+It still port-forwards to Alertmanager and runs `.claude/scripts/`, so it keeps using your kubeconfig for those. The diagnosis itself has no raw `kubectl`.
+
 ## Keys
 
 | Secret | Agent |
