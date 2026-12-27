@@ -35,6 +35,19 @@ aws ssm put-parameter --type SecureString \
   --name /homelab/kubernetes/live/mcp-unifi-credentials \
   --value '{"username":"<name>","password":"<password>"}'
 ```
+| `seerr` | The admin API key, acting as a limited Seerr user | That user's permissions and quota, and six listed operations |
+
+## Set up Seerr (owner)
+
+1. In Seerr, create a local user for the assistant with only the **Request** permission. Add **Auto-Approve** only if its requests should download without you approving them, and set a quota if you want a limit.
+2. Note the user's id, the number in its profile URL. Do not use id 1, which is the admin.
+3. Store the id with the API key from Settings > General:
+
+```bash
+aws ssm put-parameter --type SecureString \
+  --name /homelab/kubernetes/live/mcp-seerr-credentials \
+  --value '{"api_key":"<key>","user_id":"<id>"}'
+```
 
 ## Connect an agent
 

@@ -28,3 +28,7 @@ resources:
   - unifi-network-policy.yaml
   - unifi-authorization-policy.yaml
   - unifi-helmrelease.yaml
+  - seerr-openapi.yaml
+  - seerr-credentials.yaml
+  - seerr-network-policy.yaml
+  - seerr-canary.yaml

@@ -1,0 +1,65 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway-seerr-egress
+  namespace: mcp-gateway
+spec:
+  description: "The MCP gateway reaches Seerr"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: agentgateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: jellyseerr
+      toPorts:
+        - ports:
+            - port: "5055"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-seerr-ingress
+  namespace: media
+spec:
+  description: "Seerr accepts the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jellyseerr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "5055"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-seerr-canary-ingress
+  namespace: media
+spec:
+  description: "Seerr accepts the MCP login canary"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: jellyseerr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "5055"
+              protocol: TCP

@@ -1,0 +1,78 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-openapi-seerr
+  namespace: mcp-gateway
+data:
+  openapi.yaml: |
+    openapi: 3.0.3
+    info: {title: Seerr, version: "3.5.2"}
+    servers: [{url: /api/v1}]
+    paths:
+      /search:
+        get:
+          operationId: search
+          summary: >-
+            Search movies and TV shows by title. Each result's id is its TMDB id, and
+            mediaInfo.status shows what the library has: 2 pending, 3 processing,
+            4 partially available, 5 available. No mediaInfo means never requested.
+          parameters:
+            - {name: query, in: query, required: true, schema: {type: string}}
+            - {name: page, in: query, schema: {type: integer, minimum: 1}}
+          responses: {"200": {description: Results}}
+      /movie/{movieId}:
+        get:
+          operationId: get_movie
+          summary: Get one movie by TMDB id, with its availability and any request.
+          parameters:
+            - {name: movieId, in: path, required: true, schema: {type: integer}}
+          responses: {"200": {description: Movie}}
+      /tv/{tvId}:
+        get:
+          operationId: get_tv
+          summary: Get one TV show by TMDB id, with its seasons, availability and any request.
+          parameters:
+            - {name: tvId, in: path, required: true, schema: {type: integer}}
+          responses: {"200": {description: TV show}}
+      /request:
+        get:
+          operationId: list_requests
+          summary: >-
+            List requests, newest first. Request status is 1 pending approval, 2 approved,
+            3 declined, 4 failed, 5 completed. media.downloadStatus shows download progress.
+          parameters:
+            - {name: take, in: query, schema: {type: integer, minimum: 1, maximum: 20}}
+            - {name: skip, in: query, schema: {type: integer, minimum: 0}}
+            - name: filter
+              in: query
+              schema: {type: string, enum: [all, approved, available, pending, processing, unavailable, failed, completed]}
+          responses: {"200": {description: Requests}}
+        post:
+          operationId: request_media
+          summary: >-
+            Request a movie or TV show. This can start a download, so confirm the exact
+            title, year and seasons with the user first, and check it is not already available.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  additionalProperties: false
+                  required: [mediaType, mediaId]
+                  properties:
+                    mediaType: {type: string, enum: [movie, tv]}
+                    mediaId: {type: integer, description: The TMDB id from search}
+                    seasons:
+                      type: array
+                      items: {type: integer, minimum: 1}
+                      description: Required for TV. The season numbers to request.
+          responses: {"201": {description: Created}}
+      /request/{requestId}:
+        get:
+          operationId: get_request
+          summary: Get one request, with its status and download progress.
+          parameters:
+            - {name: requestId, in: path, required: true, schema: {type: integer}}
+          responses: {"200": {description: Request}}
