@@ -6,3 +6,4 @@ resources:
   - access-dragonfly.yaml
   - access-garage-s3.yaml
   - access-postgres.yaml
+  - access-sso.yaml

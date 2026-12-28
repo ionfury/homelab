@@ -46,6 +46,7 @@ Cross-namespace access to shared platform services uses a label-based opt-in mod
 | `access.network-policy.homelab/postgres=true` | PostgreSQL | TCP 5432 | `access-postgres-egress` |
 | `access.network-policy.homelab/dragonfly=true` | Dragonfly (Redis) | TCP 6379 | `access-dragonfly-egress` |
 | `access.network-policy.homelab/garage-s3=true` | Garage S3 | TCP 3900 | `access-garage-s3-egress` |
+| `access.network-policy.homelab/sso=true` | Authelia, through the external gateway | TCP 443 | `access-sso-egress` |
 | `access.network-policy.homelab/kube-api=true` | Kubernetes API | TCP 6443/443 | `kube-api-access` (baseline) |
 
 Each access CCNP creates an **egress** rule from the labeled namespace. The corresponding **ingress** rule lives in the platform namespace's hand-crafted CNP (e.g., `database.yaml` allows ingress on 5432 from namespaces with the postgres label).

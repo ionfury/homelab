@@ -39,3 +39,4 @@ The namespace label `network-policy.homelab/enforcement=disabled` turns enforcem
 
 - Drops: `hubble observe --verdict DROPPED --namespace <ns> --since 5m`.
 - Procedure: `docs/runbooks/network-policy-verification.md`.
+- A pod calling a hostname served by our own gateways is checked against the gateway pod, not `world`. SSO clients need `access.network-policy.homelab/sso: "true"`; anything else needs its own rule on both sides.
