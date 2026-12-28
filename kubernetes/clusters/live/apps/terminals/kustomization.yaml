@@ -8,7 +8,6 @@ resources:
   - rbac.yaml
   - api-key.yaml
   - network-policy.yaml
-  - authorization-policy.yaml
   - canary.yaml
   - helmrepository.yaml
   - helmrelease.yaml

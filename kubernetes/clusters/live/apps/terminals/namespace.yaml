@@ -1,7 +1,4 @@
 ---
-# Holds only the pods models run commands in. The service that creates them runs in ai, so
-# a workspace cannot reach it through the intra-namespace baseline.
-# Not in the mesh: the hbone-mesh baseline would let a workspace reach every mesh pod.
 apiVersion: v1
 kind: Namespace
 metadata:
