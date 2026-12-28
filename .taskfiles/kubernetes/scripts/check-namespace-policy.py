@@ -133,8 +133,7 @@ def coverage_errors(namespaces, documents):
         if name not in covered:
             errors.append(
                 f"namespace {name} has no network-policy profile in namespaces.yaml and no CiliumNetworkPolicy "
-                "under kubernetes/platform/config, so the cluster-wide baselines leave it with DNS and "
-                "intra-namespace traffic only"
+                "under kubernetes/platform/config, so the cluster-wide baselines leave it with little more than DNS"
             )
     return errors
 
