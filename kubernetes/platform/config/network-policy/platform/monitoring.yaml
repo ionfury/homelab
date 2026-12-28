@@ -98,6 +98,9 @@ spec:
         - matchLabels:
             io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: grafana
+        - matchLabels:
+            io.kubernetes.pod.namespace: kromgo
+            app.kubernetes.io/name: kromgo
       toPorts:
         - ports:
             - port: "9090"
