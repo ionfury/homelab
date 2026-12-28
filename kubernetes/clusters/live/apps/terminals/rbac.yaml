@@ -1,0 +1,33 @@
+---
+# The verbs the kubernetes backend calls, in the workspace namespace only:
+# https://github.com/open-webui/terminals/blob/v0.5.2/machines/backends/kubernetes.py
+# https://github.com/open-webui/terminals/blob/v0.5.2/machines/utils/instances.py
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: terminals
+  namespace: ai-workspaces
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, create, delete]
+  - apiGroups: [""]
+    resources: [secrets, persistentvolumeclaims]
+    verbs: [get, create, delete]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: terminals
+  namespace: ai-workspaces
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: terminals
+subjects:
+  - kind: ServiceAccount
+    name: terminals
+    namespace: ai

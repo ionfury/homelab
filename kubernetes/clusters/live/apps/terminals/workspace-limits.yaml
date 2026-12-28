@@ -1,0 +1,38 @@
+---
+# Workspace pods run as this account; they get no Kubernetes API token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: ai-workspaces
+automountServiceAccountToken: false
+---
+# Terminals sets no requests, so each workspace requests its full limit (1 CPU, 2Gi).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: workspaces
+  namespace: ai-workspaces
+spec:
+  hard:
+    pods: "5"
+    limits.cpu: "5"
+    limits.memory: 10Gi
+    persistentvolumeclaims: "20"
+    requests.storage: 100Gi
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Terminals cannot set an ephemeral-storage limit, and /tmp is on the node's disk.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: workspaces
+  namespace: ai-workspaces
+spec:
+  limits:
+    - type: Container
+      default:
+        ephemeral-storage: 4Gi
+      defaultRequest:
+        ephemeral-storage: 100Mi
