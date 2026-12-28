@@ -167,7 +167,7 @@ panels:
     link:
       title: Nodes
       url: /d/nodes
-  - title: Monthly cost
+  - title: Monthly power cost
     type: stat
     grid: [8, 26, 4, 4]
     description: UPS output power for a 730-hour month at the electricity_rate constant.
@@ -175,8 +175,8 @@ panels:
     unit: currencyUSD
     decimals: 0
     link:
-      title: Nodes
-      url: /d/nodes
+      title: Costs
+      url: /d/costs
   - title: UPS load
     type: stat
     grid: [8, 30, 4, 4]

@@ -1,6 +1,19 @@
 ---
 # https://raw.githubusercontent.com/grafana-community/helm-charts/main/charts/grafana/values.yaml
 priorityClassName: platform
+annotations:
+  reloader.stakater.com/auto: "true"
+envValueFrom:
+  AWS_BILLING_ACCESS_KEY_ID:
+    secretKeyRef:
+      name: grafana-cloudwatch-credentials
+      key: access-key-id
+      optional: true
+  AWS_BILLING_SECRET_ACCESS_KEY:
+    secretKeyRef:
+      name: grafana-cloudwatch-credentials
+      key: secret-access-key
+      optional: true
 deploymentStrategy:
   type: Recreate
 admin:
@@ -78,6 +91,16 @@ datasources:
             queries:
               - name: Requests by response code
                 query: sum by (response_code) (rate(istio_requests_total{$$$$__tags}[5m]))
+      - name: CloudWatch
+        type: cloudwatch
+        uid: cloudwatch
+        access: proxy
+        jsonData:
+          authType: keys
+          defaultRegion: us-east-1
+        secureJsonData:
+          accessKey: $AWS_BILLING_ACCESS_KEY_ID
+          secretKey: $AWS_BILLING_SECRET_ACCESS_KEY
       - name: Alertmanager
         type: alertmanager
         uid: alertmanager

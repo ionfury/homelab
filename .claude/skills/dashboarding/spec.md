@@ -44,6 +44,9 @@ A row is `{ row: <title>, y: <row> }`. A panel:
 | `range` | A shorter window for this panel than the dashboard's, such as `1h`. Grafana's time badge is hidden, so say the window in the title. Use it for TraceQL tiles, where the window cannot go in the query. |
 | `rename` | `[regex, replacement]`, or a list of them applied in turn, on series names, such as `['^(?:\{name=")?([a-z0-9-]+)[.:].*$', '$1']` to cut a span name to its service. |
 | `limit` | Tempo tables only: how many traces to fetch. Tempo returns matches, not the top ones, so a sorted table needs a limit above the matches it expects. Default 20. |
+| `cloudwatch` | A query key in place of `expr`: AWS billing `EstimatedCharges` in USD from the `cloudwatch` datasource. `{ dimensions: { ServiceName: "*" } }` splits it by service; `{}` is the account total. |
+| `reduce`, `reducer`, `math`, `hide` | Query keys for Grafana expressions across datasources: `reduce: B` with `reducer: max`, or `math: $C + $D`. `hide: true` keeps an input off the panel. Refs are `A`, `B`, ... in query order. The mock shows no data for a panel that uses these or `cloudwatch`. |
+| `calc` | Stat and bar gauge only: the reducer over the range, such as `max`. Default `lastNotNull`. |
 | `sort` | Table only: the field to sort on, descending. |
 | `rewrite` | Table only: `{ field: [regex, replacement] }`. Rewrites a column's values for display, such as a URL to its path. |
 | `coords` | Geomap only: `[latitude, longitude]` label names, such as the geoip structured metadata Alloy adds to access logs. Each log line becomes a point on a heat layer and a marker. |

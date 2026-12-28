@@ -164,6 +164,9 @@ for panel in dash.get("panels", []):
             else:
                 print(f"empty  {label}: nothing matched in 24h")
             continue
+        if uid in ("cloudwatch", "__expr__"):
+            print(f"skip   {title} {target.get('refId')}: {uid} queries are not checked")
+            continue
         if uid != "prometheus":
             red.append(f"{title} {target.get('refId')}: datasource uid {uid!r}, want 'prometheus', 'loki' or 'tempo'")
             continue

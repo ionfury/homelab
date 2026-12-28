@@ -1370,7 +1370,7 @@
     {
       "type": "stat",
       "id": 16,
-      "title": "Monthly cost",
+      "title": "Monthly power cost",
       "description": "UPS output power for a 730-hour month at the electricity_rate constant.",
       "datasource": {
         "type": "prometheus",
@@ -1400,8 +1400,8 @@
           "decimals": 0,
           "links": [
             {
-              "title": "Nodes",
-              "url": "/d/nodes"
+              "title": "Costs",
+              "url": "/d/costs"
             }
           ]
         },

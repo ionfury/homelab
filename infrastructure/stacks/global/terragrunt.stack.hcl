@@ -15,6 +15,15 @@ unit "velero_storage" {
   }
 }
 
+unit "aws_billing" {
+  source = "../../units/aws-billing"
+  path   = "aws-billing"
+
+  values = {
+    clusters = local.clusters
+  }
+}
+
 unit "pki" {
   source = "../../units/pki"
   path   = "pki"
