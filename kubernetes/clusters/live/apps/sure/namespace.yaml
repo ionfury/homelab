@@ -9,6 +9,7 @@ metadata:
     pod-security.kubernetes.io/audit: baseline
     pod-security.kubernetes.io/warn: baseline
     network-policy.homelab/profile: internal
+    access.network-policy.homelab/sso: "true"
     access.network-policy.homelab/postgres: "true"
     access.network-policy.homelab/dragonfly: "true"
     access.network-policy.homelab/garage-s3: "true"
