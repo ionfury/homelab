@@ -1,0 +1,180 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway-ingress
+  namespace: mcp-external
+spec:
+  description: "The external ingress gateway reaches the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: agentgateway
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: istio-gateway
+            gateway.networking.k8s.io/gateway-name: external
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway-mcp-grafana-egress
+  namespace: mcp-external
+spec:
+  description: "The MCP gateway reaches mcp-grafana"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: agentgateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-external
+            app.kubernetes.io/name: mcp-external
+            app.kubernetes.io/controller: mcp-grafana
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-grafana-ingress
+  namespace: mcp-external
+spec:
+  description: "mcp-grafana accepts the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-external
+            app.kubernetes.io/name: mcp-external
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentgateway-mcp-kubernetes-egress
+  namespace: mcp-external
+spec:
+  description: "The MCP gateway reaches mcp-kubernetes"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: agentgateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-external
+            app.kubernetes.io/name: mcp-external
+            app.kubernetes.io/controller: mcp-kubernetes
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-kubernetes-ingress
+  namespace: mcp-external
+spec:
+  description: "mcp-kubernetes accepts the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-kubernetes
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-external
+            app.kubernetes.io/name: mcp-external
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-grafana-egress
+  namespace: mcp-external
+spec:
+  description: "mcp-grafana reaches the Grafana API"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-grafana
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: grafana
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-external-grafana-ingress
+  namespace: monitoring
+spec:
+  description: "Grafana accepts the external mcp-grafana"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-external
+            app.kubernetes.io/name: mcp-external
+            app.kubernetes.io/controller: mcp-grafana
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-kubernetes-egress
+  namespace: mcp-external
+spec:
+  description: "mcp-kubernetes reaches the Kubernetes API"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-kubernetes
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP

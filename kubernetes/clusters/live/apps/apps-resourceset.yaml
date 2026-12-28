@@ -152,6 +152,9 @@ spec:
     - name: mcp-gateway
       path: kubernetes/clusters/live/apps/mcp-gateway
       dependsOn: [secret-generator, external-secrets-stores, canary-checker, kube-prometheus-stack-crds]
+    - name: mcp-external
+      path: kubernetes/clusters/live/apps/mcp-external
+      dependsOn: [secret-generator, canary-checker, kube-prometheus-stack-crds]
     - name: external-dns
       path: kubernetes/clusters/live/apps/external-dns
       dependsOn: [external-secrets, kube-prometheus-stack-crds]

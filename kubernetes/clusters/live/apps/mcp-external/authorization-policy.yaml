@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: agentgateway
+  namespace: mcp-external
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: agentgateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/istio-gateway/sa/external-istio"]
+      to:
+        - operation:
+            ports: ["3000"]
+    - from:
+        - source:
+            namespaces: ["monitoring"]
+      to:
+        - operation:
+            ports: ["15020"]
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mcp-grafana
+  namespace: mcp-external
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-grafana
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/mcp-external/sa/mcp-external-agentgateway"]
+      to:
+        - operation:
+            ports: ["8000"]
+    - from:
+        - source:
+            namespaces: ["monitoring"]
+      to:
+        - operation:
+            ports: ["9090"]
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/security.istio.io/authorizationpolicy_v1.json
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mcp-kubernetes
+  namespace: mcp-external
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-external
+      app.kubernetes.io/controller: mcp-kubernetes
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/mcp-external/sa/mcp-external-agentgateway"]
+      to:
+        - operation:
+            ports: ["8080"]
+    - from:
+        - source:
+            namespaces: ["monitoring"]
+      to:
+        - operation:
+            ports: ["9090"]

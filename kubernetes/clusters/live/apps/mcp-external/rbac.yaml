@@ -1,0 +1,120 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcp-external-read
+rules:
+  - apiGroups: [""]
+    resources:
+      - events
+      - namespaces
+      - persistentvolumeclaims
+      - pods
+      - services
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources:
+      - daemonsets
+      - deployments
+      - replicasets
+      - statefulsets
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources:
+      - cronjobs
+      - jobs
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources:
+      - events
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources:
+      - gateways
+      - httproutes
+    verbs: [get, list, watch]
+  - apiGroups: [source.toolkit.fluxcd.io]
+    resources:
+      - "*"
+    verbs: [get, list, watch]
+  - apiGroups: [kustomize.toolkit.fluxcd.io]
+    resources:
+      - kustomizations
+    verbs: [get, list, watch]
+  - apiGroups: [helm.toolkit.fluxcd.io]
+    resources:
+      - helmreleases
+    verbs: [get, list, watch]
+  - apiGroups: [fluxcd.controlplane.io]
+    resources:
+      - fluxinstances
+      - fluxreports
+      - resourcesets
+    verbs: [get, list, watch]
+  - apiGroups: [canaries.flanksource.com]
+    resources:
+      - canaries
+    verbs: [get, list, watch]
+  - apiGroups: [cert-manager.io]
+    resources:
+      - certificates
+    verbs: [get, list, watch]
+  - apiGroups: [external-secrets.io]
+    resources:
+      - externalsecrets
+    verbs: [get, list, watch]
+  - apiGroups: [postgresql.cnpg.io]
+    resources:
+      - clusters
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mcp-external-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mcp-external-read
+subjects:
+  - kind: ServiceAccount
+    name: mcp-external-mcp-kubernetes
+    namespace: mcp-external
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: mcp-external-logs
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods/log
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mcp-external-logs
+  namespace: flux-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mcp-external-logs
+subjects:
+  - kind: ServiceAccount
+    name: mcp-external-mcp-kubernetes
+    namespace: mcp-external
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mcp-external-logs
+  namespace: mcp-external
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: mcp-external-logs
+subjects:
+  - kind: ServiceAccount
+    name: mcp-external-mcp-kubernetes
+    namespace: mcp-external

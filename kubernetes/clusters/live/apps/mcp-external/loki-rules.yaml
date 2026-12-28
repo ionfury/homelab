@@ -1,0 +1,31 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-external-loki-rules
+  namespace: monitoring
+  labels:
+    loki_rule: ""
+data:
+  mcp-external-rules.yaml: |
+    groups:
+      - name: mcp-external-logs
+        rules:
+          - alert: McpExternalBackendFailing
+            expr: |
+              sum by (backend) (
+                count_over_time(
+                  {namespace="mcp-external", app="mcp-external"}
+                    |~ "upstream '[^']+' failed"
+                    | regexp "upstream '(?P<backend>[^']+)' failed"
+                  [15m]
+                )
+              ) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "External MCP backend {{ $labels.backend }} is failing"
+              description: >-
+                The external MCP gateway skipped {{ $labels.backend }} {{ $value }} times in the last
+                15 minutes, so agents do not see its tools. The gateway log has the reason.
+              dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=mcp-external"

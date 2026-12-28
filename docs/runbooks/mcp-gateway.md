@@ -115,6 +115,22 @@ It still port-forwards to Alertmanager and runs `.claude/scripts/`, so it keeps 
 - Revoke an agent: merge a PR that removes those entries.
 - Rotate a key: delete the Secret (owner). secret-generator creates a new value when Flux reapplies it, and Reloader restarts the gateway.
 
+## Outside dev agent
+
+An agent outside the cluster uses a separate public gateway, `https://mcp.<external_domain>/mcp` (`apps/mcp-external/`, ADR 0036). It has metrics from Grafana and a narrow read-only view of Kubernetes, nothing else. Its key does not work on the internal gateway, and internal keys do not work on it.
+
+Read the key (owner):
+
+```bash
+kubectl --context live -n mcp-external get secret mcp-agent-dev -o jsonpath='{.data.key}' | base64 -d
+```
+
+For Claude Code cloud sessions, save it in the environment's settings as a network secret for `mcp.<external_domain>`, header `Authorization`, prefix `Bearer`. The proxy adds it to requests, so the agent never sees it. Do not put it in an environment variable.
+
+- Open the logs of another namespace: add a RoleBinding in `rbac.yaml`. Anything that namespace logs becomes readable with the key.
+- Shut it off quickly: merge a PR that removes `route` from its `helmrelease.yaml`.
+- `McpExternalRejectedKeys`: many wrong keys. Check that the dev agent has the current key, then look at the callers in the external gateway's log.
+
 ## Login through Authelia instead of API keys
 
 Not done. It needs all of the following, and the first restarts Authelia:
