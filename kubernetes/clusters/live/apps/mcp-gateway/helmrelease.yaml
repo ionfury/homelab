@@ -41,9 +41,8 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
 
-    # One identity per workload: the AuthorizationPolicy for mcp-grafana names the
-    # gateway's. Both controllers set it, because app-template 4.6.2 gives a controller
-    # that omits it a nonexistent account when only one is declared.
+    # Both controllers set it, because app-template 4.6.2 gives a controller that omits
+    # it a nonexistent account when only one is declared.
     serviceAccount:
       agentgateway: { }
       mcp-grafana: { }
