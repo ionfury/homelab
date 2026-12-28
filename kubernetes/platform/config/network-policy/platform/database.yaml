@@ -73,3 +73,43 @@ spec:
               protocol: TCP
             - port: "8008"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: database-operator-ingress
+  namespace: database
+spec:
+  description: "The CNPG operator reads instance status"
+  endpointSelector: { }
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: cnpg-system
+            app.kubernetes.io/name: cloudnative-pg
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: database-canary-ingress
+  namespace: database
+spec:
+  description: "canary-checker queries the platform pooler"
+  endpointSelector:
+    matchLabels:
+      cnpg.io/poolerName: platform-pooler-rw
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

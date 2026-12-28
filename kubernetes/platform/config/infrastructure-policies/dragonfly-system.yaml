@@ -28,3 +28,21 @@ spec:
               protocol: TCP
             - port: "443"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dragonfly-operator-instances-egress
+  namespace: dragonfly-system
+spec:
+  description: "The Dragonfly operator manages instances over their admin port"
+  endpointSelector: { }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: cache
+      toPorts:
+        - ports:
+            - port: "9999"
+              protocol: TCP
