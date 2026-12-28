@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - workspace-limits.yaml
+  - rbac.yaml
+  - api-key.yaml
+  - network-policy.yaml
+  - authorization-policy.yaml
+  - canary.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml

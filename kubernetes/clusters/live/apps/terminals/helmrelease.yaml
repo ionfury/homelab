@@ -1,0 +1,150 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: terminals
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: secret-generator
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: terminals
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: terminals
+  targetNamespace: ai
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    # https://github.com/open-webui/terminals/blob/v0.5.2/README.md
+    defaultPodOptions:
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+
+    serviceAccount:
+      terminals: { }
+
+    controllers:
+      terminals:
+        type: deployment
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        serviceAccount:
+          identifier: terminals
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/open-webui/terminals
+              tag: "${terminals_version}"
+            env:
+              MACHINES_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: terminals-api-key
+                    key: api-key
+              # The operator backend needs a CRD and cluster-wide access to secrets.
+              MACHINES_BACKEND: kubernetes
+              MACHINES_KUBERNETES_NAMESPACE: ai-workspaces
+              # The only image variant that runs under the restricted pod security level.
+              MACHINES_KUBERNETES_IMAGE: "ghcr.io/open-webui/open-terminal:${open_terminal_version}"
+              MACHINES_ALLOWED_IMAGES: "ghcr.io/open-webui/open-terminal:${open_terminal_version}"
+              MACHINES_KUBERNETES_RESTRICTED: "true"
+              MACHINES_KUBERNETES_POD_SECURITY_CONTEXT: '{"fsGroup": 1001}'
+              MACHINES_KUBERNETES_LABELS: "velero.io/exclude-from-backup=true"
+              MACHINES_KUBERNETES_STORAGE_CLASS: fast-ephemeral
+              MACHINES_KUBERNETES_STORAGE_SIZE: 5Gi
+              # Caps are also the defaults for a machine that sets no limit.
+              MACHINES_MAX_CPU: "1"
+              MACHINES_MAX_MEMORY: 2Gi
+              MACHINES_MAX_STORAGE: 5Gi
+              MACHINES_IDLE_TIMEOUT_MINUTES: "30"
+              # Deletes a workspace and its files after 7 days without use.
+              MACHINES_RETENTION_PERIOD_MINUTES: "10080"
+              MACHINES_ENABLE_UI: "false"
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 3000
+                  periodSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 3000
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 3000
+                  periodSeconds: 10
+
+    service:
+      terminals:
+        controller: terminals
+        ports:
+          http:
+            port: 3000
+
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        storageClass: fast
+        globalMounts:
+          - path: /app/data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
