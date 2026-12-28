@@ -8,6 +8,9 @@ import yaml
 DS = {"type": "prometheus", "uid": "prometheus"}
 LOKI = {"type": "loki", "uid": "loki"}
 TEMPO = {"type": "tempo", "uid": "tempo"}
+CLOUDWATCH = {"type": "cloudwatch", "uid": "cloudwatch"}
+EXPRESSION = {"type": "__expr__", "uid": "__expr__"}
+MIXED = {"type": "datasource", "uid": "-- Mixed --"}
 OK = {
     "stat": "text",
     "bargauge": "#8e8e9e",
@@ -38,13 +41,47 @@ def renames(panel):
     return [rename] if rename and isinstance(rename[0], str) else rename
 
 
+def mixed(panel):
+    return any("cloudwatch" in q or "math" in q or "reduce" in q for q in queries(panel))
+
+
+def cloudwatch_target(query):
+    cloudwatch = query["cloudwatch"]
+    return {
+        "datasource": CLOUDWATCH,
+        "queryMode": "Metrics",
+        "metricQueryType": 0,
+        "metricEditorMode": 0,
+        "region": "us-east-1",
+        "namespace": "AWS/Billing",
+        "metricName": "EstimatedCharges",
+        "dimensions": {"Currency": "USD", **cloudwatch.get("dimensions", {})},
+        "statistic": "Maximum",
+        "period": "21600",
+        "matchExact": True,
+        "id": "",
+    }
+
+
 def datasource(panel):
+    if mixed(panel):
+        return MIXED
     return {"loki": LOKI, "tempo": TEMPO}.get(panel.get("datasource"), DS)
 
 
 def targets(panel):
     out = []
     for index, query in enumerate(queries(panel)):
+        hidden = {"hide": True} if query.get("hide") else {}
+        if "cloudwatch" in query:
+            out.append({**cloudwatch_target(query), "refId": chr(65 + index), **hidden})
+            continue
+        if "reduce" in query:
+            out.append({"datasource": EXPRESSION, "type": "reduce", "expression": query["reduce"], "reducer": query.get("reducer", "last"), "refId": chr(65 + index), **hidden})
+            continue
+        if "math" in query:
+            out.append({"datasource": EXPRESSION, "type": "math", "expression": query["math"], "refId": chr(65 + index), **hidden})
+            continue
         if panel.get("datasource") == "loki":
             out.append({"datasource": LOKI, "expr": query["expr"], "queryType": "range", "editorMode": "code", "refId": chr(65 + index)})
             continue
@@ -61,6 +98,7 @@ def targets(panel):
             "expr": query["expr"],
             "legendFormat": query.get("legend", ""),
             "refId": chr(65 + index),
+            **hidden,
         }
         if panel["type"] in INSTANT:
             target.update(instant=True, range=False)
@@ -106,6 +144,10 @@ def query_overrides(panel):
     return out
 
 
+def reduce_options(panel):
+    return {**REDUCE, "calcs": [panel["calc"]]} if "calc" in panel else REDUCE
+
+
 def stat(panel, fc):
     options = {
         "colorMode": "value",
@@ -115,7 +157,7 @@ def stat(panel, fc):
         "orientation": "auto",
         "wideLayout": True,
         "showPercentChange": False,
-        "reduceOptions": REDUCE,
+        "reduceOptions": reduce_options(panel),
     }
     if "size" in panel:
         options["text"] = {"valueSize": panel["size"]}
@@ -157,7 +199,7 @@ def bargauge(panel, fc):
         "sizing": "manual",
         "minVizHeight": 16,
         "maxVizHeight": 24,
-        "reduceOptions": REDUCE,
+        "reduceOptions": reduce_options(panel),
     }
 
 

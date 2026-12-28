@@ -163,6 +163,9 @@ def snapshot(spec, now):
         if "row" in panel:
             data.append(series)
             continue
+        if any("cloudwatch" in q or "math" in q or "reduce" in q for q in queries(panel)):
+            data.append(series)
+            continue
         if panel.get("datasource") == "loki":
             for index, query in enumerate(queries(panel)):
                 for labels in loki_lines(query["expr"], now - span, now):

@@ -9,6 +9,7 @@ resources:
   - alertmanager-route.yaml
   - alertmanager-canary.yaml
   - grafana-admin-secret.yaml
+  - grafana-cloudwatch-secret.yaml
   - grafana-route.yaml
   - grafana-canary.yaml
   - prometheus-route.yaml
@@ -53,6 +54,16 @@ resources:
   - maxmind-geoip-secret.yaml
   - grafana-dashboard-loki-logs.yaml
 configMapGenerator:
+  - name: grafana-dashboard-costs
+    namespace: monitoring
+    files:
+      - costs.json=dashboards/costs.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: Domains
   - name: grafana-dashboard-platform-home
     namespace: monitoring
     files:
