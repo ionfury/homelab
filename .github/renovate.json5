@@ -287,6 +287,10 @@
       "allowedVersions": "< 0.11.0"
     },
     {
+      "matchDepNames": ["github:home-operations/flate"],
+      "allowedVersions": "< 0.8.1"
+    },
+    {
       // Pin PostgreSQL to v18 major — CNPG major-version upgrades require
       // deliberate cluster rebuild or pg_upgrade, not an automatic bump.
       "matchDepNames": ["cloudnative-pg-postgresql"],
