@@ -106,7 +106,7 @@ spec:
       models:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        size: 100Gi
+        size: 150Gi
         storageClass: fast
         globalMounts:
           - path: /root/.ollama
