@@ -59,7 +59,7 @@ spec:
       networkPolicy: false
     # --- baseline: require some elevated capabilities (e.g. NET_BIND_SERVICE) ---
     - name: istio-gateway
-      dataplane: ambient
+      dataplane: standard
       security: baseline
       networkPolicy: false
     - name: garage
@@ -87,7 +87,7 @@ spec:
       security: privileged
       networkPolicy: false
     - name: monitoring
-      dataplane: ambient
+      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: spegel
