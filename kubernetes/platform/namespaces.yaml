@@ -27,7 +27,7 @@ spec:
       security: restricted
       networkPolicy: false
     - name: database
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: dragonfly-system
@@ -50,7 +50,7 @@ spec:
       security: restricted
       networkPolicy: false
     - name: cache
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: garage-system
@@ -63,7 +63,7 @@ spec:
       security: baseline
       networkPolicy: false
     - name: garage
-      dataplane: ambient
+      dataplane: standard
       security: baseline
       networkPolicy: false
     # --- privileged: require host access, BPF, privileged containers, or device access ---
@@ -83,7 +83,7 @@ spec:
       security: privileged
       networkPolicy: false
     - name: istio-system
-      dataplane: ambient
+      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: monitoring
