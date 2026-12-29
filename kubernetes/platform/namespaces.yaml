@@ -11,19 +11,19 @@ spec:
   inputs:
     # --- restricted: standard controllers with no privileged requirements ---
     - name: cert-manager
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: external-secrets
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: system
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: cnpg-system
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: database
@@ -31,22 +31,22 @@ spec:
       security: restricted
       networkPolicy: false
     - name: dragonfly-system
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: kromgo
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: external-dns
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy:
         profile: internal-egress
         enforcement: ""
       kubeApiAccess: true
     - name: oauth2-proxy
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: cache
@@ -54,7 +54,7 @@ spec:
       security: restricted
       networkPolicy: false
     - name: garage-system
-      dataplane: ambient
+      dataplane: standard
       security: restricted
       networkPolicy: false
     # --- baseline: require some elevated capabilities (e.g. NET_BIND_SERVICE) ---
@@ -68,7 +68,7 @@ spec:
       networkPolicy: false
     # --- privileged: require host access, BPF, privileged containers, or device access ---
     - name: velero
-      dataplane: ambient
+      dataplane: standard
       security: privileged
       networkPolicy:
         profile: internal-egress
@@ -100,7 +100,7 @@ spec:
       networkPolicy: false
       kubeApiAccess: true
     - name: system-upgrade
-      dataplane: ambient
+      dataplane: standard
       security: privileged
       networkPolicy: false
   resourcesTemplate: |
