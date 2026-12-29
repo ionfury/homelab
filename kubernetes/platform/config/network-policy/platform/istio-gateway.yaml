@@ -42,16 +42,6 @@ spec:
               protocol: TCP
             - port: "8443"
               protocol: TCP
-    # Allow xDS from istiod
-    - fromEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: istio-system
-      toPorts:
-        - ports:
-            - port: "15008"
-              protocol: TCP
-            - port: "15006"
-              protocol: TCP
   egress:
     # Allow traffic to backend services in cluster (all namespaces)
     - toEntities:

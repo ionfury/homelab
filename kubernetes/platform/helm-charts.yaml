@@ -147,20 +147,6 @@ spec:
         version: "${istio_version}"
         url: oci://ghcr.io/istio/release/charts
       dependsOn: [istio-base, istio-csr]
-    - name: istio-cni
-      namespace: istio-system
-      chart:
-        name: cni
-        version: "${istio_version}"
-        url: oci://ghcr.io/istio/release/charts
-      dependsOn: [istio-base, istiod]
-    - name: istio-ztunnel
-      namespace: istio-system
-      chart:
-        name: ztunnel
-        version: "${istio_version}"
-        url: oci://ghcr.io/istio/release/charts
-      dependsOn: [istio-base, istiod, istio-cni]
     - name: garage-operator
       namespace: garage-system
       chart:

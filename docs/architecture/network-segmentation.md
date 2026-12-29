@@ -19,7 +19,6 @@ Baseline CCNPs such as `dns-egress` use an **empty `endpointSelector`** to match
 | `health-probes` | Kubelet health checks and Cilium health | Uses reserved entities: health, host, remote-node, kube-apiserver |
 | `kube-api-access` | Opt-in Kubernetes API access | Requires `access.network-policy.homelab/kube-api=true` label |
 | `escape-hatch-allow-all` | Emergency bypass | Triggered by `network-policy.homelab/enforcement=disabled` |
-| `hbone-mesh` | Istio Ambient HBONE traffic | Port 15008 for namespaces with `istio.io/dataplane-mode=ambient` |
 | `bgp-peering` | BGP between nodes and external router | TCP 179, uses `${bgp_router_ip}` substitution |
 
 A CCNP cannot express "same namespace as the selected pod": an empty peer selector in a clusterwide policy matches every namespace. Traffic within a namespace is therefore not a baseline: each namespace lists the flows its pods use, by app label and pod port, in its own policies.

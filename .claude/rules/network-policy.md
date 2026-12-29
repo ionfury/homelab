@@ -22,8 +22,7 @@ Cilium denies by default. CCNPs in `baselines/` apply to every pod (DNS, probes,
 ## Gotchas
 
 - Pods in the same namespace need explicit rules on both sides, egress from the caller and ingress to the receiver, by app label and pod port. `kubernetes/clusters/live/apps/immich/network-policy.yaml` is the smallest example. A CCNP cannot express "same namespace": an empty `fromEndpoints` or `toEndpoints` selector in a clusterwide policy matches every pod in every namespace.
-- HBONE (TCP 15008) comes from `baselines/hbone-mesh.yaml`, which selects only namespaces labelled `istio.io/dataplane-mode=ambient`. Mesh traffic to or from any other namespace needs 15008 in its own CNP, or it is silently dropped.
-- A platform CNP allows DNS to kube-dns 53 UDP and TCP, the Prometheus scrape, probes from `health` and `169.254.0.0/16`, and HBONE where needed.
+- A platform CNP allows DNS to kube-dns 53 UDP and TCP, the Prometheus scrape, and probes from `health` and `169.254.0.0/16`.
 - Egress rules list explicit ports. No any-port rules, no hardcoded IPs, no explicit default-deny policies.
 - Egress the profile does not grant (another port, UDP, another namespace) is a CNP in `*-egress.yaml` next to the app, using `toFQDNs`, `toEntities` or `toEndpoints`. `kubernetes/clusters/live/apps/paperless/` has two.
 - Cilium health-probe ports and entities have broken nodes before (#172→#221, #224-#226). So has the BGP advertisement selector (#236).

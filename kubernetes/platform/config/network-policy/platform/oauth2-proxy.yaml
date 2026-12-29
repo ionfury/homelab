@@ -34,11 +34,3 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-    # To istiod (xDS for ambient mesh)
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: istio-system
-      toPorts:
-        - ports:
-            - port: "15012"
-              protocol: TCP

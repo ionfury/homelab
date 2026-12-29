@@ -22,7 +22,7 @@ variables:
     query: label_values(node_network_speed_bytes{device="bond0"}, instance)
 brief:
   - Are users getting through? Gateway traffic, 5xx and latency per gateway and per destination app, and where external clients come from.
-  - Is the mesh healthy? Istio control plane, ztunnel, and Cilium agent and operator health.
+  - Is the mesh healthy? Istio control plane, and Cilium agent and operator health.
   - What is being blocked, and is it right? WAF, auth, rate-limit and scanner rejects at the gateway, and network-policy drops by namespace.
   - Are certificates about to expire?
   - Is any node's link anywhere near saturated?
@@ -32,7 +32,7 @@ panels:
     type: stat
     grid: [0, 0, 3, 4]
     description: Gateway, Istio, Cilium, Hubble, certificate, WAF and network-policy alerts firing now.
-    query: count(ALERTS{alertstate="firing", alertname=~"Gateway.*|Istio.*|Istiod.*|Ztunnel.*|Cilium.*|Hubble.*|Certificate.*|CorazaWAF.*|NetworkPolicy.*|ExternalGateway.*"}) or vector(0)
+    query: count(ALERTS{alertstate="firing", alertname=~"Gateway.*|Istio.*|Istiod.*|Cilium.*|Hubble.*|Certificate.*|CorazaWAF.*|NetworkPolicy.*|ExternalGateway.*"}) or vector(0)
     thresholds: [[orange, 1], [red, 3]]
   - title: Gateway 5xx, 1h
     type: stat
@@ -45,8 +45,8 @@ panels:
   - title: Mesh pods not ready
     type: stat
     grid: [6, 0, 3, 4]
-    description: Missing replicas of ztunnel, Cilium, istiod, the Cilium operator, both gateways and cert-manager. Mesh health below shows which and when.
-    query: (sum(kube_daemonset_status_desired_number_scheduled{daemonset=~"ztunnel|cilium"} - kube_daemonset_status_number_ready{daemonset=~"ztunnel|cilium"}) or vector(0)) + (sum(kube_deployment_spec_replicas{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"} - kube_deployment_status_replicas_available{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"}) or vector(0))
+    description: Missing replicas of Cilium, istiod, the Cilium operator, both gateways and cert-manager. Mesh health below shows which and when.
+    query: (sum(kube_daemonset_status_desired_number_scheduled{daemonset="cilium"} - kube_daemonset_status_number_ready{daemonset="cilium"}) or vector(0)) + (sum(kube_deployment_spec_replicas{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"} - kube_deployment_status_replicas_available{deployment=~"istiod|cilium-operator|external-istio|internal-istio|cert-manager|cert-manager-istio-csr|cert-manager-webhook"}) or vector(0))
     thresholds: [[orange, 1], [red, 3]]
   - title: Policy drops
     type: stat
@@ -141,9 +141,6 @@ panels:
     grid: [0, 25, 24, 7]
     description: Each row is green when healthy and turns orange or red at the threshold its alert uses.
     queries:
-      - expr: sum(kube_daemonset_status_desired_number_scheduled{daemonset="ztunnel"} - kube_daemonset_status_number_ready{daemonset="ztunnel"})
-        legend: ztunnel pods not ready
-        thresholds: [[red, 1]]
       - expr: sum(kube_daemonset_status_desired_number_scheduled{daemonset="cilium"} - kube_daemonset_status_number_ready{daemonset="cilium"})
         legend: Cilium agents not ready
         thresholds: [[red, 1]]

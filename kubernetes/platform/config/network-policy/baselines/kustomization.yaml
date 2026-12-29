@@ -9,4 +9,3 @@ resources:
   - kube-api-access.yaml
   - health-probes.yaml
   - escape-hatch-allow-all.yaml
-  - hbone-mesh.yaml

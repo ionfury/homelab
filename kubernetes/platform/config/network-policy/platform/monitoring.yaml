@@ -50,12 +50,6 @@ spec:
             - port: "8080"
               protocol: TCP
     - fromEntities:
-        - cluster
-      toPorts:
-        - ports:
-            - port: "15008"
-              protocol: TCP
-    - fromEntities:
         - kube-apiserver
       toPorts:
         - ports:
