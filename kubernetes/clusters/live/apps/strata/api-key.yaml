@@ -1,0 +1,12 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: strata-api-key
+  namespace: ai
+  annotations:
+    secret-generator.v1.mittwald.de/autogenerate: api-key
+    secret-generator.v1.mittwald.de/encoding: hex
+    secret-generator.v1.mittwald.de/length: "64"
+type: Opaque
+data: { }

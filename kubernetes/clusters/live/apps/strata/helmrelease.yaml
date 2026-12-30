@@ -1,0 +1,132 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: strata
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: nvidia-device-plugin
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: strata
+  install:
+    createNamespace: false
+    disableWait: true
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: strata
+  targetNamespace: ai
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    disableWait: true
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    controllers:
+      strata:
+        type: deployment
+        strategy: Recreate
+
+        pod:
+          runtimeClassName: nvidia
+          terminationGracePeriodSeconds: 120
+          automountServiceAccountToken: false
+          nodeSelector:
+            nvidia.com/gpu.present: "true"
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/niko1221/strata
+              tag: "${strata_version}"
+            env:
+              FAMILY: qwen4-35b-a3b
+              MODEL: GSQ-RCO-Q4_K_S
+              CONTEXT: 32k
+              PARALLEL: "1"
+              KV: int8
+              VISION: "off"
+              STRATA_SET: ple-io=ram
+              NVIDIA_VISIBLE_DEVICES: all
+              API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: strata-api-key
+                    key: api-key
+            securityContext:
+              allowPrivilegeEscalation: false
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 64Gi
+                nvidia.com/gpu: 1
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 30
+                  failureThreshold: 360
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+
+    service:
+      strata:
+        controller: strata
+        ports:
+          http:
+            port: 8080
+
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 100Gi
+        storageClass: slow
+        labels:
+          velero.io/exclude-from-backup: "true"
+        globalMounts:
+          - path: /data
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 2Gi
+        globalMounts:
+          - path: /dev/shm

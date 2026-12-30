@@ -75,6 +75,9 @@ spec:
     - name: ollama
       path: kubernetes/clusters/live/apps/ollama
       dependsOn: [nvidia-device-plugin, ai-prereqs]
+    - name: strata
+      path: kubernetes/clusters/live/apps/strata
+      dependsOn: [nvidia-device-plugin, secret-generator, ai-prereqs]
     - name: open-webui
       path: kubernetes/clusters/live/apps/open-webui
       dependsOn: [ollama, cloudnative-pg, secret-generator, ai-prereqs]
