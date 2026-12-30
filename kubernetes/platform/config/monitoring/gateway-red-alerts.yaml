@@ -11,8 +11,7 @@ spec:
   groups:
     # ── Recording rules ───────────────────────────────────────────────────────
     # Computed once per scrape interval; alerts reference these cheap metrics.
-    # All rules pin reporter="source" — Ambient mode only produces source-side
-    # metrics from ztunnel; destination-side metrics do not exist.
+    # All rules pin reporter="source": only the gateways report these metrics.
     #
     # Each rule emits one series per (destination_workload, source_workload).
     # The SLO alerts below are generic: they consume these series and fan out
@@ -213,8 +212,7 @@ spec:
         # 60000ms threshold: jellyfin (long-lived video streams)
         # CAVEAT: the 60s bucket is correct for genuine stream latency but is NOT
         # an availability signal — an 8s upstream stall still counts as "fast".
-        # Connection wedges (response_code=0 / DC / DR, e.g. a hung ambient HBONE
-        # connect_originate tunnel) are caught by GatewayZeroResponseCode in
+        # Connection wedges (response_code=0) are caught by GatewayZeroResponseCode in
         # gateway-dataplane-alerts.yaml, not by this latency SLO.
         - record: gateway:requests_fast:rate5m
           expr: |

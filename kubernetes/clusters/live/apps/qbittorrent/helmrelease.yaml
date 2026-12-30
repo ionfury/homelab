@@ -45,11 +45,6 @@ spec:
 
         pod:
           labels:
-            # Gluetun's iptables OUTPUT DROP policy conflicts with ztunnel's
-            # DNS redirect (UDP:53 -> 15053). The VPN sidecar doesn't benefit
-            # from mesh features, so opt the pod out of ambient interception.
-            # The label is checked by Istio's CNI plugin at pod sandbox creation.
-            istio.io/dataplane-mode: none
             sidecar.istio.io/inject: "false"
           securityContext:
             fsGroup: 568

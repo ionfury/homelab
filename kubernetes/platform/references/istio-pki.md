@@ -1,6 +1,6 @@
-# Istio Mesh PKI (istio-csr)
+# Istio PKI (istio-csr)
 
-Istio mesh mTLS certificates are issued by cert-manager via [istio-csr](https://github.com/cert-manager/istio-csr), providing unified PKI management across both ingress TLS and service mesh identity.
+istiod and the Istio gateways get their certificates from cert-manager via [istio-csr](https://github.com/cert-manager/istio-csr). There is no service mesh (ADR 0034).
 
 ## Architecture
 
@@ -18,7 +18,7 @@ flowchart TD
 
         subgraph csr["istio-csr (cert-manager namespace)"]
             ISTIOD["istiod"]
-            ZTUNNEL["ztunnel"] --> SPIFFE["workload SPIFFE identities"]
+            GW["gateways"]
         end
 
         SEC --> CA --> csr
@@ -40,8 +40,7 @@ flowchart TD
 1. **ExternalSecret** pulls root CA from SSM on cluster bootstrap
 2. **CA ClusterIssuer** references the synced secret
 3. **istio-csr** replaces Istio's built-in CA (`ENABLE_CA_SERVER: "false"` in istiod)
-4. **istiod and ztunnel** request certificates from `cert-manager-istio-csr.cert-manager.svc:443`
-5. **ztunnel** (Ambient mode) authenticates with its own identity but requests certs for workloads via `caTrustedNodeAccounts`
+4. **istiod and the gateways** request certificates from `cert-manager-istio-csr.cert-manager.svc:443`
 
 ## Files
 
@@ -50,7 +49,6 @@ flowchart TD
 | `config/issuers/istio-mesh-ca/` | ExternalSecret and CA ClusterIssuer |
 | `charts/istio-csr.yaml` | istio-csr Helm values |
 | `charts/istiod.yaml` | Disabled built-in CA, points to istio-csr |
-| `charts/istio-ztunnel.yaml` | CA address for Ambient mode |
 
 ## Bootstrap
 

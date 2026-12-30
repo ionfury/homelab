@@ -25,7 +25,7 @@ spec:
         - ports:
             - port: "10250"
               protocol: TCP
-    # Allow istio-csr certificate requests from istiod, ztunnel, and gateways
+    # Allow istio-csr certificate requests from istiod and gateways
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: istio-system

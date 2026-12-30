@@ -10,24 +10,9 @@ metadata:
 spec:
   groups:
     # ── Data-plane request failures ───────────────────────────────────────────
-    # Covers BOTH the external and internal Istio gateways generically, grouped
-    # by destination_workload — no hard-coded per-app list. Ambient mode only
-    # emits source-side telemetry, so every rule pins reporter="source" and
-    # source_workload to the gateway deployments.
-    #
-    # WHY response_code="0" matters: Istio's default Envoy stats matcher strips
-    # the internal `connect_originate` cluster stats, so a wedged HBONE tunnel
-    # (gateway → ztunnel) is invisible to per-cluster Envoy metrics. The only
-    # in-mesh signal is istio_requests_total with response_code=0 / connection
-    # response_flags. This is the failure mode behind the Jellyfin outage and
-    # upstream istio/istio#60074 + #60767 (stale connect_originate pool; only a
-    # gateway restart clears it). The black-box CanaryCheckFailure alert is the
-    # complementary probe.
+    # Covers both Istio gateways, grouped by destination_workload.
     - name: gateway.traffic
       rules:
-        # Zero-response-code wedge — primary detector for the connect_originate
-        # stall. A meaningful rate of code=0 (no upstream bytes) on a route that
-        # otherwise carries traffic means the HBONE tunnel is hung.
         - alert: GatewayZeroResponseCode
           expr: |
             (
@@ -55,10 +40,8 @@ spec:
             description: >-
               More than 10% of requests from {{ $labels.source_workload }} to
               {{ $labels.destination_workload }} are completing with response_code=0
-              (no upstream bytes). This is the signature of a wedged Istio ambient
-              HBONE tunnel in the gateway's connect_originate connection pool
-              (istio/istio#60074, #60767). The only known remediation is restarting
-              the affected gateway pods. Confirm with the CanaryCheckFailure probe.
+              (no upstream bytes). Check the destination pod and the gateway logs, and
+              confirm with the CanaryCheckFailure probe.
 
         # Upstream connection failures — UC/UF/UO/URX only. DC/DR are deliberately
         # excluded here because normal client-aborted streams (e.g. Jellyfin video
@@ -85,7 +68,7 @@ spec:
               Over 20% of requests to {{ $labels.destination_workload }} are failing
               with upstream connection flags (UC/UF/UO/URX) for 10 minutes. Indicates
               the upstream is unreachable, overloaded (circuit break), or exhausting
-              retries. Check the destination pod health and the ztunnel on its node.
+              retries. Check the destination pod health.
 
         # No healthy upstream (503 UH) — endpoints exist but all unhealthy.
         - alert: GatewayNoHealthyUpstream

@@ -178,8 +178,7 @@ spec:
               kubectl get pods -A -o json | jq -r '.items[] |
                 select(.spec.volumes[]?.projected.sources[]?.serviceAccountToken.audience? == "istio-ca") |
                 "\(.metadata.creationTimestamp)  \(.metadata.namespace)/\(.metadata.name)"' | sort
-              Then: kubectl rollout restart ds/ztunnel -n istio-system
-              And: kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
+              Then: kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
 
         - alert: IstioCsrAuthFailureCritical
           expr: |
@@ -204,8 +203,7 @@ spec:
               kubectl get pods -A -o json | jq -r '.items[] |
                 select(.spec.volumes[]?.projected.sources[]?.serviceAccountToken.audience? == "istio-ca") |
                 "\(.metadata.creationTimestamp)  \(.metadata.namespace)/\(.metadata.name)"' | sort
-              Then: kubectl rollout restart ds/ztunnel -n istio-system
-              And: kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
+              Then: kubectl rollout restart deploy/external-istio deploy/internal-istio -n istio-gateway
 
         - alert: IstioCsrTokenRejectionHigh
           expr: |

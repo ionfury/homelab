@@ -81,9 +81,6 @@ spec:
             - key: io.cilium.k8s.namespace.labels.access.network-policy.homelab/sso
               operator: In
               values: ["true"]
-        - matchLabels:
-            io.kubernetes.pod.namespace: monitoring
-            app.kubernetes.io/name: grafana
       toPorts:
         - ports:
             - port: "443"

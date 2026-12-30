@@ -21,7 +21,6 @@ data:
     # HTTP: reverse-proxy trust for istio gateway
     http:
       use_x_forwarded_for: true
-      # Trust the pod CIDR — istio ztunnel/gateway pods originate requests from this range
       trusted_proxies:
         - ${cluster_pod_subnet}
 
