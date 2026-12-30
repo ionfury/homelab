@@ -226,9 +226,6 @@ dashboards:
     istio-performance:
       url: https://raw.githubusercontent.com/istio/istio/master/manifests/addons/dashboards/istio-performance-dashboard.json
       datasource: Prometheus
-    istio-ztunnel:
-      url: https://raw.githubusercontent.com/istio/istio/master/manifests/addons/dashboards/ztunnel-dashboard.gen.json
-      datasource: Prometheus
     istio-wasm-extensions:
       url: https://raw.githubusercontent.com/istio/istio/master/manifests/addons/dashboards/istio-extension-dashboard.json
       datasource: Prometheus

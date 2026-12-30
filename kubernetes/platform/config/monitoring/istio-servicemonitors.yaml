@@ -23,26 +23,6 @@ spec:
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
-  name: ztunnel
-  namespace: monitoring
-  labels:
-    release: kube-prometheus-stack
-spec:
-  namespaceSelector:
-    matchNames:
-      - istio-system
-  selector:
-    matchLabels:
-      app: ztunnel
-  podMetricsEndpoints:
-    - port: "15020"
-      path: /stats/prometheus
-      interval: 30s
----
-# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/podmonitor_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
   name: external-istio-gateway
   namespace: monitoring
   labels:
@@ -77,24 +57,4 @@ spec:
   podMetricsEndpoints:
     - port: http-envoy-prom
       path: /stats/prometheus
-      interval: 30s
----
-# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/podmonitor_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: istio-cni
-  namespace: monitoring
-  labels:
-    release: kube-prometheus-stack
-spec:
-  namespaceSelector:
-    matchNames:
-      - istio-system
-  selector:
-    matchLabels:
-      k8s-app: istio-cni-node
-  podMetricsEndpoints:
-    - port: "15014"
-      path: /metrics
       interval: 30s

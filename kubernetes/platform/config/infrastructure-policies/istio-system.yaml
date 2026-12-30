@@ -9,7 +9,7 @@ spec:
   description: "Allow Istio control plane: xDS to data plane, K8s API, webhook traffic"
   endpointSelector: { }
   ingress:
-    # Allow xDS requests from data plane (ztunnel in kube-system, waypoints)
+    # Allow xDS requests from the gateways
     - fromEntities:
         - cluster
       toPorts:
@@ -51,46 +51,11 @@ spec:
               protocol: TCP
             - port: "443"
               protocol: TCP
-    # Allow HBONE tunnel traffic to data plane pods
-    - toEntities:
-        - cluster
-      toPorts:
-        - ports:
-            # HBONE tunnel port
-            - port: "15008"
-              protocol: TCP
-            # ztunnel inbound plaintext
-            - port: "15006"
-              protocol: TCP
-            # ztunnel outbound
-            - port: "15001"
-              protocol: TCP
-    # Allow certificate requests to istio-csr (ztunnel requests workload certs)
+    # Allow certificate requests to istio-csr
     - toEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: cert-manager
       toPorts:
         - ports:
             - port: "6443"
-              protocol: TCP
----
-# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: ztunnel-istiod-egress
-  namespace: istio-system
-spec:
-  description: "ztunnel reaches istiod for xDS"
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: ztunnel
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: istio-system
-            app.kubernetes.io/name: istiod
-      toPorts:
-        - ports:
-            - port: "15012"
               protocol: TCP
