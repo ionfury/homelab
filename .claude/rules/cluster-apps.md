@@ -29,8 +29,6 @@ Replicas and their source allowlists are checked by `task k8s:validate`.
 - Live ResourceSet templates hardcode `kind: OCIRepository` in `sourceRef`. A `${source_kind}` there hides app and config changes from the flate diff (`.claude/rules/flate.md`).
 - Routes use `parentRefs` to `internal` or `external` with `namespace: istio-gateway`. The HTTP-to-HTTPS redirect and wildcard certificates are platform-managed; do not add redirect routes or certificates.
 - Velero exclusion is the label `velero.io/exclude-from-backup: "true"`, not an annotation (#1020, #1023). Bulk media PVCs carry it.
-- Do not label a new namespace `istio.io/dataplane-mode: ambient`. The mesh is being retired (ADR 0034), and it hides real ports from Cilium.
-- Until then, the Istio ambient opt-out for VPN pods is the label `istio.io/dataplane-mode: none` (#428, #433, #438).
 - Memory limits are generous; no CPU limits unless a workload abuses CPU (#201).
 - Check the probe path and Host header against the app's docs (#270, #384, #695, #2120).
 

@@ -124,7 +124,6 @@ The network is segmented with VLANs; one segment (`citadel`) is dedicated to Kub
 Networking is handled via Unifi. Cluster nodes live in a dedicated subnet with static MAC-based assignments; each cluster gets its own pod CIDR.
 
 - **CNI**: [Cilium](https://cilium.io/) with kube-proxy replacement and enforced `CiliumNetworkPolicy` — application namespaces opt into network profiles via labels, and unlabeled pods get no connectivity
-- **Service mesh**: [Istio ambient mesh](https://istio.io/latest/docs/ambient/) with mTLS; the mesh CA is shared across clusters via AWS SSM for cross-cluster trust, with [istio-csr](https://cert-manager.io/docs/usage/istio-csr/) bridging certificate issuance to cert-manager
 - **Ingress**: Gateway API via Istio gateways, with dedicated internal and external entry points
 - **DNS**: external-dns manages records; internal and external domains are split per cluster
 
@@ -163,7 +162,7 @@ Core platform components:
 
 | Concern | Components |
 |---------|-----------|
-| Networking | Cilium, Istio (ambient), Gateway API, external-dns |
+| Networking | Cilium, Istio (gateways), Gateway API, external-dns |
 | Storage | Longhorn (block), Garage (S3-compatible object) |
 | Data | CloudNative-PG (Postgres), Dragonfly (Redis-compatible cache) |
 | Observability | kube-prometheus-stack, Grafana, Loki, Alloy, canary-checker, kromgo, hardware exporters (IPMI, SNMP, SMART, DCGM) |
@@ -188,7 +187,6 @@ Talos and Kubernetes upgrades are executed *from within the cluster* by [Tuppr](
 - PodSecurity profiles (`restricted`/`baseline`/`privileged`) enforced per namespace
 - Default-deny network posture: namespaces opt into connectivity via policy profiles
 - SSO via Authelia backed by LLDAP, fronting internal services
-- mTLS everywhere via Istio ambient mesh
 
 ## Workloads
 

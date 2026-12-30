@@ -11,96 +11,75 @@ spec:
   inputs:
     # --- restricted: standard controllers with no privileged requirements ---
     - name: cert-manager
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: external-secrets
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: system
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: cnpg-system
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: database
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: dragonfly-system
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: kromgo
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: external-dns
-      dataplane: standard
       security: restricted
       networkPolicy:
         profile: internal-egress
         enforcement: ""
       kubeApiAccess: true
     - name: oauth2-proxy
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: cache
-      dataplane: standard
       security: restricted
       networkPolicy: false
     - name: garage-system
-      dataplane: standard
       security: restricted
       networkPolicy: false
     # --- baseline: require some elevated capabilities (e.g. NET_BIND_SERVICE) ---
     - name: istio-gateway
-      dataplane: standard
       security: baseline
       networkPolicy: false
     - name: garage
-      dataplane: standard
       security: baseline
       networkPolicy: false
     # --- privileged: require host access, BPF, privileged containers, or device access ---
     - name: velero
-      dataplane: standard
       security: privileged
       networkPolicy:
         profile: internal-egress
         enforcement: ""
       kubeApiAccess: true
     - name: kube-system
-      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: longhorn-system
-      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: istio-system
-      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: monitoring
-      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: spegel
-      dataplane: standard
       security: privileged
       networkPolicy: false
     - name: gpu-system
-      dataplane: standard
       security: privileged
       networkPolicy: false
       kubeApiAccess: true
     - name: system-upgrade
-      dataplane: standard
       security: privileged
       networkPolicy: false
   resourcesTemplate: |
@@ -119,7 +98,6 @@ spec:
         <<- end >>
       <<- end >>
       labels:
-        istio.io/dataplane-mode: << inputs.dataplane >>
         <<- if inputs.networkPolicy >>
         <<- if inputs.networkPolicy.profile >>
         network-policy.homelab/profile: << inputs.networkPolicy.profile >>
