@@ -45,16 +45,17 @@ metadata:
   name: media-qbittorrent-egress
   namespace: media
 spec:
-  # Unrestricted world egress for Gluetun VPN sidecar to establish OpenVPN tunnel
-  # to NordVPN servers. The kill switch within Gluetun ensures torrent traffic only
-  # flows through the VPN tunnel.
-  description: "qBittorrent Gluetun VPN sidecar egress to NordVPN servers"
+  description: "qBittorrent Gluetun VPN sidecar: WireGuard tunnel to NordVPN servers"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: qbittorrent
   egress:
     - toEntities:
         - world
+      toPorts:
+        - ports:
+            - port: "51820"
+              protocol: UDP
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2

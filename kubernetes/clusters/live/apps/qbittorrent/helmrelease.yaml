@@ -46,6 +46,11 @@ spec:
         pod:
           labels:
             sidecar.istio.io/inject: "false"
+          dnsPolicy: None
+          dnsConfig:
+            nameservers:
+              - 103.86.96.100
+              - 103.86.99.100
           securityContext:
             fsGroup: 568
             fsGroupChangePolicy: OnRootMismatch
@@ -70,7 +75,7 @@ spec:
               SERVER_CATEGORIES: P2P
               DNS_KEEP_NAMESERVER: "on"
               DOT: "off"
-              FIREWALL_OUTBOUND_SUBNETS: "172.18.0.0/16,172.19.0.0/16,192.168.10.0/24"
+              FIREWALL_OUTBOUND_SUBNETS: "172.18.0.0/16,192.168.10.0/24"
               FIREWALL_INPUT_PORTS: "8080,8090,9999"
               HEALTH_SERVER_ADDRESS: "0.0.0.0:9999"
             securityContext:
