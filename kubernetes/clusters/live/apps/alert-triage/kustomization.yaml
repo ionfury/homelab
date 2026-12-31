@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - secrets.yaml
+  - data-pvc.yaml
+  - network-policy.yaml
+  - canary.yaml
+  - prometheus-rules.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml
+configMapGenerator:
+  - name: alert-triage-src
+    namespace: alert-triage
+    files:
+      - src/agent.py
+      - src/discord.py
+      - src/main.py
+      - src/mcp.py
+      - src/store.py
+      - src/tools.py
+      - src/system.txt
+      - src/note.txt
+      - src/resolution.txt
+      - src/brief.txt
+    options:
+      disableNameSuffixHash: true

@@ -155,6 +155,9 @@ spec:
     - name: mcp-gateway
       path: kubernetes/clusters/live/apps/mcp-gateway
       dependsOn: [secret-generator, external-secrets-stores, canary-checker, kube-prometheus-stack-crds]
+    - name: alert-triage
+      path: kubernetes/clusters/live/apps/alert-triage
+      dependsOn: [strata, mcp-gateway, secret-generator, external-secrets-stores, canary-checker, kube-prometheus-stack-crds]
     - name: external-dns
       path: kubernetes/clusters/live/apps/external-dns
       dependsOn: [external-secrets, kube-prometheus-stack-crds]

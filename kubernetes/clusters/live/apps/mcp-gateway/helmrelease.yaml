@@ -89,6 +89,12 @@ spec:
                   secretKeyRef:
                     name: mcp-agent-alert-poller
                     key: key
+              # In-cluster alert triage.
+              MCP_KEY_TRIAGE:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-triage
+                    key: key
               # Household assistant.
               MCP_KEY_HOUSEHOLD:
                 valueFrom:
@@ -177,6 +183,8 @@ spec:
               # The generic API tool would reach any Grafana endpoint.
               - --disable-api
               - --enabled-tools=search,datasource,prometheus,loki,dashboard,folder,alerting,annotations,navigation,examples
+              - --max-loki-log-limit=500
+              - --max-loki-response-bytes=524288
               - --usage-stats=disabled
               - --metrics
               - --metrics-address=0.0.0.0:9090

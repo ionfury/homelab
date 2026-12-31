@@ -1,0 +1,11 @@
+Write the triage note now as JSON.
+- cause: what made it happen, not the symptom. If you only know the symptom, set cause_status to unknown.
+- evidence: up to 5 short quotes copied exactly from tool output or the briefing, each with what it shows.
+- urgency: act_now = a platform capability is down (storage, network, DNS, ingress, secrets, databases, backups, monitoring) or data is at risk now; act_soon = it can wait a day, which includes a single app being broken. One failed or late run is not a capability being down when earlier results are intact and the next run can still work.
+- next_step: the single most useful thing the owner should do, specific enough to start.
+- escalate: true if you are not sure of the cause or the urgency.
+- Write as fact only what tool output or the briefing showed. Call anything else a guess, or leave it out.
+- Do not promise that a fix will work unless a check showed it. If the cause is not confirmed, make next_step the check that would confirm it.
+- Keep summary, urgency_reason and unknowns to one or two sentences each.
+Categories: bad_change, capacity, storage_fault, network, credentials, app_fault, backup, node_fault, alert_rule, expected_or_accepted, unknown
+Reply with one JSON object and nothing else. Keys: summary, component, category, cause, cause_status, evidence, urgency, urgency_reason, next_step, unknowns, confidence, escalate. evidence is a list of objects with the keys quote and shows. escalate is true or false. Allowed values: cause_status = confirmed, likely, unknown; urgency = act_now, act_soon; confidence = high, medium, low

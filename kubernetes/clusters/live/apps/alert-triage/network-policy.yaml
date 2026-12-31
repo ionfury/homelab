@@ -1,0 +1,169 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alert-triage-alertmanager-egress
+  namespace: alert-triage
+spec:
+  description: "Alert triage reaches Alertmanager"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-triage
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager-alert-triage-ingress
+  namespace: monitoring
+spec:
+  description: "Alertmanager accepts alert triage"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: alert-triage
+            app.kubernetes.io/name: alert-triage
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alert-triage-strata-egress
+  namespace: alert-triage
+spec:
+  description: "Alert triage reaches the model server"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-triage
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: strata
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: strata-alert-triage-ingress
+  namespace: ai
+spec:
+  description: "The model server accepts alert triage"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: strata
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: alert-triage
+            app.kubernetes.io/name: alert-triage
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alert-triage-mcp-gateway-egress
+  namespace: alert-triage
+spec:
+  description: "Alert triage reaches the MCP gateway"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-triage
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: mcp-gateway
+            app.kubernetes.io/name: mcp-gateway
+            app.kubernetes.io/controller: agentgateway
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-alert-triage-ingress
+  namespace: mcp-gateway
+spec:
+  description: "The MCP gateway accepts alert triage"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-gateway
+      app.kubernetes.io/controller: agentgateway
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: alert-triage
+            app.kubernetes.io/name: alert-triage
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alert-triage-internet-egress
+  namespace: alert-triage
+spec:
+  description: "Alert triage posts to Discord and clones the public repository"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-triage
+  egress:
+    - toFQDNs:
+        - matchName: discord.com
+        - matchName: github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alert-triage-canary-ingress
+  namespace: alert-triage
+spec:
+  description: "Alert triage accepts the health canary"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-triage
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: canary-checker
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

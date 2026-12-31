@@ -32,6 +32,7 @@ resources:
   - kromgo-recording-rules.yaml
   - flux-podmonitor.yaml
   - flux-alerts.yaml
+  - flux-loki-rules.yaml
   - alloy-alerts.yaml
   - hardware-monitoring-secrets.yaml
   - hardware-monitoring-scrape.yaml

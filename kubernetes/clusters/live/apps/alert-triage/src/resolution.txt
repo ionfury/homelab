@@ -1,0 +1,6 @@
+Now decide how this alert gets closed. The cluster must have zero firing alerts, so doing nothing or waiting is not an option. Answer these in order, then choose:
+1. Did a check show the system is healthy and the rule is wrong for it? Then fix_alert.
+2. Is the alert right, but the lasting fix needs hardware or infrastructure the owner does not have yet? Then silence.
+3. Otherwise fix_cause, which includes cleaning up leftovers.
+resolution_reason: one or two sentences, using only what the investigation showed.
+Reply with one JSON object and nothing else. Keys: resolution, resolution_reason. Allowed values: resolution = fix_cause, fix_alert, silence
