@@ -23,7 +23,7 @@ spec:
   interval: 10m
   maxHistory: 3
   releaseName: qbittorrent
-  targetNamespace: media
+  targetNamespace: vpn
   uninstall:
     keepHistory: false
   upgrade:
@@ -58,6 +58,34 @@ spec:
               type: RuntimeDefault
 
         initContainers:
+          copy-config:
+            image:
+              repository: busybox
+              # renovate: datasource=docker depName=busybox
+              tag: "1.38.0"
+            command:
+              - sh
+              - -ec
+              - |
+                [ -f /config/.copied-from-media ] && exit 0
+                [ -n "$(ls -A /old-config)" ]
+                cp -a /old-config/. /config/
+                sync
+                touch /config/.copied-from-media
+            securityContext:
+              runAsUser: 568
+              runAsGroup: 568
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
           gluetun:
             restartPolicy: Always
             image:
@@ -257,6 +285,16 @@ spec:
           qbittorrent:
             app:
               - path: /config
+            copy-config:
+              - path: /config
+      config-old:
+        type: persistentVolumeClaim
+        existingClaim: qbittorrent-config-old
+        advancedMounts:
+          qbittorrent:
+            copy-config:
+              - path: /old-config
+                readOnly: true
       qbittorrent-downloads:
         type: persistentVolumeClaim
         existingClaim: qbittorrent-downloads

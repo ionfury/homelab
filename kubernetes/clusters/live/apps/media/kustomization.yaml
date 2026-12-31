@@ -14,7 +14,7 @@ resources:
   - secrets.yaml
   - network-policy.yaml
   - nordvpn-credentials.yaml
-  - nordvpn-wireguard-credentials.yaml
+  - qbittorrent-alias-service.yaml
   - jellyfin-exporter-api-token.yaml
   - recyclarr-config.yaml
   - db-credentials.yaml

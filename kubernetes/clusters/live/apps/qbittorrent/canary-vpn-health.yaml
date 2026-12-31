@@ -4,11 +4,11 @@ apiVersion: canaries.flanksource.com/v1
 kind: Canary
 metadata:
   name: http-check-qbittorrent-vpn
-  namespace: media
+  namespace: vpn
 spec:
   schedule: "@every 1m"
   http:
     - name: gluetun-vpn-health
-      url: http://qbittorrent.media.svc.cluster.local:9999/
+      url: http://qbittorrent.vpn.svc.cluster.local:9999/
       responseCodes: [200]
       thresholdMillis: 5000

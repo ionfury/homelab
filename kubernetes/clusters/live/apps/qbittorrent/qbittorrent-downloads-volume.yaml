@@ -1,0 +1,45 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vpn-qbittorrent-downloads
+spec:
+  capacity:
+    storage: 250Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: fast-ephemeral
+  volumeMode: Filesystem
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: qbittorrent-downloads
+    namespace: vpn
+  csi:
+    driver: driver.longhorn.io
+    fsType: xfs
+    volumeHandle: pvc-e67f6412-d1fb-43c2-9d17-3b3812b3d5f9
+    volumeAttributes:
+      fsType: xfs
+      numberOfReplicas: "1"
+      staleReplicaTimeout: "30"
+      dataLocality: best-effort
+      diskSelector: fast
+      share: "true"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qbittorrent-downloads
+  namespace: vpn
+  labels:
+    velero.io/exclude-from-backup: "true"
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: fast-ephemeral
+  volumeName: vpn-qbittorrent-downloads
+  resources:
+    requests:
+      storage: 250Gi
