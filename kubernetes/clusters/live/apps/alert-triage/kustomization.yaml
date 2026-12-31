@@ -24,5 +24,6 @@ configMapGenerator:
       - src/system.txt
       - src/note.txt
       - src/resolution.txt
+      - src/brief.txt
     options:
       disableNameSuffixHash: true

@@ -22,9 +22,6 @@ REOPEN_SECONDS = 86400
 POST_AGE_SECONDS = 13 * 3600
 MAX_ATTEMPTS = 2
 VOLATILE = {"uid", "instance", "container_id", "id", "image_id", "key", "endpoint", "job", "service", "metrics_path", "prometheus", "severity"}
-RESOLUTIONS = {"fix_cause": "Fix the cause", "fix_alert": "Correct the alert rule", "silence": "Silence, because the fix is blocked"}
-QUOTES = {"exact": "✅", "reworded": "✏️ reworded:", "unknown": "❓ has numbers I never read:"}
-STATUS = {"confirmed": "confirmed by the model", "likely": "likely", "unknown": "not found"}
 log = logging.getLogger("triage")
 
 
@@ -97,7 +94,7 @@ class Service:
                 if i["closed"]:
                     self.store.update(i["id"], closed=None, missing_since=None)
                     if i["thread"]:
-                        self.discord.post("This alert is firing again. I won't investigate it a second time within a day; the note above still stands.", i["thread"])
+                        self.discord.post("🔁 Firing again. The action above still stands.", i["thread"])
                 elif i["missing_since"]:
                     self.store.update(i["id"], missing_since=None)
             elif i["closed"] is None and now - i["created"] > POLL_SECONDS:
@@ -128,12 +125,11 @@ class Service:
                 i["thread"] = self.discord.thread(i["host"], thread_name(i))
                 self.store.update(i["id"], thread=i["thread"])
             if not i["message"]:
-                i["message"] = self.discord.post(headline(i), i["thread"])
+                i["message"] = self.discord.post(answer(i), i["thread"])
                 self.store.update(i["id"], message=i["message"])
             if i["state"] == "answered":
                 for emoji in ("👍", "👎"):
                     self.discord.react(i["message"], emoji, i["thread"])
-                self.discord.post_long(details(i), i["thread"])
             self.store.update(i["id"], announced=1)
 
     def work_once(self):
@@ -189,53 +185,24 @@ class Service:
         return "\n".join(lines) + "\n"
 
 
+def icon(note):
+    return "🔴" if note["urgency"] == "act_now" else "🟡"
+
+
 def thread_name(incident):
     note = json.loads(incident["result"])["note"]
+    return f"{icon(note)} {note['action']}" if note else f"⚠️ No triage: {incident['name']}"
+
+
+def answer(incident):
+    result = json.loads(incident["result"])
+    note = result["note"]
     if not note:
-        return f"⚠️ No triage: {incident['name']}"
-    unsure = " (unsure)" if doubtful(note) else ""
-    return f"{'🔴 Act now' if note['urgency'] == 'act_now' else '🟡 Can wait'}{unsure}: {note['summary']}"
-
-
-def unknown_quotes(note):
-    return sum(e.get("match") == "unknown" for e in note["evidence"])
-
-
-def doubtful(note):
-    return not note["evidence"] or unknown_quotes(note) or note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
-
-
-def headline(incident):
-    title = f"**{incident['name']}** {incident['scope']}"
-    result = json.loads(incident["result"])
-    if incident["state"] == "failed":
-        return f"⚠️ {title}\n**No triage.** {result['error'][:600]}\nPlease look at this one yourself."
-    note = result["note"]
-    urgency = "🔴 **Act now**" if note["urgency"] == "act_now" else "🟡 **Can wait**"
-    lines = [f"{urgency} · {title}", f"**Cause ({STATUS[note['cause_status']]}):** {note['cause'][:700]}", f"**Next step:** {note['next_step'][:600]}"]
-    if doubtful(note):
-        lines.append("⚠️ I'm not sure about this one. Check the evidence below first.")
-    if not note["evidence"]:
-        lines.append("⚠️ No evidence quoted.")
-    elif unknown_quotes(note):
-        lines.append(f"⚠️ {unknown_quotes(note)} of {len(note['evidence'])} quotes contain numbers I never read.")
-    lines.append(f"-# Unproven test model, {result['seconds'] / 60:.1f} min. React 👍 or 👎, and reply here if it's wrong.")
-    return "\n".join(lines)
-
-
-def details(incident):
-    result = json.loads(incident["result"])
-    note = result["note"]
-    lines = [note["summary"], "", "**Evidence**"]
-    for e in note["evidence"]:
-        mark = QUOTES.get(e.get("match"), "•")
-        quote = e["quote"].replace("`", "'").replace("\n", " ")[:500]
-        lines += [f"{mark} `{quote}`", f"-# {e['shows'][:400]}"]
-    lines += ["", f"**Why this urgency:** {note['urgency_reason']}", f"**How to close it:** {RESOLUTIONS[note['resolution']]}. {note['resolution_reason']}",
-              f"**Still unknown:** {note['unknowns'] or 'nothing listed'}"]
-    links = sorted({a["dashboard"] for a in json.loads(incident["alerts"]) if a.get("dashboard")})
-    lines += [f"**Dashboard:** {link}" for link in links[:2]]
-    lines.append(f"-# Incident {incident['id']}, {result['calls']} checks, confidence {note['confidence']}")
+        return f"⚠️ **Look at this one yourself.**\n{result['error'][:200]}"
+    lines = [f"{icon(note)} **{note['action']}**", note["why"]]
+    if any(e["match"] == "unknown" for e in note["evidence"]):
+        lines.append("⚠️ Its evidence contains numbers it never read.")
+    lines.append("-# 👍 👎 or reply with the real cause")
     return "\n".join(lines)
 
 

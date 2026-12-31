@@ -23,6 +23,8 @@ NOTE = {
 FACT = re.compile(r"[a-z0-9][a-z0-9_.:/@+-]*[a-z0-9]|[0-9]")
 NUMBER = re.compile(r"\d+(?:\.\d+)?(?:e[+-]?\d+)?")
 RESOLUTION = {"resolution": ["fix_cause", "fix_alert", "silence"], "resolution_reason": str}
+BRIEF = {"action": str, "why": str}
+LIMITS = {"action": 95, "why": 130}
 
 
 class OutOfTime(Exception):
@@ -90,7 +92,10 @@ def parse(text, fields):
             raise ValueError(f"{key} has the wrong type")
         if kind is str and not isinstance(answer[key], str):
             answer[key] = json.dumps(answer[key])
-    for key in ("cause", "next_step"):
+    for key, limit in LIMITS.items():
+        if key in fields and len(answer[key]) > limit:
+            raise ValueError(f"{key} is longer than {limit} characters")
+    for key in ("cause", "next_step", "action", "why"):
         if key in fields and sum(c.isalpha() for c in answer[key]) < 5:
             raise ValueError(f"{key} is empty")
     return answer
@@ -105,6 +110,19 @@ def ask(model, messages, fields):
         except ValueError as e:
             problem = str(e)
     raise RuntimeError(f"The model did not give a usable answer: {problem}")
+
+
+def shorten(text, limit):
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit - 1].rsplit(" ", 1)[0] + "…"
+
+
+def brief(model, messages, note):
+    messages = messages + [{"role": "user", "content": prompt("brief").strip()}]
+    try:
+        return ask(model, messages, BRIEF)
+    except (OutOfTime, RuntimeError):
+        return {"action": shorten(note["next_step"], LIMITS["action"]), "why": shorten(note["cause"], LIMITS["why"])}
 
 
 def plain(text):
@@ -145,8 +163,11 @@ def investigate(alerts, gateway, repo, model_url, model_key):
         note = ask(model, messages, NOTE)
         messages.append({"role": "assistant", "content": json.dumps(note)})
         messages.append({"role": "user", "content": prompt("resolution").strip()})
-        note.update(ask(model, messages, RESOLUTION))
+        resolution = ask(model, messages, RESOLUTION)
+        note.update(resolution)
         check_quotes(note, messages[:-3])
+        messages.append({"role": "assistant", "content": json.dumps(resolution)})
+        note.update(brief(model, messages, note))
         result["note"] = note
     except (OutOfTime, RuntimeError) as e:
         result["error"] = str(e)
