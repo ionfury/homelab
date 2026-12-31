@@ -31,3 +31,16 @@ spec:
             dashboard_url: "https://grafana.${internal_domain}/d/media"
             summary: "SABnzbd is paused"
             description: "SABnzbd has been paused for more than 15 minutes. Downloads are stalled and require manual intervention to resume."
+        - alert: SabnzbdDownloadsFilling
+          expr: |
+            max by (persistentvolumeclaim) (
+              kubelet_volume_stats_used_bytes{namespace="media", persistentvolumeclaim="sabnzbd-downloads"}
+              / kubelet_volume_stats_capacity_bytes{namespace="media", persistentvolumeclaim="sabnzbd-downloads"}
+            ) > 0.8
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/media"
+            summary: "SABnzbd download volume is {{ $value | humanizePercentage }} full"
+            description: "Completed downloads are not draining into the media library. Check for blocked imports in Sonarr and Radarr."
