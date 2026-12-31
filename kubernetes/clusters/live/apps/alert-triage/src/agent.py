@@ -20,6 +20,8 @@ NOTE = {
     "evidence": list, "urgency": ["act_now", "act_soon"], "urgency_reason": str, "next_step": str, "unknowns": str,
     "confidence": ["high", "medium", "low"], "escalate": bool,
 }
+FACT = re.compile(r"[a-z0-9][a-z0-9_.:/@+-]*[a-z0-9]|[0-9]")
+NUMBER = re.compile(r"\d+(?:\.\d+)?(?:e[+-]?\d+)?")
 RESOLUTION = {"resolution": ["fix_cause", "fix_alert", "silence"], "resolution_reason": str}
 
 
@@ -109,15 +111,21 @@ def plain(text):
     return re.sub(r"[\s\"'`\\]+", " ", str(text)).strip().lower()
 
 
-def check_quotes(note, log):
-    seen = plain("\n".join(log))
+def unknown_numbers(quote, seen, seen_numbers):
+    facts = [t for t in FACT.findall(quote) if any(c.isdigit() for c in t)]
+    return [t for t in facts if t not in seen and not set(NUMBER.findall(t)) <= seen_numbers]
+
+
+def check_quotes(note, messages):
+    seen = plain("\n".join(m["content"] for m in messages if m["role"] in ("user", "tool")))
+    seen_numbers = set(NUMBER.findall(seen))
     checked = []
     for item in note["evidence"][:5]:
         if not isinstance(item, dict) or not item.get("quote"):
             continue
-        parts = [plain(p) for p in re.split(r"\.\.\.|…", str(item["quote"]))]
-        parts = [p for p in parts if p]
-        checked.append({"quote": str(item["quote"]), "shows": str(item.get("shows", "")), "found": bool(parts) and all(p in seen for p in parts)})
+        quote = plain(item["quote"])
+        match = "exact" if quote in seen else "unknown" if unknown_numbers(quote, seen, seen_numbers) else "reworded"
+        checked.append({"quote": str(item["quote"]), "shows": str(item.get("shows", "")), "match": match})
     note["evidence"] = checked
 
 
@@ -138,7 +146,7 @@ def investigate(alerts, gateway, repo, model_url, model_key):
         messages.append({"role": "assistant", "content": json.dumps(note)})
         messages.append({"role": "user", "content": prompt("resolution").strip()})
         note.update(ask(model, messages, RESOLUTION))
-        check_quotes(note, box.log)
+        check_quotes(note, messages[:-3])
         result["note"] = note
     except (OutOfTime, RuntimeError) as e:
         result["error"] = str(e)

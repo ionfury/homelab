@@ -23,6 +23,7 @@ POST_AGE_SECONDS = 13 * 3600
 MAX_ATTEMPTS = 2
 VOLATILE = {"uid", "instance", "container_id", "id", "image_id", "key", "endpoint", "job", "service", "metrics_path", "prometheus", "severity"}
 RESOLUTIONS = {"fix_cause": "Fix the cause", "fix_alert": "Correct the alert rule", "silence": "Silence, because the fix is blocked"}
+QUOTES = {"exact": "✅", "reworded": "✏️ reworded:", "unknown": "❓ has numbers I never read:"}
 STATUS = {"confirmed": "confirmed by the model", "likely": "likely", "unknown": "not found"}
 log = logging.getLogger("triage")
 
@@ -196,9 +197,12 @@ def thread_name(incident):
     return f"{'🔴 Act now' if note['urgency'] == 'act_now' else '🟡 Can wait'}{unsure}: {note['summary']}"
 
 
+def unknown_quotes(note):
+    return sum(e.get("match") == "unknown" for e in note["evidence"])
+
+
 def doubtful(note):
-    proven = bool(note["evidence"]) and all(e["found"] for e in note["evidence"])
-    return not proven or note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
+    return not note["evidence"] or unknown_quotes(note) or note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
 
 
 def headline(incident):
@@ -209,11 +213,12 @@ def headline(incident):
     note = result["note"]
     urgency = "🔴 **Act now**" if note["urgency"] == "act_now" else "🟡 **Can wait**"
     lines = [f"{urgency} · {title}", f"**Cause ({STATUS[note['cause_status']]}):** {note['cause'][:700]}", f"**Next step:** {note['next_step'][:600]}"]
-    missing = sum(not e["found"] for e in note["evidence"])
     if doubtful(note):
         lines.append("⚠️ I'm not sure about this one. Check the evidence below first.")
-    if missing or not note["evidence"]:
-        lines.append(f"⚠️ {missing} of {len(note['evidence'])} quotes don't match what I read." if missing else "⚠️ No evidence quoted.")
+    if not note["evidence"]:
+        lines.append("⚠️ No evidence quoted.")
+    elif unknown_quotes(note):
+        lines.append(f"⚠️ {unknown_quotes(note)} of {len(note['evidence'])} quotes contain numbers I never read.")
     lines.append(f"-# Unproven test model, {result['seconds'] / 60:.1f} min. React 👍 or 👎, and reply here if it's wrong.")
     return "\n".join(lines)
 
@@ -223,7 +228,7 @@ def details(incident):
     note = result["note"]
     lines = [note["summary"], "", "**Evidence**"]
     for e in note["evidence"]:
-        mark = "✅" if e["found"] else "❓ not found in what I read:"
+        mark = QUOTES.get(e.get("match"), "•")
         quote = e["quote"].replace("`", "'").replace("\n", " ")[:500]
         lines += [f"{mark} `{quote}`", f"-# {e['shows'][:400]}"]
     lines += ["", f"**Why this urgency:** {note['urgency_reason']}", f"**How to close it:** {RESOLUTIONS[note['resolution']]}. {note['resolution_reason']}",
