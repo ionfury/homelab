@@ -1,6 +1,8 @@
 # Alert triage
 
-`apps/alert-triage/` reads firing alerts from Alertmanager, investigates each one with the local model on Strata, and posts the result to a private Discord channel. It never changes the cluster. Alertmanager still posts every alert to the normal channel by itself, so a broken triage service hides nothing.
+`apps/alert-triage/` reads firing alerts from Alertmanager, investigates each one with the local model on Strata, and opens a Discord thread on Alertmanager's own post for that alert. It never changes the cluster. Alertmanager posts every alert by itself, so a broken triage service hides nothing.
+
+A 👀 on the post means the alert is queued or being investigated. The thread name carries the verdict. When no matching post is found, triage posts its own message.
 
 The model reads metrics, logs and alert rules through the MCP gateway with its own key (`mcp-agent-triage`), and reads this repository from a clone. It has no other access.
 
@@ -8,7 +10,7 @@ The model reads metrics, logs and alert rules through the MCP gateway with its o
 
 1. Create an application with a bot at `https://discord.com/developers/applications`, and turn on **Message Content Intent**.
 2. Invite it with the scope `bot` and these permissions: View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Add Reactions.
-3. Give it access to one private channel. Posts quote log lines, and the hiding of passwords and tokens in them is best effort.
+3. Give it access to the channel that Alertmanager posts to. Threads quote log lines, so everyone who sees that channel sees them, and the hiding of passwords and tokens in them is best effort.
 4. Store the token and the channel id:
 
 ```bash

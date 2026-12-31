@@ -15,16 +15,16 @@ create table if not exists incidents (
   finished real,
   missing_since real,
   closed real,
+  host text,
   message text,
   thread text,
   announced integer not null default 0,
   result text,
   up integer not null default 0,
-  down integer not null default 0,
-  last_reply text
+  down integer not null default 0
 );
 create table if not exists subjects (subject text not null, incident integer not null, primary key (subject, incident));
-create table if not exists replies (id text primary key, incident integer not null, author text, content text, created text);
+create table if not exists replies (id text primary key, incident integer not null, content text, created text);
 """
 
 

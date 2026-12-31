@@ -14,10 +14,12 @@ import store
 import tools
 
 POLL_SECONDS = 30
-FEEDBACK_SECONDS = 120
+FEEDBACK_SECONDS = 300
+FEEDBACK_DAYS = 7
 SETTLE_SECONDS = 90
 CLOSE_SECONDS = 600
 REOPEN_SECONDS = 86400
+POST_AGE_SECONDS = 13 * 3600
 MAX_ATTEMPTS = 2
 VOLATILE = {"uid", "instance", "container_id", "id", "image_id", "key", "endpoint", "job", "service", "metrics_path", "prometheus", "severity"}
 RESOLUTIONS = {"fix_cause": "Fix the cause", "fix_alert": "Correct the alert rule", "silence": "Silence, because the fix is blocked"}
@@ -81,11 +83,11 @@ class Service:
                 continue
             severity = "critical" if any(a["labels"].get("severity") == "critical" for a in members) else "warning"
             compact = [{"labels": a["labels"], "description": a["annotations"].get("description") or a["annotations"].get("summary", ""),
-                        "dashboard": a["annotations"].get("dashboard_url", "")} for a in members[:20]]
+                        "summary": a["annotations"].get("summary", ""), "dashboard": a["annotations"].get("dashboard_url", "")} for a in members[:20]]
             incident = self.store.add(name, scope(members), severity, compact, list(subjects), now)
             log.info("queued %s %s", incident, name)
         self.track({known[s] for s in current if s in known}, now)
-        self.announce()
+        self.find_posts(now)
         self.last_poll = time.time()
 
     def track(self, active, now):
@@ -93,7 +95,8 @@ class Service:
             if i["id"] in active:
                 if i["closed"]:
                     self.store.update(i["id"], closed=None, missing_since=None)
-                    self.say(i, "This alert is firing again. I won't investigate it a second time within a day; the note above still stands.")
+                    if i["thread"]:
+                        self.discord.post("This alert is firing again. I won't investigate it a second time within a day; the note above still stands.", i["thread"])
                 elif i["missing_since"]:
                     self.store.update(i["id"], missing_since=None)
             elif i["closed"] is None and now - i["created"] > POLL_SECONDS:
@@ -101,32 +104,35 @@ class Service:
                     self.store.update(i["id"], missing_since=now)
                 elif now - i["missing_since"] > CLOSE_SECONDS:
                     self.store.update(i["id"], closed=now)
-                    self.say(i, "The alert stopped firing.")
 
-    def say(self, incident, text):
-        if incident["thread"]:
-            self.discord.post(text, incident["thread"])
-
-    def announce(self):
-        for i in self.store.rows("select * from incidents where message is null and state in ('queued', 'running') order by id"):
-            waiting = self.store.rows("select count(*) n from incidents where state in ('queued', 'running') and id < ?", i["id"])[0]["n"]
-            queue = f", {waiting} ahead of it" if waiting else ""
-            self.store.update(i["id"], message=self.discord.post(f"🔎 **{i['name']}** {i['scope']}\nInvestigating{queue}."))
+    def find_posts(self, now):
+        waiting = self.store.rows("select * from incidents where host is null and thread is null and state in ('queued', 'running') order by id")
+        taken = {r["host"] for r in self.store.rows("select host from incidents where host is not null")} if waiting else set()
+        for i in waiting:
+            alerts = json.loads(i["alerts"])
+            texts = [a["summary"] for a in alerts] + i["scope"].split(", ")
+            host = self.discord.alert_post(i["name"], texts, i["created"] - POST_AGE_SECONDS, taken)
+            if host:
+                self.store.update(i["id"], host=host)
+                taken.add(host)
+                self.discord.react(host, "👀")
 
     def publish(self):
-        for i in self.store.rows("select * from incidents where announced = 0 and state in ('answered', 'failed', 'skipped') order by id"):
+        self.store.run("update incidents set announced = 1 where state = 'skipped'")
+        for i in self.store.rows("select * from incidents where announced = 0 and state in ('answered', 'failed') order by id"):
+            if not i["thread"]:
+                if not i["host"]:
+                    i["host"] = self.discord.post(f"🔎 **{i['name']}** {i['scope']}")
+                    self.store.update(i["id"], host=i["host"])
+                i["thread"] = self.discord.thread(i["host"], thread_name(i))
+                self.store.update(i["id"], thread=i["thread"])
             if not i["message"]:
-                self.store.update(i["id"], message=self.discord.post(headline(i)))
-                i = self.store.rows("select * from incidents where id = ?", i["id"])[0]
-            else:
-                self.discord.edit(i["message"], headline(i))
+                i["message"] = self.discord.post(headline(i), i["thread"])
+                self.store.update(i["id"], message=i["message"])
             if i["state"] == "answered":
-                if not i["thread"]:
-                    i["thread"] = self.discord.thread(i["message"], f"{i['name']} {i['scope']}")
-                    self.store.update(i["id"], thread=i["thread"])
-                self.discord.post_long(details(i), i["thread"])
                 for emoji in ("👍", "👎"):
-                    self.discord.react(i["message"], emoji)
+                    self.discord.react(i["message"], emoji, i["thread"])
+                self.discord.post_long(details(i), i["thread"])
             self.store.update(i["id"], announced=1)
 
     def work_once(self):
@@ -161,25 +167,14 @@ class Service:
         log.info("incident %s %s after %s s", incident["id"], state, result["seconds"] if result else 0)
 
     def feedback(self):
-        known = {i["message"]: i for i in self.store.rows("select * from incidents where state = 'answered' and announced = 1")}
-        for m in self.discord.recent():
-            i = known.get(m["id"])
-            if not i:
-                continue
-            votes = {r["emoji"]["name"]: r["count"] - bool(r.get("me")) for r in m.get("reactions") or []}
-            up, down = votes.get("👍", 0), votes.get("👎", 0)
-            if (up, down) != (i["up"], i["down"]):
-                self.store.update(i["id"], up=up, down=down)
-            newest = (m.get("thread") or {}).get("last_message_id")
-            if i["thread"] and newest and int(newest) > int(i["last_reply"] or 0):
-                self.collect(i)
-
-    def collect(self, incident):
-        after = incident["last_reply"] or incident["thread"]
-        for r in sorted(self.discord.replies(incident["thread"], after), key=lambda r: int(r["id"])):
-            if not r["author"].get("bot"):
-                self.store.run("insert or ignore into replies values (?, ?, ?, ?, ?)", r["id"], incident["id"], r["author"]["id"], r["content"], r["timestamp"])
-            self.store.update(incident["id"], last_reply=r["id"])
+        since = time.time() - FEEDBACK_DAYS * 86400
+        for i in self.store.rows("select * from incidents where state = 'answered' and announced = 1 and finished > ?", since):
+            for m in self.discord.messages(i["thread"]):
+                if m["id"] == i["message"]:
+                    votes = {r["emoji"]["name"]: r["count"] - bool(r.get("me")) for r in m.get("reactions") or []}
+                    self.store.update(i["id"], up=votes.get("👍", 0), down=votes.get("👎", 0))
+                elif not m["author"].get("bot") and m.get("content"):
+                    self.store.run("insert or replace into replies values (?, ?, ?, ?)", m["id"], i["id"], m["content"], m["timestamp"])
 
     def metrics(self):
         queued = self.store.rows("select count(*) n from incidents where state in ('queued', 'running')")[0]["n"]
@@ -193,10 +188,20 @@ class Service:
         return "\n".join(lines) + "\n"
 
 
+def thread_name(incident):
+    note = json.loads(incident["result"])["note"]
+    if not note:
+        return f"⚠️ No triage: {incident['name']}"
+    unsure = " (unsure)" if doubtful(note) else ""
+    return f"{'🔴 Act now' if note['urgency'] == 'act_now' else '🟡 Can wait'}{unsure}: {note['summary']}"
+
+
+def doubtful(note):
+    return note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
+
+
 def headline(incident):
     title = f"**{incident['name']}** {incident['scope']}"
-    if incident["state"] == "skipped":
-        return f"⚪ {title}\nIt stopped firing before I got to it, so I didn't investigate."
     result = json.loads(incident["result"])
     if incident["state"] == "failed":
         return f"⚠️ {title}\n**No triage.** {result['error'][:600]}\nPlease look at this one yourself."
@@ -204,11 +209,11 @@ def headline(incident):
     urgency = "🔴 **Act now**" if note["urgency"] == "act_now" else "🟡 **Can wait**"
     lines = [f"{urgency} · {title}", f"**Cause ({STATUS[note['cause_status']]}):** {note['cause'][:700]}", f"**Next step:** {note['next_step'][:600]}"]
     missing = sum(not e["found"] for e in note["evidence"])
-    if note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low":
-        lines.append("⚠️ I'm not sure about this one. Check the evidence in the thread first.")
+    if doubtful(note):
+        lines.append("⚠️ I'm not sure about this one. Check the evidence below first.")
     if missing or not note["evidence"]:
         lines.append(f"⚠️ {missing} of {len(note['evidence'])} quotes don't match what I read." if missing else "⚠️ No evidence quoted.")
-    lines.append(f"-# Unproven test model, {result['seconds'] / 60:.1f} min. React 👍 or 👎, and reply in the thread if it's wrong.")
+    lines.append(f"-# Unproven test model, {result['seconds'] / 60:.1f} min. React 👍 or 👎, and reply here if it's wrong.")
     return "\n".join(lines)
 
 

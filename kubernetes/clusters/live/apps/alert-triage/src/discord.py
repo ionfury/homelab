@@ -71,20 +71,28 @@ class Discord:
         for piece in pieces(redact(text)):
             self.post(piece, channel)
 
-    def edit(self, message, text):
-        self.request("PATCH", f"/channels/{self.channel}/messages/{message}", self.message(text))
-
     def thread(self, message, name):
         return self.request("POST", f"/channels/{self.channel}/messages/{message}/threads", {"name": redact(name)[:100], "auto_archive_duration": 10080})["id"]
 
-    def react(self, message, emoji):
-        self.request("PUT", f"/channels/{self.channel}/messages/{message}/reactions/{urllib.parse.quote(emoji)}/@me")
+    def react(self, message, emoji, channel=None):
+        self.request("PUT", f"/channels/{channel or self.channel}/messages/{message}/reactions/{urllib.parse.quote(emoji)}/@me")
 
-    def recent(self):
-        return self.request("GET", f"/channels/{self.channel}/messages?limit=100")
+    def messages(self, channel=None):
+        return self.request("GET", f"/channels/{channel or self.channel}/messages?limit=100")
 
-    def replies(self, thread, after):
-        return self.request("GET", f"/channels/{thread}/messages?limit=100&after={after}")
+    def alert_post(self, name, texts, since, taken):
+        title = re.compile(r"FIRING.*: " + re.escape(name) + r" \[")
+        for m in self.messages():
+            if not m.get("webhook_id") or m.get("thread") or m["id"] in taken or sent_at(m["id"]) < since:
+                continue
+            for e in m.get("embeds") or []:
+                if title.search(e.get("title") or "") and any(t in (e.get("description") or "") for t in texts if t):
+                    return m["id"]
+        return None
+
+
+def sent_at(snowflake):
+    return ((int(snowflake) >> 22) + 1420070400000) / 1000
 
 
 def wait_seconds(error, detail, attempt):
