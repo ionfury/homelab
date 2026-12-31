@@ -18,6 +18,7 @@ resources:
   - network-policy-alerts.yaml
   - cilium-alerts.yaml
   - hubble-alerts.yaml
+  - network-policy-drop-rules.yaml
   - target-down-alerts.yaml
   - istio-servicemonitors.yaml
   - istio-alerts.yaml
