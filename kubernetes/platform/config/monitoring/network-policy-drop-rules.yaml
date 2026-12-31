@@ -1,0 +1,35 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: network-policy-drop-rules
+  namespace: monitoring
+  labels:
+    loki_rule: ""
+data:
+  network-policy-drops.yaml: |
+    groups:
+      - name: network-policy-drops
+        rules:
+          - alert: NetworkPolicyDropsUnexpected
+            expr: |
+              sum by (source_namespace) (
+                count_over_time(
+                  {job="hubble-drops"} |= "POLICY_DENIED"
+                    | json reason="flow.drop_reason_desc", ip="flow.IP.destination"
+                    | reason="POLICY_DENIED"
+                    | ip != ip("${cluster_pod_subnet}")
+                    | ip != "255.255.255.255"
+                  [10m]
+                )
+              ) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Network policy dropped traffic from '{{ $labels.source_namespace }}'"
+              description: >-
+                Network policy denied {{ $value }} flows from '{{ $labels.source_namespace }}'
+                in the last 10 minutes to a destination that is not a cluster pod. Flows to
+                pod IPs are rollout noise and are excluded. Query the destination with
+                {job="hubble-drops", source_namespace="{{ $labels.source_namespace }}"} | json.
+              dashboard_url: "https://grafana.${internal_domain}/d/network?var-namespace={{ $labels.source_namespace }}"
