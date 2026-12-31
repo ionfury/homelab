@@ -40,3 +40,10 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "27015"
+              endPort: 27050
+              protocol: TCP
