@@ -23,18 +23,6 @@ def redact(text):
     return text
 
 
-def pieces(text):
-    out = [""]
-    for line in text.split("\n"):
-        while len(line) > LIMIT:
-            out.append(line[:LIMIT])
-            line = line[LIMIT:]
-        if len(out[-1]) + len(line) + 1 > LIMIT:
-            out.append("")
-        out[-1] += ("\n" if out[-1] else "") + line
-    return [p for p in out if p.strip()]
-
-
 class Discord:
     def __init__(self, token, channel):
         self.token = token
@@ -66,10 +54,6 @@ class Discord:
 
     def post(self, text, channel=None):
         return self.request("POST", f"/channels/{channel or self.channel}/messages", self.message(text))["id"]
-
-    def post_long(self, text, channel):
-        for piece in pieces(redact(text)):
-            self.post(piece, channel)
 
     def thread(self, message, name):
         return self.request("POST", f"/channels/{self.channel}/messages/{message}/threads", {"name": redact(name)[:100], "auto_archive_duration": 10080})["id"]

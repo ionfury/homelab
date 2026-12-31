@@ -2,7 +2,7 @@
 
 `apps/alert-triage/` reads firing alerts from Alertmanager, investigates each one with the local model on Strata, and opens a Discord thread on Alertmanager's own post for that alert. It never changes the cluster. Alertmanager posts every alert by itself, so a broken triage service hides nothing.
 
-A 👀 on the post means the alert is queued or being investigated. The thread name carries the verdict. When no matching post is found, triage posts its own message.
+A 👀 on the post means the alert is queued or being investigated. The thread name is the action to take, and the message inside adds one line of cause. When no matching post is found, triage posts its own message.
 
 The model reads metrics, logs and alert rules through the MCP gateway with its own key (`mcp-agent-triage`), and reads this repository from a clone. It has no other access.
 
@@ -27,7 +27,7 @@ curl -s http://127.0.0.1:28090/incidents
 curl -s http://127.0.0.1:28090/incidents/<id>
 ```
 
-The second address returns the whole investigation, the votes and the thread replies.
+The second address returns the whole investigation with its evidence, the votes and the thread replies.
 
 ## When it stops
 

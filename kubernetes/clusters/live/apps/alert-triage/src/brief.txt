@@ -1,0 +1,4 @@
+Now write the alert message the owner reads on a phone. Use only what you already concluded. Plain words.
+- action: the one thing the owner should do, starting with a verb. Name the exact thing to change. One action, no "or". At most 80 characters. If the cause is not confirmed, make it the check that settles it. Never "monitor", "investigate" or "review".
+- why: what is wrong and what caused it. At most 15 words and 110 characters. Start with "Probably" if the cause is not confirmed. No urgency, no advice, no history.
+Reply with one JSON object and nothing else. Keys: action, why
