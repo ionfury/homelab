@@ -197,7 +197,8 @@ def thread_name(incident):
 
 
 def doubtful(note):
-    return note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
+    proven = bool(note["evidence"]) and all(e["found"] for e in note["evidence"])
+    return not proven or note["escalate"] or note["cause_status"] == "unknown" or note["confidence"] == "low"
 
 
 def headline(incident):
