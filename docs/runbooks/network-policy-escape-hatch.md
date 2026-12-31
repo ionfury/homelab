@@ -8,6 +8,8 @@ This runbook covers the emergency procedure for disabling network policy enforce
 - Hubble shows traffic being dropped
 - Immediate recovery is needed before root cause analysis
 
+The escape hatch does not lift explicit deny rules, because Cilium applies them before any allow. In `media`, the qBittorrent pod stays limited by `media-qbittorrent-egress-deny` (ADR 0037). To lift it, delete that policy after reverting it in git: Flux does not prune resources in the `media` folder.
+
 ## Escape Hatch Procedure
 
 ### 1. Disable Enforcement
