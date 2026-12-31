@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: baseline-icmp-unreachable
+spec:
+  description: "Allow all pods to answer late packets with ICMP destination unreachable"
+  endpointSelector: { }
+  egress:
+    - icmps:
+        - fields:
+            - type: DestinationUnreachable
+              family: IPv4

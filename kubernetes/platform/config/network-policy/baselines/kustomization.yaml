@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - bgp-peering.yaml
   - dns-egress.yaml
+  - icmp-unreachable.yaml
   - prometheus-scrape.yaml
   - kube-api-access.yaml
   - health-probes.yaml
