@@ -5,7 +5,7 @@ metadata:
   name: immich-database-daily
   namespace: database
 spec:
-  schedule: "0 3 * * *"
+  schedule: "0 0 3 * * *"
   backupOwnerReference: self
   cluster:
     name: immich-database
