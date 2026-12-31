@@ -6,6 +6,11 @@ commonAnnotations:
   kustomize.toolkit.fluxcd.io/prune: disabled
   fluxcd.controlplane.io/prune: disabled
 resources:
+  - namespace.yaml
+  - network-policy.yaml
+  - nordvpn-wireguard-credentials.yaml
+  - qbittorrent-downloads-volume.yaml
+  - qbittorrent-config-old-volume.yaml
   - canary-vpn-health.yaml
   - helmrepository.yaml
   - helmrelease.yaml

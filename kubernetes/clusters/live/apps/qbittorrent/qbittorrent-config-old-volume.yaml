@@ -1,0 +1,44 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: vpn-qbittorrent-config-old
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: fast
+  volumeMode: Filesystem
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: qbittorrent-config-old
+    namespace: vpn
+  csi:
+    driver: driver.longhorn.io
+    fsType: xfs
+    volumeHandle: pvc-0fd106e2-61b8-4e1b-ba5f-abc20cf92cab
+    volumeAttributes:
+      fsType: xfs
+      numberOfReplicas: "3"
+      staleReplicaTimeout: "30"
+      dataLocality: best-effort
+      diskSelector: fast
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qbittorrent-config-old
+  namespace: vpn
+  labels:
+    velero.io/exclude-from-backup: "true"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: fast
+  volumeName: vpn-qbittorrent-config-old
+  resources:
+    requests:
+      storage: 5Gi

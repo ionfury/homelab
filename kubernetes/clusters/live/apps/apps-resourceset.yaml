@@ -109,7 +109,7 @@ spec:
       dependsOn: [media-prereqs]
     - name: qbittorrent
       path: kubernetes/clusters/live/apps/qbittorrent
-      dependsOn: [secret-generator, media-prereqs]
+      dependsOn: [secret-generator, external-secrets-stores, media-prereqs]
     - name: sonarr
       path: kubernetes/clusters/live/apps/sonarr
       dependsOn: [secret-generator, media-prereqs]

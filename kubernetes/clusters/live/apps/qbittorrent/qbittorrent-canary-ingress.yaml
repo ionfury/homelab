@@ -4,7 +4,7 @@ apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: qbittorrent-canary-ingress
-  namespace: media
+  namespace: vpn
 spec:
   endpointSelector:
     matchLabels:

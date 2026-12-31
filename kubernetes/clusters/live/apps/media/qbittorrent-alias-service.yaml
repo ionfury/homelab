@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  type: ExternalName
+  externalName: qbittorrent.vpn.svc.cluster.local
