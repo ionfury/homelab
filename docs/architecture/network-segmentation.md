@@ -111,7 +111,7 @@ kubernetes/platform/config/network-policy/
 
 ## Key Design Decisions
 
-1. **Implicit default-deny over explicit**: Baselines with empty `endpointSelector` activate Cilium enforcement. No standalone "deny all" policy needed.
+1. **Implicit default-deny over explicit**: Baselines with empty `endpointSelector` activate Cilium enforcement. No standalone "deny all" policy needed. The only explicit deny rules are in `media-qbittorrent-egress-deny`, for one VPN pod (ADR 0037).
 2. **Entity-based selection over IP-based**: Uses Cilium entities (`world`, `cluster`, `host`, `kube-apiserver`) rather than hardcoded IPs, surviving node IP changes.
 3. **Namespace labels over pod labels**: Profile selection and shared resource access use namespace-level labels, enabling operators to grant access without modifying workload manifests.
 4. **HTTPS-only egress**: Profiles block HTTP (port 80) to the internet — only HTTPS (443) is allowed.
