@@ -61,7 +61,7 @@ spec:
               PARALLEL: "1"
               KV: int8
               VISION: "off"
-              STRATA_SET: ple-io=ram vram-reserve-mib=1024
+              STRATA_SET: ple-io=ram vram-reserve-mib=1792
               NVIDIA_VISIBLE_DEVICES: all
               API_KEY:
                 valueFrom:
