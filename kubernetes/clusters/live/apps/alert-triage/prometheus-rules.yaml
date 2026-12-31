@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alert-triage-alerts
+  namespace: alert-triage
+  labels:
+    app.kubernetes.io/name: alert-triage
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: alert-triage.rules
+      rules:
+        - alert: AlertTriageFailing
+          expr: |
+            increase(alert_triage_incidents_total{outcome="failed"}[6h]) > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Alert triage cannot finish its investigations"
+            description: "{{ $value | humanize }} investigations failed in the last 6 hours. Check the alert-triage log, then Strata and the MCP gateway."
+            dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=alert-triage"

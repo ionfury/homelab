@@ -42,6 +42,10 @@ data:
             - key: "$${MCP_KEY_ALERT_POLLER}"
               metadata:
                 agent: alert-poller
+            # In-cluster alert triage (apps/alert-triage).
+            - key: "$${MCP_KEY_TRIAGE}"
+              metadata:
+                agent: triage
             # Household assistant (Seerr, Home Assistant, Mealie). No rule yet: zero tools.
             - key: "$${MCP_KEY_HOUSEHOLD}"
               metadata:
@@ -58,6 +62,7 @@ data:
           rules:
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "grafana"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "grafana"'
+            - 'apiKey.agent == "triage" && mcp.tool.target == "grafana" && mcp.tool.name in ["query_prometheus", "query_loki_logs", "list_prometheus_metric_names", "alerting_rules_read"]'
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "context7"'
             - 'apiKey.agent == "claude-code" && mcp.tool.target == "kubernetes"'
             - 'apiKey.agent == "alert-poller" && mcp.tool.target == "kubernetes"'
