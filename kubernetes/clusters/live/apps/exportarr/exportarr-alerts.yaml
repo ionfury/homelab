@@ -22,3 +22,13 @@ spec:
             dashboard_url: "https://grafana.${internal_domain}/d/media"
             summary: "*arr application {{ $labels.job }} reports unhealthy status"
             description: "Exportarr reports that the *arr application behind {{ $labels.job }} is not healthy."
+        - alert: ArrImportBlocked
+          expr: |
+            sum by (job) ({__name__=~"(sonarr|radarr)_queue_total", namespace="media", download_state="importBlocked"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            dashboard_url: "https://grafana.${internal_domain}/d/media"
+            summary: "{{ $labels.job }} has {{ $value }} queue entries blocked from import"
+            description: "Their files stay on the download volume until they are imported or removed. See Activity, then Queue, in the app."
