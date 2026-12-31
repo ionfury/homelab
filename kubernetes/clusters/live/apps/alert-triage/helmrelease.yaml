@@ -1,0 +1,152 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alert-triage
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: secret-generator
+  chart:
+    spec:
+      chart: app-template
+      version: "${app_template_version}"
+      interval: 10m
+      sourceRef:
+        kind: HelmRepository
+        name: alert-triage
+  install:
+    createNamespace: false
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  interval: 10m
+  maxHistory: 3
+  releaseName: alert-triage
+  targetNamespace: alert-triage
+  uninstall:
+    keepHistory: false
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+    timeout: 10m
+  driftDetection:
+    mode: enabled
+  values:
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/values.schema.json
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+
+    controllers:
+      alert-triage:
+        type: deployment
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: "${alert_triage_python_version}"
+            command: ["python3", "/app/main.py"]
+            env:
+              HOME: /tmp
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+              DATA_DIR: /data
+              REPO_URL: https://github.com/ionfury/homelab.git
+              ALERTMANAGER_URL: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+              MODEL_URL: http://strata.ai.svc.cluster.local:8080
+              MODEL_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: strata-api-key
+                    key: api-key
+              MCP_URL: http://mcp-gateway-agentgateway.mcp-gateway.svc.cluster.local:3000/mcp
+              MCP_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: mcp-agent-triage
+                    key: key
+              DISCORD_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: discord-triage-bot
+                    key: token
+              DISCORD_CHANNEL:
+                valueFrom:
+                  secretKeyRef:
+                    name: discord-triage-bot
+                    key: channel_id
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            probes:
+              startup:
+                enabled: false
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8080
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8080
+                  periodSeconds: 10
+
+    service:
+      alert-triage:
+        controller: alert-triage
+        ports:
+          http:
+            port: 8080
+
+    serviceMonitor:
+      alert-triage:
+        service:
+          identifier: alert-triage
+        endpoints:
+          - port: http
+            path: /metrics
+            interval: 1m
+
+    persistence:
+      data:
+        existingClaim: alert-triage-data
+        globalMounts:
+          - path: /data
+      src:
+        type: configMap
+        name: alert-triage-src
+        globalMounts:
+          - path: /app
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
