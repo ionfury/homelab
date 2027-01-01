@@ -268,7 +268,8 @@ spec:
 
     serviceMonitor:
       app:
-        serviceName: qbittorrent-app
+        service:
+          identifier: app
         endpoints:
           - port: metrics
             interval: 60s
