@@ -127,6 +127,6 @@ Not done. It needs all of the following, and the first restarts Authelia:
 
 ## When an alert fires
 
-- `McpGatewayBackendFailing`: the gateway could not use that backend and hid its tools. It is raised from the gateway log, so it appears only when an agent connects. Find the reason in Loki: `{namespace="mcp-gateway"} |= "failed"`.
+- `McpGatewayBackendFailing`: the gateway could not use that backend for 15 minutes and hid its tools. Shorter gaps, such as a backend restart, do not raise it. It is raised from the gateway log, so it appears only when an agent connects. Find the reason in Loki: `{namespace="mcp-gateway"} |= "failed"`.
 - `CanaryCheckFailure` on `mcp-backends`: the failing check names a backend whose tools are missing from the list. A new backend needs a check in `backends-canary.yaml` and a `canary` rule in `gateway-config.yaml`.
 - `CanaryCheckFailure` on a canary named `mcp-<backend>-login`: that backend refuses the stored login or cannot be reached. Replace the login using its set-up steps here.

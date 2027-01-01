@@ -20,16 +20,17 @@ data:
               sum by (backend) (
                 count_over_time(
                   {namespace="mcp-gateway", app="mcp-gateway"}
-                    |~ "upstream '[^']+' failed"
+                    |~ "upstream '[^']+' failed during fanout"
                     | regexp "upstream '(?P<backend>[^']+)' failed"
-                  [15m]
+                  [10m]
                 )
               ) > 0
+            for: 15m
             labels:
               severity: warning
             annotations:
               summary: "MCP backend {{ $labels.backend }} is failing"
               description: >-
-                The MCP gateway skipped {{ $labels.backend }} {{ $value }} times in the last
-                15 minutes, so agents do not see its tools. The gateway log has the reason.
+                The MCP gateway has kept skipping {{ $labels.backend }} for 15 minutes, so agents
+                do not see its tools. The gateway log has the reason.
               dashboard_url: "https://grafana.${internal_domain}/d/apps?var-app=mcp-gateway"
