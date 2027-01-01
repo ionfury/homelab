@@ -88,7 +88,7 @@ def parse(text, fields):
             raise ValueError(f"missing {key}")
         if isinstance(kind, list) and answer[key] not in kind:
             raise ValueError(f"{key} is not one of {kind}")
-        if kind in (list, bool) and not isinstance(answer[key], kind):
+        if kind in (list, bool, int) and type(answer[key]) is not kind:
             raise ValueError(f"{key} has the wrong type")
         if kind is str and not isinstance(answer[key], str):
             answer[key] = json.dumps(answer[key])

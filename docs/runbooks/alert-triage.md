@@ -19,6 +19,15 @@ aws ssm put-parameter --type SecureString \
   --value '{"token":"<token>","channel_id":"<id>"}'
 ```
 
+## Repeats and related alerts
+
+- **Same alert again within a day of clearing**, or Alertmanager's 12-hour repeat: no new investigation. Triage replies to the new post with a link to the existing thread.
+- **Same alert after a day**, or a warning that turns critical: a new investigation, with a link to the earlier one. A warning whose note already said act now is not investigated again.
+- **A different alert that shares a workload, volume, node, disk or namespace** with one from the last day: the model is asked whether one fault explains both. Only a clear yes links it to that thread without an investigation. A critical alert is still investigated unless the earlier note said act now.
+- **A linked alert that still fires an hour after the original cleared** gets its own investigation.
+
+Each thread keeps one line, edited in place, with how often the alert fired and which alerts share its cause.
+
 ## Read results and feedback
 
 ```bash
@@ -33,4 +42,3 @@ The second address returns the whole investigation with its evidence, the votes 
 
 - `AlertTriageFailing`: read the pod log, then check Strata (`ai`) and the MCP gateway.
 - The `http-check-alert-triage` canary fails when no poll has worked for 10 minutes. A poll needs both Alertmanager and Discord.
-- An alert that clears and fires again within a day is not investigated twice.

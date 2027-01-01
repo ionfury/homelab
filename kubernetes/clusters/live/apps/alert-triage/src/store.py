@@ -24,8 +24,19 @@ create table if not exists incidents (
   down integer not null default 0
 );
 create table if not exists subjects (subject text not null, incident integer not null, primary key (subject, incident));
+create table if not exists posts (id text primary key, linked real not null);
 create table if not exists replies (id text primary key, incident integer not null, content text, created text);
 """
+
+ADDED = {
+    "parent": "integer",
+    "previous": "integer",
+    "solo": "integer not null default 0",
+    "fires": "integer not null default 1",
+    "last_fired": "real",
+    "tally": "text",
+    "tally_text": "text",
+}
 
 
 class Store:
@@ -34,6 +45,10 @@ class Store:
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        present = {r["name"] for r in self.db.execute("pragma table_info(incidents)")}
+        for column, kind in ADDED.items():
+            if column not in present:
+                self.db.execute(f"alter table incidents add column {column} {kind}")
 
     def rows(self, sql, *args):
         with self.lock:
@@ -48,9 +63,12 @@ class Store:
 
     def add(self, name, scope, severity, alerts, subjects, now):
         with self.lock:
+            marks = ", ".join("?" * len(subjects))
+            previous = self.db.execute("select max(i.id) from subjects s join incidents i on i.id = s.incident "
+                                       f"where i.state != 'skipped' and s.subject in ({marks})", subjects).fetchone()[0]
             self.db.execute("begin")
-            incident = self.db.execute("insert into incidents (name, scope, severity, state, alerts, created) values (?, ?, ?, 'queued', ?, ?)",
-                                       (name, scope, severity, json.dumps(alerts), now)).lastrowid
+            incident = self.db.execute("insert into incidents (name, scope, severity, state, alerts, created, previous) values (?, ?, ?, 'queued', ?, ?, ?)",
+                                       (name, scope, severity, json.dumps(alerts), now, previous)).lastrowid
             self.db.executemany("insert into subjects values (?, ?)", [(s, incident) for s in subjects])
             self.db.execute("commit")
             return incident

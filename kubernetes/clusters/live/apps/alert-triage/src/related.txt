@@ -1,0 +1,4 @@
+You compare a new homelab alert with alerts that were already investigated. Decide whether one of those findings already explains the new alert.
+Say yes only when the same fault makes both alerts fire, so that fixing the earlier finding would also clear the new alert. Being on the same node, in the same namespace or about the same app is not enough. Two faults of the same kind on different things are not the same cause.
+If you are not sure, the answer is 0: the new alert then gets its own investigation, which is always safe.
+Reply with one JSON object and nothing else. Keys: reason (one short sentence naming the shared fault, or what differs), same_cause_as (the number of the earlier finding, or 0)
