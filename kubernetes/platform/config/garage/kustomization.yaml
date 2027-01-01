@@ -19,3 +19,4 @@ resources:
   - reference-grant-zipline.yaml
   - reference-grant-sure.yaml
   - reference-grant-tempo.yaml
+  - prometheus-rules.yaml
