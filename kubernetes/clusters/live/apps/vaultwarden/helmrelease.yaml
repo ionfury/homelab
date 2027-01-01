@@ -151,7 +151,8 @@ spec:
 
     serviceMonitor:
       app:
-        serviceName: vaultwarden-app
+        service:
+          identifier: app
         endpoints:
           - port: http
             interval: 60s

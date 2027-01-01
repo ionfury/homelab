@@ -204,7 +204,8 @@ spec:
 
     serviceMonitor:
       app:
-        serviceName: home-assistant-app
+        service:
+          identifier: app
         endpoints:
           - port: http
             interval: 60s
