@@ -7,6 +7,7 @@ import urllib.request
 
 API = "https://discord.com/api/v10"
 LIMIT = 2000
+BRACKETS = str.maketrans("[]", "()")
 SECRETS = [
     (re.compile(r"(?i)\b(bearer|basic|token)\s+[\w.~+/=-]{16,}"), r"\1 [hidden]"),
     (re.compile(r"(?i)\b([\w-]*(?:password|passwd|secret|api[_-]?key|token)[\"']?\s*[=:]\s*[\"']?)[^\s\"',;&}]{6,}"), r"\1[hidden]"),
@@ -27,6 +28,7 @@ class Discord:
     def __init__(self, token, channel):
         self.token = token
         self.channel = channel
+        self.guild = None
 
     def request(self, method, path, body=None):
         headers = {"Authorization": "Bot " + self.token, "User-Agent": "DiscordBot (https://github.com/ionfury/homelab, 1)"}
@@ -55,6 +57,28 @@ class Discord:
     def post(self, text, channel=None):
         return self.request("POST", f"/channels/{channel or self.channel}/messages", self.message(text))["id"]
 
+    def reply(self, message, text):
+        body = {**self.message(text), "message_reference": {"message_id": message, "fail_if_not_exists": False}}
+        return self.request("POST", f"/channels/{self.channel}/messages", body)["id"]
+
+    def edit(self, message, text, channel):
+        path = f"/channels/{channel}/messages/{message}"
+        try:
+            self.request("PATCH", path, self.message(text))
+        except RuntimeError as e:
+            if "50083" not in str(e):
+                raise
+            self.request("PATCH", f"/channels/{channel}", {"archived": False})
+            self.request("PATCH", path, self.message(text))
+
+    def link(self, thread, text):
+        try:
+            self.guild = self.guild or self.request("GET", f"/channels/{self.channel}")["guild_id"]
+        except (RuntimeError, OSError, KeyError):
+            return f"<#{thread}>"
+        shown = redact(text).replace("[hidden]", "… ").translate(BRACKETS)
+        return f"[{shown}](https://discord.com/channels/{self.guild}/{thread})"
+
     def thread(self, message, name):
         return self.request("POST", f"/channels/{self.channel}/messages/{message}/threads", {"name": redact(name)[:100], "auto_archive_duration": 10080})["id"]
 
@@ -64,15 +88,22 @@ class Discord:
     def messages(self, channel=None):
         return self.request("GET", f"/channels/{channel or self.channel}/messages?limit=100")
 
-    def alert_post(self, name, texts, since, taken):
-        title = re.compile(r"FIRING.*: " + re.escape(name) + r" \[")
+    def alert_post(self, name, texts, namespace, since, taken):
         for m in self.messages():
-            if not m.get("webhook_id") or m.get("thread") or m["id"] in taken or sent_at(m["id"]) < since:
-                continue
-            for e in m.get("embeds") or []:
-                if title.search(e.get("title") or "") and any(t in (e.get("description") or "") for t in texts if t):
-                    return m["id"]
+            if not m.get("thread") and m["id"] not in taken and sent_at(m["id"]) >= since and matches(m, name, texts, namespace):
+                return m["id"]
         return None
+
+
+def matches(message, name, texts, namespace):
+    title = re.compile(r"FIRING.*: " + re.escape(name) + r" \[")
+    for e in message.get("embeds") or []:
+        text = e.get("description") or ""
+        if namespace and "`ns/" in text and f"`ns/{namespace}`" not in text:
+            continue
+        if message.get("webhook_id") and title.search(e.get("title") or "") and any(t in text for t in texts if t):
+            return True
+    return False
 
 
 def sent_at(snowflake):

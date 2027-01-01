@@ -19,11 +19,13 @@ configMapGenerator:
       - src/discord.py
       - src/main.py
       - src/mcp.py
+      - src/related.py
       - src/store.py
       - src/tools.py
       - src/system.txt
       - src/note.txt
       - src/resolution.txt
       - src/brief.txt
+      - src/related.txt
     options:
       disableNameSuffixHash: true

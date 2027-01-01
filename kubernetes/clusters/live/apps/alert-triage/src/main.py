@@ -10,6 +10,7 @@ import urllib.request
 import agent
 import discord
 import mcp
+import related
 import store
 import tools
 
@@ -20,6 +21,9 @@ SETTLE_SECONDS = 90
 CLOSE_SECONDS = 600
 REOPEN_SECONDS = 86400
 POST_AGE_SECONDS = 13 * 3600
+LINK_AGE_SECONDS = 3600
+REFIRE_SECONDS = 120
+RELATED_SECONDS = 3600
 MAX_ATTEMPTS = 2
 VOLATILE = {"uid", "instance", "container_id", "id", "image_id", "key", "endpoint", "job", "service", "metrics_path", "prometheus", "severity"}
 log = logging.getLogger("triage")
@@ -30,6 +34,11 @@ def firing(url):
     with urllib.request.urlopen(url + query, timeout=20) as r:
         alerts = json.load(r)
     return [a for a in alerts if any(x["name"].endswith("discord") for x in a["receivers"])]
+
+
+def compact(alerts):
+    return [{"labels": a["labels"], "description": a["annotations"].get("description") or a["annotations"].get("summary", ""),
+             "summary": a["annotations"].get("summary", ""), "dashboard": a["annotations"].get("dashboard_url", "")} for a in alerts[:20]]
 
 
 def subject(labels):
@@ -48,6 +57,14 @@ def scope(alerts):
     return ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
 
 
+def post_texts(alerts):
+    return [a["summary"] for a in alerts] + scope(alerts).split(", ")
+
+
+def note_of(incident):
+    return (json.loads(incident["result"]) if incident["result"] else {}).get("note")
+
+
 class Service:
     def __init__(self):
         env = os.environ
@@ -59,7 +76,8 @@ class Service:
         self.discord = discord.Discord(env["DISCORD_TOKEN"], env["DISCORD_CHANNEL"])
         self.last_poll = time.time()
         self.last_seconds = 0
-        self.outcomes = {"answered": 0, "failed": 0, "skipped": 0}
+        self.outcomes = {"answered": 0, "failed": 0, "skipped": 0, "linked": 0}
+        self.active = {}
         self.store.run("update incidents set state = 'queued' where state = 'running'")
 
     def poll(self):
@@ -69,6 +87,7 @@ class Service:
         for a in alerts:
             current.setdefault(subject(a["labels"]), []).append(a)
         known = self.store.known(now - REOPEN_SECONDS)
+        known = {s: i for s, i in known.items() if s not in current or not self.escalated(i, current[s])}
         groups = {}
         for s, found in current.items():
             if s in known:
@@ -80,23 +99,40 @@ class Service:
             if now - min(tools.parse_time(a["startsAt"]) for a in members) < SETTLE_SECONDS:
                 continue
             severity = "critical" if any(a["labels"].get("severity") == "critical" for a in members) else "warning"
-            compact = [{"labels": a["labels"], "description": a["annotations"].get("description") or a["annotations"].get("summary", ""),
-                        "summary": a["annotations"].get("summary", ""), "dashboard": a["annotations"].get("dashboard_url", "")} for a in members[:20]]
-            incident = self.store.add(name, scope(members), severity, compact, list(subjects), now)
+            incident = self.store.add(name, scope(members), severity, compact(members), list(subjects), now)
             log.info("queued %s %s", incident, name)
-        self.track({known[s] for s in current if s in known}, now)
+        active = {}
+        for s, found in current.items():
+            if s in known:
+                active.setdefault(known[s], []).extend(found)
+        self.track(active, now)
+        self.active = {i: compact(found) for i, found in active.items()
+                       if (found[0]["labels"]["alertname"], found[0]["labels"].get("namespace", "")) not in groups}
         self.find_posts(now)
         self.last_poll = time.time()
+
+    def escalated(self, incident, alerts):
+        i = self.store.rows("select * from incidents where id = ?", incident)[0]
+        if i["severity"] == "critical" or i["state"] in ("queued", "running") or not any(a["labels"].get("severity") == "critical" for a in alerts):
+            return False
+        note = note_of(self.root(i))
+        return not note or note["urgency"] != "act_now"
+
+    def root(self, incident):
+        if incident["state"] != "linked":
+            return incident
+        return self.store.rows("select * from incidents where id = ?", incident["parent"])[0]
 
     def track(self, active, now):
         for i in self.store.rows("select * from incidents where closed is null or closed > ?", now - REOPEN_SECONDS):
             if i["id"] in active:
-                if i["closed"]:
-                    self.store.update(i["id"], closed=None, missing_since=None)
-                    if i["thread"]:
-                        self.discord.post("🔁 Firing again. The action above still stands.", i["thread"])
-                elif i["missing_since"]:
-                    self.store.update(i["id"], missing_since=None)
+                if i["missing_since"]:
+                    again = now - i["missing_since"] >= REFIRE_SECONDS
+                    self.store.update(i["id"], closed=None, missing_since=None, fires=i["fires"] + again, last_fired=now if again else i["last_fired"])
+                if i["state"] == "linked" and now - i["created"] > RELATED_SECONDS:
+                    parent = self.root(i)
+                    if parent["closed"] and now - parent["closed"] > RELATED_SECONDS:
+                        self.store.update(i["id"], state="queued", solo=1, parent=None, announced=0)
             elif i["closed"] is None and now - i["created"] > POLL_SECONDS:
                 if not i["missing_since"]:
                     self.store.update(i["id"], missing_since=now)
@@ -108,8 +144,7 @@ class Service:
         taken = {r["host"] for r in self.store.rows("select host from incidents where host is not null")} if waiting else set()
         for i in waiting:
             alerts = json.loads(i["alerts"])
-            texts = [a["summary"] for a in alerts] + i["scope"].split(", ")
-            host = self.discord.alert_post(i["name"], texts, i["created"] - POST_AGE_SECONDS, taken)
+            host = self.discord.alert_post(i["name"], post_texts(alerts), alerts[0]["labels"].get("namespace"), i["created"] - POST_AGE_SECONDS, taken)
             if host:
                 self.store.update(i["id"], host=host)
                 taken.add(host)
@@ -125,12 +160,88 @@ class Service:
                 i["thread"] = self.discord.thread(i["host"], thread_name(i))
                 self.store.update(i["id"], thread=i["thread"])
             if not i["message"]:
-                i["message"] = self.discord.post(answer(i), i["thread"])
+                i["message"] = self.discord.post(answer(i, self.earlier(i)), i["thread"])
                 self.store.update(i["id"], message=i["message"])
             if i["state"] == "answered":
                 for emoji in ("👍", "👎"):
                     self.discord.react(i["message"], emoji, i["thread"])
             self.store.update(i["id"], announced=1)
+
+    def link(self, incident):
+        note = note_of(incident)
+        return self.discord.link(incident["thread"], f"{icon(note)} {note['action']}" if note else f"⚠️ No triage: {incident['name']}")
+
+    def earlier(self, incident):
+        lines = []
+        for column, text in (("previous", "🔁 Seen before"), ("parent", "🔗 Probably the same cause")):
+            found = self.store.rows("select * from incidents where id = ?", incident[column])
+            target = self.root(found[0]) if found else None
+            if target and target["thread"] and note_of(target):
+                lines.append(f"-# {text}: {self.link(target)}")
+        return lines
+
+    def connect(self):
+        active = self.active
+        now = time.time()
+        if active:
+            rows = [i for i in self.store.rows("select * from incidents") if i["id"] in active and i["state"] in ("answered", "failed", "linked")]
+            waiting = {i["name"] for i in self.store.rows("select name from incidents where host is null and state in ('queued', 'running')")}
+            done = {r["id"] for r in self.store.rows("select id from posts")}
+            done |= {r["host"] for r in self.store.rows("select host from incidents where host is not null and state != 'linked'")}
+            rows = [(i, self.root(i)) for i in rows if i["name"] not in waiting]
+            rows = [(i, root) for i, root in rows if root["thread"] and root["announced"]]
+            for m in self.discord.messages() if rows else []:
+                if m.get("thread") or m["id"] in done or discord.sent_at(m["id"]) < now - LINK_AGE_SECONDS:
+                    continue
+                found = [(i, root) for i, root in rows
+                         if m["id"] == i["host"] or discord.matches(m, i["name"], post_texts(active[i["id"]]), active[i["id"]][0]["labels"].get("namespace"))]
+                if found:
+                    links = list(dict.fromkeys(self.link(root) for _, root in found))[:3]
+                    same = any(i["state"] != "linked" for i, _ in found)
+                    try:
+                        self.discord.reply(m["id"], "\n".join(links) + ("\n-# 🔁 Already analysed" if same else "\n-# 🔗 Probably the same cause"))
+                        self.store.run("insert or replace into posts values (?, ?)", m["id"], now)
+                    except (RuntimeError, OSError) as e:
+                        log.warning("post %s not linked: %s", m["id"], e)
+        self.tallies()
+
+    def tallies(self):
+        recent = time.time() - REOPEN_SECONDS
+        for i in self.store.rows("select * from incidents where thread is not null and announced = 1 and (closed is null or closed > ?) and "
+                                 "(fires > 1 or tally is not null or id in (select parent from incidents where parent is not null)) order by id", recent):
+            text = self.tally(i)
+            if text == (i["tally_text"] or ""):
+                continue
+            try:
+                if i["tally"]:
+                    self.discord.edit(i["tally"], text or "-# No related alerts any more", i["thread"])
+                else:
+                    self.store.update(i["id"], tally=self.discord.post(text, i["thread"]))
+                self.store.update(i["id"], tally_text=text)
+            except (RuntimeError, OSError) as e:
+                log.warning("tally of incident %s: %s", i["id"], e)
+                if "10008" in str(e):
+                    self.store.update(i["id"], tally=None)
+
+    def tally(self, incident):
+        parts = []
+        if incident["fires"] > 1:
+            parts.append(f"🔁 Fired {incident['fires']} times, last <t:{incident['last_fired']:.0f}:f>")
+        family = self.store.rows("select * from incidents where parent = ? order by id", incident["id"])
+        names = [(self.link(c) if c["state"] != "linked" and c["thread"] else f"{c['name']} {c['scope']}".strip()) + (f" ({c['fires']} times)" if c["fires"] > 1 else "")
+                 for c in family]
+        if names:
+            parts.append("🔗 Same cause: " + ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else ""))
+        return "-# " + " · ".join(parts) if parts else ""
+
+    def relate(self, incident):
+        now = time.time()
+        earlier = self.store.rows("select * from incidents where state = 'answered' and id != ? and id != ? and finished > ? and (closed is null or closed > ?)",
+                                  incident["id"], incident["previous"] or 0, now - REOPEN_SECONDS, now - RELATED_SECONDS)
+        found = related.candidates(incident, earlier)
+        if not found:
+            return None
+        return related.same_cause(incident, found, agent.Model(*self.model, now + related.ASK_SECONDS))
 
     def work_once(self):
         found = self.store.rows("select * from incidents where state = 'queued' order by severity = 'critical' desc, id limit 1")
@@ -141,6 +252,18 @@ class Service:
             self.finish(i, "skipped", None)
             return True
         self.store.update(i["id"], state="running", attempts=i["attempts"] + 1)
+        if not i["attempts"] and not i["solo"]:
+            try:
+                parent = self.relate(i)
+            except Exception:
+                log.exception("incident %s could not be compared", i["id"])
+                parent = None
+            if parent:
+                self.store.update(i["id"], parent=parent["id"])
+                log.info("incident %s has the same cause as %s", i["id"], parent["id"])
+                if i["severity"] != "critical" or note_of(parent)["urgency"] == "act_now":
+                    self.finish(i, "linked", None)
+                    return True
         try:
             self.repo.refresh()
             result = agent.investigate(json.loads(i["alerts"]), self.gateway, self.repo, *self.model)
@@ -194,14 +317,15 @@ def thread_name(incident):
     return f"{icon(note)} {note['action']}" if note else f"⚠️ No triage: {incident['name']}"
 
 
-def answer(incident):
+def answer(incident, earlier=()):
     result = json.loads(incident["result"])
     note = result["note"]
     if not note:
-        return f"⚠️ **Look at this one yourself.**\n{result['error'][:200]}"
+        return "\n".join([f"⚠️ **Look at this one yourself.**\n{result['error'][:200]}", *earlier])
     lines = [f"{icon(note)} **{note['action']}**", note["why"]]
     if any(e["match"] == "unknown" for e in note["evidence"]):
         lines.append("⚠️ Its evidence contains numbers it never read.")
+    lines += earlier
     lines.append("-# 👍 👎 or reply with the real cause")
     return "\n".join(lines)
 
@@ -234,7 +358,7 @@ def handler(service):
             if self.path == "/metrics":
                 return self.reply(200, "text/plain; version=0.0.4", service.metrics())
             if self.path == "/incidents":
-                rows = service.store.rows("select id, name, scope, state, created, finished, closed, up, down from incidents order by id")
+                rows = service.store.rows("select id, name, scope, state, created, finished, closed, fires, parent, previous, up, down from incidents order by id")
                 return self.reply(200, "application/json", json.dumps(rows))
             wanted = re.fullmatch(r"/incidents/(\d+)", self.path)
             found = service.store.rows("select * from incidents where id = ?", int(wanted[1])) if wanted else []
@@ -260,7 +384,8 @@ def handler(service):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     service = Service()
-    jobs = [("poll", POLL_SECONDS, service.poll), ("publish", 10, service.publish), ("feedback", FEEDBACK_SECONDS, service.feedback)]
+    jobs = [("poll", POLL_SECONDS, service.poll), ("publish", 10, service.publish), ("connect", POLL_SECONDS, service.connect),
+            ("feedback", FEEDBACK_SECONDS, service.feedback)]
     for name, seconds, step in jobs:
         threading.Thread(target=loop, args=(name, seconds, step), daemon=True).start()
     threading.Thread(target=work_loop, args=(service,), daemon=True).start()
