@@ -131,6 +131,9 @@ spec:
     - name: houndarr
       path: kubernetes/clusters/live/apps/houndarr
       dependsOn: [media-prereqs]
+    - name: cleanuparr
+      path: kubernetes/clusters/live/apps/cleanuparr
+      dependsOn: [media-prereqs, canary-checker]
     - name: exportarr
       path: kubernetes/clusters/live/apps/exportarr
       dependsOn: [sonarr, radarr, sonarr4k, radarr4k, bazarr, sabnzbd, media-prereqs]

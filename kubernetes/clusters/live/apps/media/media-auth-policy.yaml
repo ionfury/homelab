@@ -23,6 +23,7 @@ spec:
             notPorts: ["80"]
             hosts:
               - "bazarr.${internal_domain}"
+              - "cleanuparr.${internal_domain}"
               - "prowlarr.${internal_domain}"
               - "radarr.${internal_domain}"
               - "radarr4k.${internal_domain}"

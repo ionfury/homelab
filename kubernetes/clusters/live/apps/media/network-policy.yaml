@@ -112,6 +112,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: cleanuparr
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr
         - matchLabels:
             io.kubernetes.pod.namespace: media
@@ -148,6 +151,9 @@ spec:
         values: [radarr, radarr4k]
   ingress:
     - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: cleanuparr
         - matchLabels:
             io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: bazarr
@@ -217,6 +223,9 @@ spec:
       app.kubernetes.io/name: sabnzbd
   ingress:
     - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: cleanuparr
         - matchLabels:
             io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: exportarr
