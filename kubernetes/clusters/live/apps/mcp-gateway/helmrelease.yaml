@@ -152,6 +152,10 @@ spec:
       mcp-grafana:
         type: deployment
         replicas: 1
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         annotations:
           reloader.stakater.com/auto: "true"
         serviceAccount:
