@@ -149,7 +149,7 @@ spec:
         - alert: GarageS3ErrorRateHigh
           expr: |
             (
-              sum by (instance) (rate(api_s3_error_counter{job=~".*garage.*"}[5m]))
+              sum by (instance) (rate(api_s3_error_counter{job=~".*garage.*", status_code!="404"}[5m]))
               /
               sum by (instance) (rate(api_s3_request_counter{job=~".*garage.*"}[5m]))
             ) > 0.05
@@ -167,7 +167,7 @@ spec:
         - alert: GarageS3ErrorRateCritical
           expr: |
             (
-              sum by (instance) (rate(api_s3_error_counter{job=~".*garage.*"}[5m]))
+              sum by (instance) (rate(api_s3_error_counter{job=~".*garage.*", status_code!="404"}[5m]))
               /
               sum by (instance) (rate(api_s3_request_counter{job=~".*garage.*"}[5m]))
             ) > 0.2
