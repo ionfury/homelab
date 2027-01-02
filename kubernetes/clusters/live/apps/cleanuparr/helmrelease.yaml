@@ -194,6 +194,8 @@ spec:
           # Blocked imports are deleted after 12 strikes, one per 5-minute run. The
           # patterns spare temporary and setup faults, and the ID matches that
           # force import handles.
+          # The seeker searches for missing items only. Custom format search stays off:
+          # Recyclarr upgrades until score 10000, so most of the library would qualify.
           settings.json: |
             {
               "general": {"dryRun": false},
@@ -206,6 +208,19 @@ spec:
                   {"name": "radarr", "url": "http://radarr.media.svc:7878", "version": 6, "apiKeyEnv": "RADARR_API_KEY"},
                   {"name": "radarr4k", "url": "http://radarr4k.media.svc:7878", "version": 6, "apiKeyEnv": "RADARR4K_API_KEY"}
                 ]
+              },
+              "seeker": {
+                "searchEnabled": true,
+                "searchInterval": 10,
+                "proactiveSearchEnabled": true,
+                "useRoundRobin": true
+              },
+              "seekerInstances": {
+                "enabled": true,
+                "monitoredOnly": true,
+                "activeDownloadLimit": 3,
+                "useCutoff": false,
+                "useCustomFormatScore": false
               },
               "queueCleaner": {
                 "enabled": true,
@@ -301,6 +316,18 @@ spec:
                     print(f"applied {kind} instance {desired['name']}")
 
 
+            def apply_seeker(seeker, instance_settings):
+                path = "/api/configuration/seeker"
+                current = call("GET", path)
+                names = {item["name"] for instances in settings["arrs"].values() for item in instances}
+                instances = [
+                    merge(item, instance_settings) if item["instanceName"] in names else item
+                    for item in current["instances"]
+                ]
+                call("PUT", path, merge(current, {**seeker, "instances": instances}))
+                print(f"applied {path}")
+
+
             with open("/app-config/settings.json", encoding="utf-8") as handle:
                 settings = json.load(handle)
 
@@ -316,6 +343,7 @@ spec:
             update("/api/configuration/general", settings["general"])
             for kind, instances in settings["arrs"].items():
                 apply_arr(kind, instances)
+            apply_seeker(settings["seeker"], settings["seekerInstances"])
             update("/api/configuration/queue_cleaner", settings["queueCleaner"])
 
     service:
