@@ -123,9 +123,6 @@ spec:
             app.kubernetes.io/name: exportarr
         - matchLabels:
             io.kubernetes.pod.namespace: media
-            app.kubernetes.io/name: houndarr
-        - matchLabels:
-            io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: jellyseerr
         - matchLabels:
             io.kubernetes.pod.namespace: media
@@ -162,9 +159,6 @@ spec:
         - matchLabels:
             io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: exportarr
-        - matchLabels:
-            io.kubernetes.pod.namespace: media
-            app.kubernetes.io/name: houndarr
         - matchLabels:
             io.kubernetes.pod.namespace: media
             app.kubernetes.io/name: jellyseerr

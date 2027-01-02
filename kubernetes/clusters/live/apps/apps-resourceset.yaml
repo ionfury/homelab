@@ -128,9 +128,6 @@ spec:
     - name: recyclarr
       path: kubernetes/clusters/live/apps/recyclarr
       dependsOn: [sonarr, radarr, sonarr4k, radarr4k, media-prereqs]
-    - name: houndarr
-      path: kubernetes/clusters/live/apps/houndarr
-      dependsOn: [media-prereqs]
     - name: cleanuparr
       path: kubernetes/clusters/live/apps/cleanuparr
       dependsOn: [media-prereqs, canary-checker]
