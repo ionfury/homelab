@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# renovate: datasource=docker depName=amazon/aws-cli
+AWS_CLI_IMAGE="amazon/aws-cli:2.44.11"
+
 echo "============================================================"
 echo "  SEEDING GARAGE S3 SENTINEL"
 echo "============================================================"
@@ -15,7 +18,7 @@ SECRET_KEY=$(kubectl --context "${CONTEXT}" -n garage get secret dr-test-s3-cred
 echo "Writing sentinel to s3://dr-test/sentinel.txt..."
 kubectl --context "${CONTEXT}" run dr-sentinel-write \
   --namespace garage \
-  --image=amazon/aws-cli:latest \
+  --image="${AWS_CLI_IMAGE}" \
   --restart=Never \
   --rm \
   --attach \
@@ -23,7 +26,7 @@ kubectl --context "${CONTEXT}" run dr-sentinel-write \
     \"spec\": {
       \"containers\": [{
         \"name\": \"dr-sentinel-write\",
-        \"image\": \"amazon/aws-cli:latest\",
+        \"image\": \"${AWS_CLI_IMAGE}\",
         \"command\": [\"sh\", \"-c\",
           \"echo '${SENTINEL_UUID}' | aws s3 cp - s3://dr-test/sentinel.txt --endpoint-url http://garage.garage.svc.cluster.local:3900 --region garage\"],
         \"env\": [

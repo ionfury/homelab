@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+# renovate: datasource=docker depName=busybox
+BUSYBOX_IMAGE="busybox:1.38.0"
+
 CONTEXT="${KUBECONFIG_CONTEXT:-live}"
 NAMESPACE="media"
 POD_NAME="media-folder-setup-$$"
@@ -53,7 +56,7 @@ trap cleanup EXIT
 echo "==> Launching setup pod..."
 kubectl --context "${CONTEXT}" run "${POD_NAME}" \
   --namespace="${NAMESPACE}" \
-  --image=busybox:stable \
+  --image="${BUSYBOX_IMAGE}" \
   --restart=Never \
   --overrides="{
     \"spec\": {
@@ -64,7 +67,7 @@ kubectl --context "${CONTEXT}" run "${POD_NAME}" \
       },
       \"containers\": [{
         \"name\": \"setup\",
-        \"image\": \"busybox:stable\",
+        \"image\": \"${BUSYBOX_IMAGE}\",
         \"command\": [\"sleep\", \"300\"],
         \"volumeMounts\": [
           {\"name\": \"library\",               \"mountPath\": \"${LIBRARY_MOUNT}\"},
