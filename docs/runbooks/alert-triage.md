@@ -4,6 +4,14 @@
 
 A 👀 on the post means the alert is queued or being investigated. The thread name is the action to take, and the message inside adds one line of cause. When no matching post is found, triage posts its own message.
 
+Every firing post from the last 13 hours ends up with a thread of its own or a reply that points to an existing one:
+
+- The analysis opens a thread on the post, or a repeat or related alert gets a reply with the thread.
+- A post still without either after 10 minutes, with no analysis of that alert waiting, gets a reply with the newest thread for the same alert and namespace from the last day.
+- If there is none, the alert cleared or was silenced before triage started. Triage opens a `⚪ Not analysed` thread on it.
+
+Links to threads are Discord mentions (`<#id>`), which show the thread name. Masked links with an emoji in the text show as raw markdown.
+
 The model reads metrics, logs and alert rules through the MCP gateway with its own key (`mcp-agent-triage`), and reads this repository from a clone. It has no other access.
 
 ## Set up Discord (owner)
