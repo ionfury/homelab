@@ -6,4 +6,5 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  url: https://immich-app.github.io/immich-charts
+  type: oci
+  url: oci://ghcr.io/immich-app/immich-charts
