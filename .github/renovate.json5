@@ -8,7 +8,9 @@
     "github>ionfury/homelab//.renovate/automerge.json5",
     "github>ionfury/homelab//.renovate/labels.json5"
   ],
-  "dependencyDashboardTitle": "Dependency Dashboard",
+  "dependencyDashboard": {
+    "title": "Dependency Dashboard"
+  },
   "prHourlyLimit": 5,
   "prConcurrentLimit": 20,
   "prCreation": "immediate",
@@ -32,8 +34,9 @@
       "managerFilePatterns": [
         "/^\\.opentofu-version$/"
       ],
+      // The file ends in a newline, which a bare $ does not match.
       "matchStrings": [
-        "^(?<currentValue>\\d+\\.\\d+\\.\\d+)$"
+        "^(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*$"
       ],
       "depNameTemplate": "opentofu",
       "datasourceTemplate": "github-releases",
@@ -45,7 +48,7 @@
         "/^\\.terragrunt-version$/"
       ],
       "matchStrings": [
-        "^(?<currentValue>\\d+\\.\\d+\\.\\d+)$"
+        "^(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*$"
       ],
       "depNameTemplate": "terragrunt",
       "datasourceTemplate": "github-releases",
@@ -126,6 +129,16 @@
       ]
     },
     {
+      // OpenTofu is pinned in both .mise.toml and .opentofu-version; one PR keeps them equal.
+      "matchDepNames": [
+        "opentofu"
+      ],
+      "groupName": "opentofu",
+      "schedule": [
+        "before 9am on monday"
+      ]
+    },
+    {
       // Disable hashicorp/terraform lookups - we use OpenTofu
       // The actual OpenTofu version is tracked via .opentofu-version custom manager
       "matchDatasources": [
@@ -140,12 +153,19 @@
     // Platform version grouping (versions.env)
     // ============================================================
     {
+      // separateMinorPatch keeps patches of the running minor on offer while the
+      // next minor waits for review. custom.regex limits this to versions.env, so
+      // the hashicorp/kubernetes provider is not held behind a cluster upgrade.
+      "matchManagers": [
+        "custom.regex"
+      ],
       "matchDepNames": [
         "talos",
         "!siderolabs/talos",
         "kubernetes"
       ],
       "groupName": "talos-platform",
+      "separateMinorPatch": true,
       "automerge": false
     },
     {

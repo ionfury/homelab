@@ -40,7 +40,7 @@ jobs:
       # versions in this PR.
       - name: Validate Renovate config
         run: |
-          npx --yes --package renovate@41 -- renovate-config-validator --strict \
+          npx --yes --package renovate@45 -- renovate-config-validator --strict \
             .github/renovate.json5 \
             .renovate/automerge.json5 \
             .renovate/labels.json5
