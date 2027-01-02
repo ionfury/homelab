@@ -3,15 +3,15 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.0"
+      version = "6.75.0"
     }
     random = {
       source  = "hashicorp/random"
-      version = ">= 3.0"
+      version = "3.9.1"
     }
     local = {
       source  = "hashicorp/local"
-      version = ">= 2.0"
+      version = "2.9.1"
     }
   }
 }

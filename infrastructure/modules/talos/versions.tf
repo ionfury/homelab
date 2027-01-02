@@ -11,11 +11,11 @@ terraform {
     }
     helm = {
       source  = "hashicorp/helm"
-      version = ">= 2.0"
+      version = "3.3.0"
     }
     local = {
       source  = "hashicorp/local"
-      version = "2.9"
+      version = "2.9.1"
     }
     time = {
       source  = "hashicorp/time"
