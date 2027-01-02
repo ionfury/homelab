@@ -191,6 +191,9 @@ spec:
         data:
           # Fields left out keep their current value. Instances match by name;
           # removing one here does not delete it from Cleanuparr.
+          # Blocked imports are deleted after 12 strikes, one per 5-minute run. The
+          # patterns spare temporary and setup faults, and the ID matches that
+          # force import handles.
           settings.json: |
             {
               "general": {"dryRun": false},
@@ -207,7 +210,22 @@ spec:
               "queueCleaner": {
                 "enabled": true,
                 "cronExpression": "0 0/5 * * * ?",
-                "failedImport": {"maxStrikes": 0, "forceImport": true, "forceImportMaxTries": 3}
+                "failedImport": {
+                  "maxStrikes": 12,
+                  "patternMode": "Exclude",
+                  "patterns": [
+                    "not a valid local path",
+                    "Not enough free space",
+                    "still being unpacked",
+                    "recently aired",
+                    "TBA title",
+                    "TheXEM",
+                    "matched to series by ID",
+                    "matched to movie by ID"
+                  ],
+                  "forceImport": true,
+                  "forceImportMaxTries": 3
+                }
               }
             }
           apply.py: |
