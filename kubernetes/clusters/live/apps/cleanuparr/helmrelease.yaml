@@ -193,7 +193,7 @@ spec:
           # removing one here does not delete it from Cleanuparr.
           settings.json: |
             {
-              "general": {"dryRun": true},
+              "general": {"dryRun": false},
               "arrs": {
                 "sonarr": [
                   {"name": "sonarr", "url": "http://sonarr.media.svc:8989", "version": 4, "apiKeyEnv": "SONARR_API_KEY"},
