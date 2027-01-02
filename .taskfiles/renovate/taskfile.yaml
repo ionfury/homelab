@@ -6,6 +6,6 @@ tasks:
   validate:
     desc: Validates the Renovate configuration.
     cmds:
-      - npx --yes --package renovate@41 -- renovate-config-validator --strict
+      - npx --yes --package renovate@45 -- renovate-config-validator --strict
     preconditions:
       - which npx
