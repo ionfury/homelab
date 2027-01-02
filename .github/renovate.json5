@@ -204,6 +204,17 @@
       "groupName": "mittwald utilities"
     },
     {
+      // Immich chart: pre-1.0 minors follow Immich majors (0.14.0 targets Immich v4
+      // and changes server env vars), so bump it together with the Immich images.
+      "matchDepNames": [
+        "immich"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false
+    },
+    {
       // Authelia stack (authentication)
       "matchDepNames": [
         "authelia",
