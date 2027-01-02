@@ -94,6 +94,8 @@ spec:
               protocol: TCP
             - port: "9696"
               protocol: TCP
+            - port: "11011"
+              protocol: TCP
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -456,4 +458,25 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: media-cleanuparr-ingress
+  namespace: media
+spec:
+  description: "Cleanuparr config Job"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cleanuparr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: cleanuparr
+      toPorts:
+        - ports:
+            - port: "11011"
               protocol: TCP

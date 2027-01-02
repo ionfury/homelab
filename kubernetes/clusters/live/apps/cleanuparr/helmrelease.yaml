@@ -62,6 +62,11 @@ spec:
               tag: "${cleanuparr_version}"
             env:
               TZ: America/New_York
+              CLEANUPARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: cleanuparr-api-key
+                    key: api-key
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -101,6 +106,200 @@ spec:
                     port: 11011
                   periodSeconds: 10
 
+      # Cleanuparr keeps its settings in its database, so this hook writes the
+      # configMaps.config settings through its API after every install and upgrade.
+      config:
+        type: job
+        annotations:
+          helm.sh/hook: post-install,post-upgrade
+          helm.sh/hook-delete-policy: before-hook-creation
+
+        job:
+          backoffLimit: 2
+          activeDeadlineSeconds: 480
+
+        pod:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+
+        containers:
+          app:
+            image:
+              repository: ghcr.io/cleanuparr/cleanuparr
+              tag: "${cleanuparr_version}"
+            command: ["python3", "/app-config/apply.py"]
+            env:
+              PYTHONUNBUFFERED: "1"
+              CLEANUPARR_URL: http://cleanuparr.media.svc:11011
+              CLEANUPARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: cleanuparr-api-key
+                    key: api-key
+              CLEANUPARR_ADMIN_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: cleanuparr-admin-password
+                    key: password
+              SONARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: sonarr-api-key
+                    key: api-key
+              SONARR4K_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: sonarr4k-api-key
+                    key: api-key
+              RADARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: radarr-api-key
+                    key: api-key
+              RADARR4K_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: radarr4k-api-key
+                    key: api-key
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            probes:
+              startup:
+                enabled: false
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+
+    configMaps:
+      config:
+        data:
+          # Fields left out keep their current value. Instances match by name;
+          # removing one here does not delete it from Cleanuparr.
+          settings.json: |
+            {
+              "general": {"dryRun": true},
+              "arrs": {
+                "sonarr": [
+                  {"name": "sonarr", "url": "http://sonarr.media.svc:8989", "version": 4, "apiKeyEnv": "SONARR_API_KEY"},
+                  {"name": "sonarr4k", "url": "http://sonarr4k.media.svc:8989", "version": 4, "apiKeyEnv": "SONARR4K_API_KEY"}
+                ],
+                "radarr": [
+                  {"name": "radarr", "url": "http://radarr.media.svc:7878", "version": 6, "apiKeyEnv": "RADARR_API_KEY"},
+                  {"name": "radarr4k", "url": "http://radarr4k.media.svc:7878", "version": 6, "apiKeyEnv": "RADARR4K_API_KEY"}
+                ]
+              },
+              "queueCleaner": {
+                "enabled": true,
+                "cronExpression": "0 0/5 * * * ?",
+                "failedImport": {"maxStrikes": 0, "forceImport": true, "forceImportMaxTries": 3}
+              }
+            }
+          apply.py: |
+            import json
+            import os
+            import sys
+            import time
+            import urllib.error
+            import urllib.request
+
+            BASE = os.environ["CLEANUPARR_URL"]
+
+
+            def call(method, path, body=None, allow=()):
+                request = urllib.request.Request(
+                    BASE + path,
+                    method=method,
+                    data=None if body is None else json.dumps(body).encode(),
+                    headers={
+                        "Content-Type": "application/json",
+                        "X-Api-Key": os.environ["CLEANUPARR_API_KEY"],
+                    },
+                )
+                try:
+                    with urllib.request.urlopen(request, timeout=60) as response:
+                        text = response.read()
+                except urllib.error.HTTPError as error:
+                    if error.code in allow:
+                        return None
+                    detail = error.read().decode(errors="replace")[:500]
+                    sys.exit(f"{method} {path} returned {error.code}: {detail}")
+                return json.loads(text) if text else None
+
+
+            def merge(current, desired):
+                result = dict(current)
+                for key, value in desired.items():
+                    nested = isinstance(value, dict) and isinstance(result.get(key), dict)
+                    result[key] = merge(result[key], value) if nested else value
+                return result
+
+
+            def wait_until_healthy():
+                for _ in range(60):
+                    try:
+                        with urllib.request.urlopen(BASE + "/health", timeout=5):
+                            return
+                    except OSError:
+                        time.sleep(2)
+                sys.exit("Cleanuparr did not become healthy")
+
+
+            def update(path, desired):
+                call("PUT", path, merge(call("GET", path), desired))
+                print(f"applied {path}")
+
+
+            def apply_arr(kind, instances):
+                path = f"/api/configuration/{kind}"
+                # -1 defers to the Queue Cleaner strike limit.
+                call("PUT", path, {"failedImportMaxStrikes": -1})
+                existing = {item["name"]: item for item in call("GET", path)["instances"]}
+                for instance in instances:
+                    desired = {key: value for key, value in instance.items() if key != "apiKeyEnv"}
+                    desired["apiKey"] = os.environ[instance["apiKeyEnv"]]
+                    desired["enabled"] = True
+                    call("POST", f"{path}/instances/test", desired)
+                    current = existing.get(desired["name"])
+                    if current:
+                        call("PUT", f"{path}/instances/{current['id']}", merge(current, desired))
+                    else:
+                        call("POST", f"{path}/instances", desired)
+                    print(f"applied {kind} instance {desired['name']}")
+
+
+            with open("/app-config/settings.json", encoding="utf-8") as handle:
+                settings = json.load(handle)
+
+            wait_until_healthy()
+            if not call("GET", "/api/auth/status")["setupCompleted"]:
+                account = {"username": "admin", "password": os.environ["CLEANUPARR_ADMIN_PASSWORD"]}
+                call("POST", "/api/auth/setup/account", account, allow=(409,))
+                call("POST", "/api/auth/setup/complete", allow=(409,))
+                print("completed first-run setup")
+
+            # Dry run goes first and the Queue Cleaner last, so a failure part way
+            # never leaves the cleaner running with settings that are not in Git.
+            update("/api/configuration/general", settings["general"])
+            for kind, instances in settings["arrs"].items():
+                apply_arr(kind, instances)
+            update("/api/configuration/queue_cleaner", settings["queueCleaner"])
+
     service:
       app:
         controller: cleanuparr
@@ -116,7 +315,7 @@ spec:
           gethomepage.dev/name: "Cleanuparr"
           gethomepage.dev/group: "Media"
           gethomepage.dev/icon: "sonarr.svg"
-          gethomepage.dev/pod-selector: "app.kubernetes.io/name=cleanuparr"
+          gethomepage.dev/pod-selector: "app.kubernetes.io/name=cleanuparr,app.kubernetes.io/controller=cleanuparr"
         parentRefs:
           - name: internal
             namespace: istio-gateway
@@ -143,3 +342,11 @@ spec:
           cleanuparr:
             app:
               - path: /tmp
+      app-config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          config:
+            app:
+              - path: /app-config
+                readOnly: true

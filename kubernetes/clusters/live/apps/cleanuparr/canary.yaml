@@ -13,7 +13,7 @@ spec:
       namespaceSelector:
         name: media
       resource:
-        labelSelector: app.kubernetes.io/name=cleanuparr
+        labelSelector: app.kubernetes.io/name=cleanuparr,app.kubernetes.io/controller=cleanuparr
       test:
         expr: >
           size(results) > 0 &&
