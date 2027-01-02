@@ -12,7 +12,7 @@ paths:
 
 # Versions and Renovate
 
-`task k8s:validate` checks every `# renovate:` annotation against the managers in `.github/renovate.json5`, rejects floating tags that are not digest-pinned, and requires an annotation on every `*_version` key. `task renovate:validate` checks the Renovate config.
+`task k8s:validate` checks every `# renovate:` annotation against the managers in `.github/renovate.json5`, rejects floating tags that are not digest-pinned, and requires an annotation on every `*_version` key and every literal image tag. `task renovate:validate` checks the Renovate config.
 
 ## Which versions file
 

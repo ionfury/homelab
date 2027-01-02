@@ -81,6 +81,16 @@
         "#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?\\n\\s+url:\\s*oci://[^\\s:]+:(?<currentValue>[^@\\s\"']+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
       ]
     },
+    // Images pinned in task scripts as NAME="image:tag".
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.taskfiles/.*\\.sh$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)\\n[A-Z_]+=\"[^\\s\":]+:(?<currentValue>[^\\s\"@]+)\""
+      ]
+    },
     {
       "customType": "regex",
       "managerFilePatterns": [

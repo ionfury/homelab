@@ -52,7 +52,8 @@ spec:
           fetch-ai-summary-extension:
             image:
               repository: alpine
-              tag: "3.24.1"
+              # renovate: datasource=docker depName=alpine
+              tag: "3.25.1"
             command:
               - sh
               - -c

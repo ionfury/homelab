@@ -7,6 +7,7 @@ import sys
 
 ANNOTATION = re.compile(r"#\s*renovate:")
 ASSIGNMENT = re.compile(r"^(?P<key>[^#\s=]+)=")
+LITERAL_TAG = re.compile(r"""^\s*(?:-\s+)?(?:tag:\s*["']?[^\s"'$#]|(?:image|imageName):\s*["']?[^\s"'$#]+:[^\s"'$#]+["']?\s*(?:#|$))""")
 FLOATING = {"latest", "stable", "main", "master", "edge", "nightly"}
 
 
@@ -54,6 +55,10 @@ def check_file(path, content, patterns):
         value = match.groupdict().get("currentValue") or ""
         if value.lower() in FLOATING and not match.groupdict().get("currentDigest") and "@sha256:" not in following:
             errors.append(f"{path}:{index + 1}: tracked value {value!r} is a floating tag Renovate cannot compare (#1555)")
+    if path.endswith((".yaml", ".yml")):
+        for index, line in enumerate(lines):
+            if LITERAL_TAG.match(line) and not (index and ANNOTATION.search(lines[index - 1])):
+                errors.append(f"{path}:{index + 1}: literal image tag has no '# renovate:' annotation on the line above: {line.strip()}")
     if path.endswith("versions.env"):
         for index, line in enumerate(lines):
             assignment = ASSIGNMENT.match(line)
@@ -75,10 +80,10 @@ def main():
         patterns = [pattern for files, group in managers if any(f.search(path) for f in files) for pattern in group]
         with open(os.path.join(root, path), encoding="utf-8", errors="replace") as handle:
             content = handle.read()
-        if not ANNOTATION.search(content) and not path.endswith("versions.env"):
+        if not path.endswith((".yaml", ".yml", "versions.env")) and not ANNOTATION.search(content):
             continue
         checked += 1
-        if not patterns:
+        if not patterns and ANNOTATION.search(content):
             errors.append(f"{path}: has '# renovate:' annotations but no Renovate annotation manager covers this file")
             continue
         errors.extend(check_file(path, content, patterns))
