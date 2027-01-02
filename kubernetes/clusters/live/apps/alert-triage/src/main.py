@@ -21,11 +21,15 @@ SETTLE_SECONDS = 90
 CLOSE_SECONDS = 600
 REOPEN_SECONDS = 86400
 POST_AGE_SECONDS = 13 * 3600
-LINK_AGE_SECONDS = 3600
+ORPHAN_SECONDS = 600
+STALE_SECONDS = 120
 REFIRE_SECONDS = 120
 RELATED_SECONDS = 3600
 MAX_ATTEMPTS = 2
 VOLATILE = {"uid", "instance", "container_id", "id", "image_id", "key", "endpoint", "job", "service", "metrics_path", "prometheus", "severity"}
+SAME = "🔁 Already analysed"
+RELATED = "🔗 Probably the same cause"
+NOT_ANALYSED = "⚪ **This alert stopped before it could be analysed.**\nIt cleared or was silenced first. If it fires again, it gets an analysis."
 log = logging.getLogger("triage")
 
 
@@ -61,6 +65,10 @@ def post_texts(alerts):
     return [a["summary"] for a in alerts] + scope(alerts).split(", ")
 
 
+def group(incident):
+    return incident["name"], json.loads(incident["alerts"])[0]["labels"].get("namespace") or None
+
+
 def note_of(incident):
     return (json.loads(incident["result"]) if incident["result"] else {}).get("note")
 
@@ -75,6 +83,7 @@ class Service:
         self.store = store.Store(env["DATA_DIR"] + "/triage.db")
         self.discord = discord.Discord(env["DISCORD_TOKEN"], env["DISCORD_CHANNEL"])
         self.last_poll = time.time()
+        self.polled = False
         self.last_seconds = 0
         self.outcomes = {"answered": 0, "failed": 0, "skipped": 0, "linked": 0}
         self.active = {}
@@ -110,6 +119,7 @@ class Service:
                        if (found[0]["labels"]["alertname"], found[0]["labels"].get("namespace", "")) not in groups}
         self.find_posts(now)
         self.last_poll = time.time()
+        self.polled = True
 
     def escalated(self, incident, alerts):
         i = self.store.rows("select * from incidents where id = ?", incident)[0]
@@ -153,57 +163,80 @@ class Service:
     def publish(self):
         self.store.run("update incidents set announced = 1 where state = 'skipped'")
         for i in self.store.rows("select * from incidents where announced = 0 and state in ('answered', 'failed') order by id"):
-            if not i["thread"]:
-                if not i["host"]:
-                    i["host"] = self.discord.post(f"🔎 **{i['name']}** {i['scope']}")
-                    self.store.update(i["id"], host=i["host"])
-                i["thread"] = self.discord.thread(i["host"], thread_name(i))
-                self.store.update(i["id"], thread=i["thread"])
-            if not i["message"]:
-                i["message"] = self.discord.post(answer(i, self.earlier(i)), i["thread"])
-                self.store.update(i["id"], message=i["message"])
-            if i["state"] == "answered":
-                for emoji in ("👍", "👎"):
-                    self.discord.react(i["message"], emoji, i["thread"])
-            self.store.update(i["id"], announced=1)
+            try:
+                self.announce(i)
+            except (RuntimeError, OSError) as e:
+                log.warning("incident %s not published: %s", i["id"], e)
+                if "10008" in str(e) and not i["thread"]:
+                    self.store.update(i["id"], host=None)
 
-    def link(self, incident):
-        note = note_of(incident)
-        return self.discord.link(incident["thread"], f"{icon(note)} {note['action']}" if note else f"⚠️ No triage: {incident['name']}")
+    def announce(self, i):
+        if not i["thread"]:
+            if not i["host"]:
+                i["host"] = self.discord.post(f"🔎 **{i['name']}** {i['scope']}")
+                self.store.update(i["id"], host=i["host"])
+            i["thread"] = self.discord.thread(i["host"], thread_name(i))
+            self.store.update(i["id"], thread=i["thread"])
+        if not i["message"]:
+            i["message"] = self.discord.post(answer(i, self.earlier(i)), i["thread"])
+            self.store.update(i["id"], message=i["message"])
+        if i["state"] == "answered":
+            for emoji in ("👍", "👎"):
+                self.discord.react(i["message"], emoji, i["thread"])
+        self.store.update(i["id"], announced=1)
 
     def earlier(self, incident):
         lines = []
-        for column, text in (("previous", "🔁 Seen before"), ("parent", "🔗 Probably the same cause")):
+        for column, text in (("previous", "🔁 Seen before"), ("parent", RELATED)):
             found = self.store.rows("select * from incidents where id = ?", incident[column])
             target = self.root(found[0]) if found else None
             if target and target["thread"] and note_of(target):
-                lines.append(f"-# {text}: {self.link(target)}")
+                lines.append(f"{text}: {mention(target)}")
         return lines
 
     def connect(self):
-        active = self.active
         now = time.time()
-        if active:
-            rows = [i for i in self.store.rows("select * from incidents") if i["id"] in active and i["state"] in ("answered", "failed", "linked")]
-            waiting = {i["name"] for i in self.store.rows("select name from incidents where host is null and state in ('queued', 'running')")}
-            done = {r["id"] for r in self.store.rows("select id from posts")}
-            done |= {r["host"] for r in self.store.rows("select host from incidents where host is not null and state != 'linked'")}
-            rows = [(i, self.root(i)) for i in rows if i["name"] not in waiting]
-            rows = [(i, root) for i, root in rows if root["thread"] and root["announced"]]
-            for m in self.discord.messages() if rows else []:
-                if m.get("thread") or m["id"] in done or discord.sent_at(m["id"]) < now - LINK_AGE_SECONDS:
-                    continue
-                found = [(i, root) for i, root in rows
-                         if m["id"] == i["host"] or discord.matches(m, i["name"], post_texts(active[i["id"]]), active[i["id"]][0]["labels"].get("namespace"))]
-                if found:
-                    links = list(dict.fromkeys(self.link(root) for _, root in found))[:3]
-                    same = any(i["state"] != "linked" for i, _ in found)
-                    try:
-                        self.discord.reply(m["id"], "\n".join(links) + ("\n-# 🔁 Already analysed" if same else "\n-# 🔗 Probably the same cause"))
-                        self.store.run("insert or replace into posts values (?, ?)", m["id"], now)
-                    except (RuntimeError, OSError) as e:
-                        log.warning("post %s not linked: %s", m["id"], e)
+        if self.polled and now - self.last_poll < STALE_SECONDS:
+            self.link_posts(self.active, now)
         self.tallies()
+
+    def link_posts(self, active, now):
+        incidents = self.store.rows("select * from incidents order by id desc")
+        done = {r["id"] for r in self.store.rows("select id from posts")}
+        done |= {i["host"] for i in incidents if i["host"] and i["state"] not in ("linked", "skipped")}
+        busy = {i["name"] for i in incidents if i["state"] in ("queued", "running") or (i["state"] in ("answered", "failed") and not i["announced"])}
+        finished = [(i, self.root(i)) for i in incidents if i["state"] in ("answered", "failed", "linked")]
+        finished = [(i, root) for i, root in finished if root["thread"] and root["announced"]]
+        for m in self.discord.recent(now - POST_AGE_SECONDS):
+            alert = discord.alert_of(m)
+            age = now - discord.sent_at(m["id"])
+            if not alert or m.get("thread") or m["id"] in done or alert[0] in busy:
+                continue
+            found = [(i, root) for i, root in finished if m["id"] == i["host"] or i["id"] in active
+                     and discord.matches(m, i["name"], post_texts(active[i["id"]]), active[i["id"]][0]["labels"].get("namespace"))]
+            if not found:
+                firing_now = [(i, root) for i, root in finished if i["id"] in active and group(i) == alert]
+                found = firing_now if len(firing_now) == 1 else []
+            if not found and age < ORPHAN_SECONDS:
+                continue
+            found = found or self.latest(finished, alert, now)
+            try:
+                if found:
+                    same = any(i["state"] != "linked" for i, _ in found)
+                    threads = list(dict.fromkeys(mention(root) for _, root in found))[:3]
+                    self.discord.reply(m["id"], f"{SAME if same else RELATED}: {' '.join(threads)}")
+                else:
+                    thread = self.discord.thread(m["id"], f"⚪ Not analysed: {alert[0]}")
+                    self.discord.post(NOT_ANALYSED, thread)
+                self.store.run("insert or replace into posts values (?, ?)", m["id"], now)
+            except (RuntimeError, OSError) as e:
+                log.warning("post %s not linked: %s", m["id"], e)
+
+    def latest(self, finished, alert, now):
+        for i, root in finished:
+            if group(i) == alert and (not i["closed"] or i["closed"] > now - REOPEN_SECONDS):
+                return [(i, root)]
+        return []
 
     def tallies(self):
         recent = time.time() - REOPEN_SECONDS
@@ -228,7 +261,7 @@ class Service:
         if incident["fires"] > 1:
             parts.append(f"🔁 Fired {incident['fires']} times, last <t:{incident['last_fired']:.0f}:f>")
         family = self.store.rows("select * from incidents where parent = ? order by id", incident["id"])
-        names = [(self.link(c) if c["state"] != "linked" and c["thread"] else f"{c['name']} {c['scope']}".strip()) + (f" ({c['fires']} times)" if c["fires"] > 1 else "")
+        names = [(mention(c) if c["state"] != "linked" and c["thread"] else f"{c['name']} {c['scope']}".strip()) + (f" ({c['fires']} times)" if c["fires"] > 1 else "")
                  for c in family]
         if names:
             parts.append("🔗 Same cause: " + ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else ""))
@@ -306,6 +339,10 @@ class Service:
                   "# TYPE alert_triage_last_duration_seconds gauge", f"alert_triage_last_duration_seconds {self.last_seconds}",
                   "# TYPE alert_triage_votes gauge", f'alert_triage_votes{{vote="up"}} {votes["up"]}', f'alert_triage_votes{{vote="down"}} {votes["down"]}']
         return "\n".join(lines) + "\n"
+
+
+def mention(incident):
+    return f"<#{incident['thread']}>"
 
 
 def icon(note):
